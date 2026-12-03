@@ -25,6 +25,7 @@ import {
 } from '../editing/export.ts'
 import { describeFindingPlace, sortFindingsBySeverity } from '../editing/atsReport.ts'
 import { createMetadataOperations } from '../editing/pdfMetadata.ts'
+import SidebarSection from './SidebarSection.vue'
 import type { ExportFormat, ExportSettings } from '../editing/types.ts'
 import type { DocumentMetadata } from '@designo/core'
 
@@ -105,139 +106,146 @@ const setScale = (value: AcceptableValue): void => {
 </script>
 
 <template>
-  <section class="flex flex-col gap-2" aria-label="Export">
-    <h2 class="text-muted-foreground font-semibold">Export</h2>
-    <div class="grid grid-cols-2 gap-2">
-      <div class="flex flex-col gap-1.5">
-        <Label for="export-format">Format</Label>
-        <Select :model-value="settings.format" @update:model-value="setFormat">
-          <SelectTrigger id="export-format" size="sm" class="w-full text-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="format in FORMATS" :key="format.value" :value="format.value">
-              {{ format.label }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
+  <SidebarSection is-inset title="Export">
+    <div class="flex flex-col gap-2">
+      <div class="grid grid-cols-2 gap-2">
+        <div class="flex flex-col gap-1.5">
+          <Label for="export-format">Format</Label>
+          <Select :model-value="settings.format" @update:model-value="setFormat">
+            <SelectTrigger id="export-format" size="sm" class="w-full text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="format in FORMATS" :key="format.value" :value="format.value">
+                {{ format.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <Label for="export-scale">Scale</Label>
+          <Select
+            :model-value="String(settings.scale)"
+            :disabled="settings.format !== 'png'"
+            @update:model-value="setScale"
+          >
+            <SelectTrigger id="export-scale" size="sm" class="w-full text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="scale in EXPORT_SCALES" :key="scale" :value="String(scale)">
+                {{ scale }}x
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
-      <div class="flex flex-col gap-1.5">
-        <Label for="export-scale">Scale</Label>
-        <Select
-          :model-value="String(settings.scale)"
-          :disabled="settings.format !== 'png'"
-          @update:model-value="setScale"
-        >
-          <SelectTrigger id="export-scale" size="sm" class="w-full text-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="scale in EXPORT_SCALES" :key="scale" :value="String(scale)">
-              {{ scale }}x
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-    </div>
-    <div v-if="settings.format === 'pdf' && editor.document" class="flex flex-col gap-2">
-      <div v-for="item in METADATA_FIELDS" :key="item.field" class="flex flex-col gap-1.5">
-        <Label :for="`pdf-${item.field}`">{{ item.label }}</Label>
-        <Input
-          :id="`pdf-${item.field}`"
-          :model-value="editor.document.metadata?.[item.field] ?? ''"
-          :placeholder="getPlaceholder(item.field)"
-          class="h-7 text-xs"
-          @change="setMetadata(item.field, $event)"
-        />
-      </div>
-      <div class="flex flex-col gap-1.5">
-        <Label for="pdf-color-space">Colour</Label>
-        <Select :model-value="settings.colorSpace" @update:model-value="setColorSpace">
-          <SelectTrigger id="pdf-color-space" size="sm" class="w-full text-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="space in COLOR_SPACES" :key="space.value" :value="space.value">
-              {{ space.label }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      <div class="flex items-center gap-2">
-        <Checkbox
-          id="pdf-trim-marks"
-          :model-value="settings.trimMarks"
-          @update:model-value="settings.trimMarks = $event === true"
-        />
-        <Label for="pdf-trim-marks">Trim marks</Label>
-      </div>
-      <p class="text-muted-foreground">
-        A page with bleed gets a bleed box and a trim box. Trim marks add room beyond the bleed.
-        CMYK converts shapes, gradients and text without a colour profile; images stay as they are.
-      </p>
-      <p class="text-muted-foreground">
-        Text set as a heading, paragraph or list item is tagged for screen readers, in the order of
-        its frame's layers.
-      </p>
-    </div>
-    <div v-if="settings.format === 'pdf'" class="flex flex-col gap-2">
-      <Button
-        size="sm"
-        variant="outline"
-        :disabled="isCheckingAts || !editor.document"
-        @click="exporter.checkAts"
-      >
-        <ScanSearch /> {{ isCheckingAts ? 'Checking...' : 'Check for ATS' }}
-      </Button>
-      <Button size="sm" variant="outline" :disabled="isCheckingAts" @click="pdfFileInput?.click()">
-        <FileSearch /> Check a PDF file
-      </Button>
-      <input
-        ref="pdfFileInput"
-        type="file"
-        accept="application/pdf,.pdf"
-        class="hidden"
-        aria-label="PDF file to check"
-        @change="checkChosenFile"
-      />
-      <section v-if="atsReport" class="flex flex-col gap-1.5" aria-label="ATS report">
+      <div v-if="settings.format === 'pdf' && editor.document" class="flex flex-col gap-2">
+        <div v-for="item in METADATA_FIELDS" :key="item.field" class="flex flex-col gap-1.5">
+          <Label :for="`pdf-${item.field}`">{{ item.label }}</Label>
+          <Input
+            :id="`pdf-${item.field}`"
+            :model-value="editor.document.metadata?.[item.field] ?? ''"
+            :placeholder="getPlaceholder(item.field)"
+            class="h-7 text-xs"
+            @change="setMetadata(item.field, $event)"
+          />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <Label for="pdf-color-space">Colour</Label>
+          <Select :model-value="settings.colorSpace" @update:model-value="setColorSpace">
+            <SelectTrigger id="pdf-color-space" size="sm" class="w-full text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="space in COLOR_SPACES" :key="space.value" :value="space.value">
+                {{ space.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div class="flex items-center gap-2">
+          <Checkbox
+            id="pdf-trim-marks"
+            :model-value="settings.trimMarks"
+            @update:model-value="settings.trimMarks = $event === true"
+          />
+          <Label for="pdf-trim-marks">Trim marks</Label>
+        </div>
         <p class="text-muted-foreground">
-          {{ atsReport.summary.fail }} failed, {{ atsReport.summary.warn }} warnings,
-          {{ atsReport.summary.pass }} passed. Read with pdf.js and Designo's own rules, not a real
-          ATS.
+          A page with bleed gets a bleed box and a trim box. Trim marks add room beyond the bleed.
+          CMYK converts shapes, gradients and text without a colour profile; images stay as they
+          are.
         </p>
-        <ul class="flex flex-col gap-1.5">
-          <li
-            v-for="(finding, index) in sortFindingsBySeverity(atsReport.findings)"
-            :key="index"
-            class="flex items-start gap-2"
-          >
-            <Badge :variant="STATUS_VARIANT[finding.status]">{{ finding.status }}</Badge>
-            <span>
-              <span class="font-medium">{{ finding.rule }}</span><template
-                v-if="describeFindingPlace(editor.document, finding)"
-              >
-                ({{ describeFindingPlace(editor.document, finding) }})</template
-              >: {{ finding.message }}
-            </span>
-          </li>
-          <li
-            v-for="entry in atsReport.notChecked"
-            :key="entry.rule"
-            class="flex items-start gap-2"
-          >
-            <Badge variant="outline">not checked</Badge>
-            <span>
-              <span class="font-medium">{{ entry.rule }}</span>: {{ entry.reason }}
-            </span>
-          </li>
-        </ul>
-      </section>
+        <p class="text-muted-foreground">
+          Text set as a heading, paragraph or list item is tagged for screen readers, in the order
+          of its frame's layers.
+        </p>
+      </div>
+      <div v-if="settings.format === 'pdf'" class="flex flex-col gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          :disabled="isCheckingAts || !editor.document"
+          @click="exporter.checkAts"
+        >
+          <ScanSearch /> {{ isCheckingAts ? 'Checking...' : 'Check for ATS' }}
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          :disabled="isCheckingAts"
+          @click="pdfFileInput?.click()"
+        >
+          <FileSearch /> Check a PDF file
+        </Button>
+        <input
+          ref="pdfFileInput"
+          type="file"
+          accept="application/pdf,.pdf"
+          class="hidden"
+          aria-label="PDF file to check"
+          @change="checkChosenFile"
+        />
+        <section v-if="atsReport" class="flex flex-col gap-1.5" aria-label="ATS report">
+          <p class="text-muted-foreground">
+            {{ atsReport.summary.fail }} failed, {{ atsReport.summary.warn }} warnings,
+            {{ atsReport.summary.pass }} passed. Read with pdf.js and Designo's own rules, not a
+            real ATS.
+          </p>
+          <ul class="flex flex-col gap-1.5">
+            <li
+              v-for="(finding, index) in sortFindingsBySeverity(atsReport.findings)"
+              :key="index"
+              class="flex items-start gap-2"
+            >
+              <Badge :variant="STATUS_VARIANT[finding.status]">{{ finding.status }}</Badge>
+              <span>
+                <span class="font-medium">{{ finding.rule }}</span><template
+                  v-if="describeFindingPlace(editor.document, finding)"
+                >
+                  ({{ describeFindingPlace(editor.document, finding) }})</template
+                >: {{ finding.message }}
+              </span>
+            </li>
+            <li
+              v-for="entry in atsReport.notChecked"
+              :key="entry.rule"
+              class="flex items-start gap-2"
+            >
+              <Badge variant="outline">not checked</Badge>
+              <span>
+                <span class="font-medium">{{ entry.rule }}</span>: {{ entry.reason }}
+              </span>
+            </li>
+          </ul>
+        </section>
+      </div>
+      <Button size="sm" :disabled="isExporting || !editor.document" @click="exporter.run">
+        <Download /> Export {{ settings.format.toUpperCase() }}
+      </Button>
+      <p class="text-muted-foreground">{{ targetLabel }}</p>
+      <p v-if="error" role="alert" class="text-destructive">{{ error }}</p>
     </div>
-    <Button size="sm" :disabled="isExporting || !editor.document" @click="exporter.run">
-      <Download /> Export {{ settings.format.toUpperCase() }}
-    </Button>
-    <p class="text-muted-foreground">{{ targetLabel }}</p>
-    <p v-if="error" role="alert" class="text-destructive">{{ error }}</p>
-  </section>
+  </SidebarSection>
 </template>

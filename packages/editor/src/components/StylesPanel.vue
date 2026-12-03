@@ -13,6 +13,7 @@ import {
   listVariables
 } from '../editing/styleLibrary.ts'
 import { createNodeId } from '../lib/nodeIds.ts'
+import SidebarSection from './SidebarSection.vue'
 
 const editor = useEditorStore()
 
@@ -57,9 +58,8 @@ const describeTextStyle = (style: (typeof textStyles.value)[number]): string =>
 </script>
 
 <template>
-  <section class="flex flex-col" aria-label="Styles">
-    <div class="flex items-center justify-between px-3 pt-3 pb-1">
-      <h2 class="text-muted-foreground font-semibold">Styles</h2>
+  <SidebarSection title="Styles">
+    <template #actions>
       <div class="flex items-center">
         <Button
           variant="ghost"
@@ -90,7 +90,7 @@ const describeTextStyle = (style: (typeof textStyles.value)[number]): string =>
           <Type />
         </Button>
       </div>
-    </div>
+    </template>
     <p
       v-if="variables.length === 0 && textStyles.length === 0"
       class="text-muted-foreground px-3 pb-2"
@@ -150,5 +150,5 @@ const describeTextStyle = (style: (typeof textStyles.value)[number]): string =>
         </Button>
       </li>
     </ul>
-  </section>
+  </SidebarSection>
 </template>

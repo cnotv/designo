@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { useEditorStore } from '../stores/editor.ts'
 import ComponentList from './ComponentList.vue'
 import PageList from './PageList.vue'
+import SidebarSection from './SidebarSection.vue'
 
 const editor = useEditorStore()
 const componentPages = computed(() => editor.pages.filter((page) => page.isComponentPage))
@@ -18,9 +19,8 @@ const onDesignPages = computed(() =>
 </script>
 
 <template>
-  <section class="flex max-h-56 flex-col" aria-label="Components">
-    <div class="flex items-center justify-between px-3 pt-3 pb-1">
-      <h2 class="text-muted-foreground font-semibold">Components</h2>
+  <SidebarSection title="Components" class="max-h-56">
+    <template #actions>
       <Button
         variant="ghost"
         size="icon-xs"
@@ -29,7 +29,7 @@ const onDesignPages = computed(() =>
       >
         <FilePlus />
       </Button>
-    </div>
+    </template>
     <div class="min-h-0 overflow-y-auto px-1 pb-2">
       <PageList v-slot="{ page }" :pages="componentPages">
         <ComponentList :components="componentsOn(page.id)" />
@@ -39,5 +39,5 @@ const onDesignPages = computed(() =>
         <ComponentList :components="onDesignPages" />
       </template>
     </div>
-  </section>
+  </SidebarSection>
 </template>

@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utilities'
 import { useFilesStore } from '../stores/files.ts'
+import SidebarSection from './SidebarSection.vue'
 
 const DOCS_SELF_HOSTING_URL = 'https://cnotv.github.io/designo/guides/self-hosting'
 
@@ -58,78 +59,79 @@ const confirmDelete = (): void => {
 </script>
 
 <template>
-  <nav aria-label="Files" class="flex flex-col gap-0.5 p-1">
-    <div class="flex items-center justify-between px-2 pt-2 pb-1">
-      <h2 class="text-muted-foreground font-semibold">Files</h2>
+  <SidebarSection title="Files">
+    <template #actions>
       <Button variant="ghost" size="icon-xs" aria-label="New file" @click="createAndName">
         <Plus />
       </Button>
-    </div>
-    <p v-if="isDemo" class="text-muted-foreground px-2 pb-1">
-      No Designo server is behind this page, so it shows a sample.
-      <a class="text-primary underline-offset-2 hover:underline" :href="DOCS_SELF_HOSTING_URL"
-        >Self-host Designo</a
-      >
-      to keep files and connect agents.
-    </p>
-    <p v-else-if="documentSummaries.length === 0" class="text-muted-foreground px-2 pb-1">
-      No files yet. Press <strong>+</strong> to make one, or ask an agent to call
-      <code>create_file</code> through the Designo MCP server.
-    </p>
-    <div
-      v-for="summary in documentSummaries"
-      :key="summary.id"
-      class="group flex items-center gap-0.5"
-    >
-      <Input
-        v-if="renamingId === summary.id"
-        ref="renameField"
-        v-model="draftName"
-        class="h-7 flex-1 text-xs"
-        :aria-label="`Name of ${summary.name}`"
-        @keydown.enter="finishRename"
-        @keydown.escape="renamingId = undefined"
-        @blur="finishRename"
-      />
-      <Button
-        v-else
-        variant="ghost"
-        size="xs"
-        :class="
-          cn(
-            'h-7 min-w-0 flex-1 justify-start font-normal',
-            summary.id === selectedFileId && 'bg-accent'
-          )
-        "
-        :aria-current="summary.id === selectedFileId ? 'page' : undefined"
-        @click="files.selectFile(summary.id)"
-        @dblclick="startRename(summary.id)"
-      >
-        <File class="text-muted-foreground" />
-        <span class="truncate">{{ summary.name }}</span>
-      </Button>
-      <template v-if="renamingId !== summary.id">
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          class="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
-          :aria-label="`Rename ${summary.name}`"
-          @click="startRename(summary.id)"
+    </template>
+    <nav aria-label="Files" class="flex flex-col gap-0.5 px-1 pb-1">
+      <p v-if="isDemo" class="text-muted-foreground px-2 pb-1">
+        No Designo server is behind this page, so it shows a sample.
+        <a class="text-primary underline-offset-2 hover:underline" :href="DOCS_SELF_HOSTING_URL"
+          >Self-host Designo</a
         >
-          <Pencil />
-        </Button>
+        to keep files and connect agents.
+      </p>
+      <p v-else-if="documentSummaries.length === 0" class="text-muted-foreground px-2 pb-1">
+        No files yet. Press <strong>+</strong> to make one, or ask an agent to call
+        <code>create_file</code> through the Designo MCP server.
+      </p>
+      <div
+        v-for="summary in documentSummaries"
+        :key="summary.id"
+        class="group flex items-center gap-0.5"
+      >
+        <Input
+          v-if="renamingId === summary.id"
+          ref="renameField"
+          v-model="draftName"
+          class="h-7 flex-1 text-xs"
+          :aria-label="`Name of ${summary.name}`"
+          @keydown.enter="finishRename"
+          @keydown.escape="renamingId = undefined"
+          @blur="finishRename"
+        />
         <Button
+          v-else
           variant="ghost"
-          size="icon-xs"
-          class="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
-          :aria-label="`Delete ${summary.name}`"
-          @click="fileToDelete = { id: summary.id, name: summary.name }"
+          size="xs"
+          :class="
+            cn(
+              'h-7 min-w-0 flex-1 justify-start font-normal',
+              summary.id === selectedFileId && 'bg-accent'
+            )
+          "
+          :aria-current="summary.id === selectedFileId ? 'page' : undefined"
+          @click="files.selectFile(summary.id)"
+          @dblclick="startRename(summary.id)"
         >
-          <Trash2 />
+          <File class="text-muted-foreground" />
+          <span class="truncate">{{ summary.name }}</span>
         </Button>
-      </template>
-    </div>
-  </nav>
+        <template v-if="renamingId !== summary.id">
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            class="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
+            :aria-label="`Rename ${summary.name}`"
+            @click="startRename(summary.id)"
+          >
+            <Pencil />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            class="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
+            :aria-label="`Delete ${summary.name}`"
+            @click="fileToDelete = { id: summary.id, name: summary.name }"
+          >
+            <Trash2 />
+          </Button>
+        </template>
+      </div>
+    </nav>
+  </SidebarSection>
   <Dialog v-model:open="isDeleteOpen">
     <DialogContent>
       <DialogHeader>

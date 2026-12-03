@@ -11,15 +11,15 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useEditorStore } from '../stores/editor.ts'
 import PageList from './PageList.vue'
+import SidebarSection from './SidebarSection.vue'
 
 const editor = useEditorStore()
 const designPages = computed(() => editor.pages.filter((page) => !page.isComponentPage))
 </script>
 
 <template>
-  <section class="flex max-h-48 flex-col" aria-label="Pages">
-    <div class="flex items-center justify-between px-3 pt-3 pb-1">
-      <h2 class="text-muted-foreground font-semibold">Pages</h2>
+  <SidebarSection title="Pages" class="max-h-48">
+    <template #actions>
       <div class="flex items-center">
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
@@ -41,7 +41,7 @@ const designPages = computed(() => editor.pages.filter((page) => !page.isCompone
           <FilePlus />
         </Button>
       </div>
-    </div>
+    </template>
     <PageList class="min-h-0 overflow-y-auto px-1 pb-2" :pages="designPages" />
-  </section>
+  </SidebarSection>
 </template>

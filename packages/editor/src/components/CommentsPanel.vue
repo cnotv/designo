@@ -8,6 +8,7 @@ import { screenToWorld } from '../editing/viewport.ts'
 import { createNodeId } from '../lib/nodeIds.ts'
 import { useEditorStore } from '../stores/editor.ts'
 import { useFilesStore } from '../stores/files.ts'
+import SidebarSection from './SidebarSection.vue'
 
 const editor = useEditorStore()
 const files = useFilesStore()
@@ -58,9 +59,8 @@ const remove = (commentId: string): void => {
 </script>
 
 <template>
-  <section class="flex flex-col" aria-label="Comments">
-    <div class="flex items-center justify-between px-3 pt-3 pb-1">
-      <h2 class="text-muted-foreground font-semibold">Comments</h2>
+  <SidebarSection title="Comments">
+    <template #actions>
       <ul v-if="others.length > 0" class="flex items-center gap-1" aria-label="On this file">
         <li
           v-for="person in others"
@@ -70,7 +70,7 @@ const remove = (commentId: string): void => {
           :title="person.user.name"
         />
       </ul>
-    </div>
+    </template>
     <ol class="flex max-h-56 flex-col gap-1 overflow-y-auto px-2 pb-2">
       <li
         v-for="pin in openComments"
@@ -132,5 +132,5 @@ const remove = (commentId: string): void => {
         <MessageSquarePlus />
       </Button>
     </form>
-  </section>
+  </SidebarSection>
 </template>

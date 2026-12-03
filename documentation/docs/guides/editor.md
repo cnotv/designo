@@ -186,6 +186,11 @@ shadow.
 - **Layer order:** Ctrl/Cmd ] and [ move the selection one step forward or backward among its
   siblings; add Shift to send it to the front or the back.
 
+## Sidebars
+
+Every section of the two sidebars, such as Pages, Components, Layers or Export, folds and unfolds
+with a click on its title. The browser remembers which ones are folded.
+
 ## Components
 
 A component is a part designed once and used on any page; each use is an instance. The left panel's
