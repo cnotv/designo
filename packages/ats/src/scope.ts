@@ -1,4 +1,10 @@
-import { getChildren, getPageNodes, type DesignDocument, type DesignNode } from '@designo/core'
+import {
+  getChildren,
+  getDesignPages,
+  isOnComponentPage,
+  type DesignDocument,
+  type DesignNode
+} from '@designo/core'
 
 export interface Box {
   x: number
@@ -32,9 +38,15 @@ const collect = (document: DesignDocument, parent: DesignNode): DesignNode[] =>
  */
 export const getPlacedNodes = (document: DesignDocument): PlacedNode[] => {
   const frames = Object.values(document.nodes)
-    .filter((node) => node.type === 'frame' && node.pdfPage !== null && isRendered(node))
+    .filter(
+      (node) =>
+        node.type === 'frame' &&
+        node.pdfPage !== null &&
+        isRendered(node) &&
+        !isOnComponentPage(document, node.id)
+    )
     .toSorted((first, second) => (first.pdfPage ?? 0) - (second.pdfPage ?? 0))
-  const roots = frames.length > 0 ? frames : getPageNodes(document)
+  const roots = frames.length > 0 ? frames : getDesignPages(document)
   return roots.flatMap((root, index) => {
     // A frame is its own page, and boxes are measured from its corner. A design page has no fixed
     // size, so it has no margins to read.

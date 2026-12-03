@@ -270,6 +270,21 @@ describe('exportDocumentToPdf', () => {
         }
       ])
 
+    it('leaves component pages out, marked frames on them included', async () => {
+      const document = build(bookDocument(), [
+        { kind: 'createPage', id: 'library', properties: { isComponentPage: true } },
+        {
+          kind: 'create',
+          id: 'part',
+          type: 'frame',
+          parentId: 'library',
+          properties: { width: 50, height: 50, pdfPage: 3 }
+        }
+      ])
+      const pdf = asText(await exportDocumentToPdf(document, await optionsFor(document)))
+      expect(countMatches(pdf, /\/Type \/Page\b/g)).toBe(2)
+    })
+
     it('writes one PDF page for each marked frame, in order, at the frame size', async () => {
       const document = bookDocument()
       const pdf = asText(await exportDocumentToPdf(document, await optionsFor(document)))

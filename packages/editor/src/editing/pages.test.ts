@@ -7,6 +7,7 @@ import {
 } from '@designo/core'
 import { describe, expect, it } from 'vitest'
 import {
+  createAddComponentPageOperations,
   createAddPageOperations,
   createDeletePageOperations,
   createMovePageOperations,
@@ -80,5 +81,32 @@ describe('page operations', () => {
   it('picks the page before a deleted one to show, else the one after', () => {
     expect(getPageToShowAfterDelete(three, 'b')).toBe('a')
     expect(getPageToShowAfterDelete(three, 'a')).toBe('b')
+  })
+})
+
+describe('component pages', () => {
+  const mixed = unwrap(
+    applyOperations(three, [
+      ...createAddComponentPageOperations(three, 'library'),
+      { kind: 'createPage', id: 'd' }
+    ])
+  )
+
+  it('are numbered among themselves', () => {
+    expect(mixed.nodes['library']).toMatchObject({ name: 'Components 1', isComponentPage: true })
+  })
+
+  it('move only among their own section', () => {
+    const moved = unwrap(applyOperations(mixed, createMovePageOperations(mixed, 'd', -1)))
+    expect(pageIds(moved)).toEqual(['a', 'b', 'd', 'library', 'c'])
+    expect(createMovePageOperations(mixed, 'library', -1)).toEqual([])
+  })
+
+  it('can all be deleted, while the last design page stays', () => {
+    const lone = unwrap(
+      applyOperations(single, createAddComponentPageOperations(single, 'library'))
+    )
+    expect(createDeletePageOperations(lone, 'a')).toEqual([])
+    expect(createDeletePageOperations(lone, 'library')).toHaveLength(1)
   })
 })

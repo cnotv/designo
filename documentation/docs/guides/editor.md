@@ -176,12 +176,7 @@ shadow.
 - **Copy, cut, paste:** Ctrl/Cmd C, X and V. A paste goes into the layer's original parent, or the
   page if that is gone, and each further paste sits another 10 px along. The clipboard is kept
   inside the editor; copying also writes the layers as JSON to the system clipboard.
-- **Components:** the right-click menu makes the selected frame or group a component with Create
-  component. New instance places a copy beside it, and a copy follows the component: change the
-  component and every instance changes. A property edited on a node inside an instance is kept as
-  an override, so the component's later changes to it no longer reach that node. Reset overrides
-  makes the selection follow the component again, and Detach instance turns it into plain layers.
-  Layers inside an instance cannot be added, deleted or reordered; change the component instead.
+- **Components:** parts designed once and used anywhere. See [Components](#components).
 - **Group:** Ctrl/Cmd G wraps the selected layers, which must share a parent, in a group sized to
   them. Shift Ctrl/Cmd G ungroups, lifting the children out in place.
 - **Context menu:** right-click a layer in the layers panel, or the canvas, for Duplicate, Copy,
@@ -190,6 +185,27 @@ shadow.
   ContextMenu.
 - **Layer order:** Ctrl/Cmd ] and [ move the selection one step forward or backward among its
   siblings; add Shift to send it to the front or the back.
+
+## Components
+
+A component is a part designed once and used on any page; each use is an instance. The left panel's
+**Components** section holds the pages they are designed on and lists every component of the file.
+
+1. **Design.** The page button of the Components section adds a component page, which draws like any
+   other page. A frame drawn at its top level is a component. Right-click, Create component makes a
+   component of any other frame or group, on a component page or a design page; those drawn on design
+   pages are listed under "On design pages".
+2. **Use.** Open a design page and press the plus beside a component. An instance lands in the middle
+   of the canvas. New instance in the right-click menu places one beside the selected component.
+3. **Adjust.** A property edited on a node inside an instance, such as a button's label, is kept as
+   an override. Layers inside an instance cannot be added, deleted or reordered.
+4. **Change all of them.** Right-click an instance, Go to component, and edit the original. Every
+   instance follows, except where it overrides.
+5. **Step out.** Reset overrides makes the selection follow the component again. Detach instance
+   turns it into plain layers, for a one-off.
+
+Component pages are never printed to PDF or read by the ATS check. A file always keeps one design
+page. Libraries shared between files are [planned](../roadmap.md#shared-component-libraries).
 
 ## Gradients, blur, blend modes and shadows
 

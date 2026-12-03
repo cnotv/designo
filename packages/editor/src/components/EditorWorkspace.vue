@@ -9,6 +9,7 @@ import EditorToolbar from './EditorToolbar.vue'
 import FilesPanel from './FilesPanel.vue'
 import LayersPanel from './LayersPanel.vue'
 import PagesPanel from './PagesPanel.vue'
+import ComponentsPanel from './ComponentsPanel.vue'
 import StylesPanel from './StylesPanel.vue'
 import CommentsPanel from './CommentsPanel.vue'
 import PropertiesPanel from './PropertiesPanel.vue'
@@ -78,6 +79,8 @@ const gridColumns = computed(
         <FilesPanel />
         <Separator />
         <PagesPanel />
+        <Separator />
+        <ComponentsPanel />
         <Separator />
         <LayersPanel />
         <Separator />

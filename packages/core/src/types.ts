@@ -255,6 +255,8 @@ export interface DesignNodeProperties {
  */
 export interface DesignNodeComponentLinks {
   isComponent?: boolean
+  /** Pages only: a page where components are designed. It is set when the page is created and never printed. */
+  isComponentPage?: boolean
   sourceId?: string
   overrides?: readonly string[]
 }

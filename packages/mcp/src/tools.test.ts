@@ -106,6 +106,25 @@ describe('MCP tools', () => {
     expect(tree.children[0]?.children[0]?.node.text).toBe('Hello')
   })
 
+  it('designs a component on its own page and uses it on a design page', async () => {
+    const { fileId, pageId } = await createFileTool(context, { name: 'Library' })
+    await applyOperationsTool(context, {
+      fileId,
+      operations: [
+        { kind: 'createPage', id: 'library', properties: { isComponentPage: true } },
+        { kind: 'create', id: 'button', type: 'frame', parentId: 'library' },
+        { kind: 'update', id: 'button', patch: { isComponent: true } },
+        { kind: 'createInstance', id: 'go', componentId: 'button', parentId: pageId }
+      ]
+    })
+    expect(await getNodeTool(context, { fileId, nodeId: 'library' })).toMatchObject({
+      isComponentPage: true
+    })
+    expect(await getNodeTool(context, { fileId, nodeId: 'go' })).toMatchObject({
+      sourceId: 'button'
+    })
+  })
+
   it('makes a component, places an instance and keeps an override', async () => {
     const { fileId, pageId } = await createFileTool(context, { name: 'Components' })
     await applyOperationsTool(context, {

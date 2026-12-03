@@ -561,6 +561,59 @@ const combineOperations = (document: DesignDocument): DesignOperation[] => [
 ]
 
 // Two open comments and a resolved one, so the pins and the Comments panel show in the demo.
+// A button designed on a component page, with one instance on the default page that keeps its own
+// label. It sits right of the page frames, clear of everything else.
+const componentLibraryOperations = (): DesignOperation[] => [
+  { kind: 'createPage', id: 'buttons', properties: { name: 'Buttons', isComponentPage: true } },
+  {
+    kind: 'create',
+    id: 'library-button',
+    type: 'frame',
+    parentId: 'buttons',
+    properties: {
+      name: 'Primary button',
+      x: 80,
+      y: 80,
+      width: 160,
+      height: 48,
+      fill: '#2d6a4f',
+      cornerRadius: 24
+    }
+  },
+  {
+    kind: 'create',
+    id: 'library-button-label',
+    type: 'text',
+    parentId: 'library-button',
+    properties: {
+      name: 'Label',
+      x: 104,
+      y: 95,
+      width: 112,
+      height: 18,
+      textWrap: true,
+      textAlign: 'center',
+      text: 'Button',
+      fontSize: 14,
+      fill: '#ffffff'
+    }
+  },
+  { kind: 'update', id: 'library-button', patch: { isComponent: true } },
+  {
+    kind: 'createInstance',
+    id: 'order-button',
+    componentId: 'library-button',
+    parentId: 'page',
+    x: 40,
+    y: -80
+  },
+  {
+    kind: 'update',
+    id: 'order-button:library-button-label',
+    patch: { text: 'Order prints' }
+  }
+]
+
 const commentOperations = (): DesignOperation[] => [
   {
     kind: 'setComment',
@@ -643,7 +696,8 @@ export const createPaletteDocument = (): DesignDocument => {
     { kind: 'update', id: 'page-1', patch: { masterId: 'master' } },
     { kind: 'update', id: 'page-2', patch: { masterId: 'master' } },
     ...shapeOperations(),
-    ...codeCardOperations()
+    ...codeCardOperations(),
+    ...componentLibraryOperations()
   ])
   if (!base.ok) throw new Error(base.error)
   const result = applyOperations(base.document, [

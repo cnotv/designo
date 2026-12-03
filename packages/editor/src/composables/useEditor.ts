@@ -22,12 +22,16 @@ import {
 } from '../editing/clipboard.ts'
 import {
   createDetachOperations,
+  createInsertInstanceOperations,
   createInstanceOperations,
+  findOriginal,
+  getComponentList,
   createMakeComponentOperations,
   createResetOverridesOperations
 } from '../editing/components.ts'
 import { createGroupOperations, createUngroupOperations } from '../editing/grouping.ts'
 import {
+  createAddComponentPageOperations,
   createAddPageOperations,
   createDeletePageOperations,
   createMovePageOperations,
@@ -50,6 +54,7 @@ import type {
   DistributeAxis,
   HistoryState,
   LayerOrderMode,
+  NodeLocation,
   SelectionChange,
   TextBoxMeasurer,
   Tool,
@@ -59,11 +64,12 @@ import {
   fitViewportToContent,
   getContentBounds,
   keepCenterOnResize,
+  screenToWorld,
   zoomAt
 } from '../editing/viewport.ts'
 import { createNodeId } from '../lib/nodeIds.ts'
 import type { FilesStore } from '../stores/types.ts'
-import type { DesignoFiles, Editor } from './types.ts'
+import type { PageActionState, DesignoFiles, Editor } from './types.ts'
 import { useTextEditing } from './useTextEditing.ts'
 
 const FIT_MARGIN = 64
@@ -283,6 +289,85 @@ const useSelectionActions = (
   }
 }
 
+type PageActions = Pick<
+  Editor,
+  | 'components'
+  | 'addComponentPage'
+  | 'insertComponent'
+  | 'showNode'
+  | 'goToComponent'
+  | 'addPage'
+  | 'addPageFromTemplate'
+  | 'renamePage'
+  | 'movePage'
+  | 'deletePage'
+>
+
+// What the pages and components sections do: manage pages, and use what is designed on them.
+const usePageActions = (state: PageActionState): PageActions => {
+  const { wholeDocument, selection } = state
+
+  const withWholeDocument = (action: (current: DesignDocument) => void): void => {
+    if (wholeDocument.value) action(wholeDocument.value)
+  }
+
+  const showNode = ({ pageId, nodeId }: NodeLocation): void => {
+    state.showPageById(pageId)
+    selection.value = [nodeId]
+  }
+
+  const getCanvasCenter = () =>
+    screenToWorld(state.viewport.value, {
+      x: state.canvasSize.value.width / 2,
+      y: state.canvasSize.value.height / 2
+    })
+
+  return {
+    components: computed(() => (wholeDocument.value ? getComponentList(wholeDocument.value) : [])),
+    showNode,
+    addComponentPage: () =>
+      withWholeDocument((current) =>
+        state.addPageAndShow(createAddComponentPageOperations(current, createNodeId('page')))
+      ),
+    insertComponent: (componentId: string) =>
+      withWholeDocument((current) => {
+        const change = createInsertInstanceOperations(current, {
+          componentId,
+          pageId: state.activePageId.value,
+          center: getCanvasCenter(),
+          instanceId: createNodeId('instance')
+        })
+        if (state.commit(change.operations)) selection.value = change.selection
+      }),
+    goToComponent: () =>
+      withWholeDocument((current) => {
+        const original = findOriginal(current, selection.value)
+        if (original) showNode(original)
+      }),
+    addPage: () => state.addPageAndShow(createAddPageOperations(createNodeId('page'))),
+    addPageFromTemplate: (template: StationeryTemplate) =>
+      state.addPageAndShow(getTemplateOperations(template, createNodeId)),
+    renamePage: (pageId: string, name: string) =>
+      withWholeDocument((current) =>
+        state.commit(createRenamePageOperations(current, pageId, name))
+      ),
+    movePage: (pageId: string, direction: -1 | 1) =>
+      withWholeDocument((current) =>
+        state.commit(createMovePageOperations(current, pageId, direction))
+      ),
+    deletePage: (pageId: string) =>
+      withWholeDocument((current) => {
+        const next = getPageToShowAfterDelete(current, pageId)
+        if (
+          state.commit(createDeletePageOperations(current, pageId)) &&
+          pageId === state.activePageId.value
+        ) {
+          state.showPageById(next)
+        }
+      })
+  }
+}
+
 // Another file starts on its first page with nothing selected and nothing to undo.
 const resetOnFileChange = (
   files: FilesStore,
@@ -351,10 +436,6 @@ export const useEditor = (files: FilesStore, measureTextBox: TextBoxMeasurer): E
     zoomToFit()
   }
 
-  const withWholeDocument = (action: (current: DesignDocument) => void): void => {
-    if (wholeDocument.value) action(wholeDocument.value)
-  }
-
   resetOnFileChange(files, { chosenPageId, selection, history })
 
   // Nodes an agent or an undo removed drop out of the selection.
@@ -398,20 +479,16 @@ export const useEditor = (files: FilesStore, measureTextBox: TextBoxMeasurer): E
         commit(createPropertyOperations(current, nodeId, patch, measureTextBox))
       ),
     showPage: showPageById,
-    addPage: () => addPageAndShow(createAddPageOperations(createNodeId('page'))),
-    addPageFromTemplate: (template: StationeryTemplate) =>
-      addPageAndShow(getTemplateOperations(template, createNodeId)),
-    renamePage: (pageId: string, name: string) =>
-      withWholeDocument((current) => commit(createRenamePageOperations(current, pageId, name))),
-    movePage: (pageId: string, direction: -1 | 1) =>
-      withWholeDocument((current) => commit(createMovePageOperations(current, pageId, direction))),
-    deletePage: (pageId: string) =>
-      withWholeDocument((current) => {
-        const next = getPageToShowAfterDelete(current, pageId)
-        if (commit(createDeletePageOperations(current, pageId)) && pageId === activePageId.value) {
-          showPageById(next)
-        }
-      }),
+    ...usePageActions({
+      wholeDocument,
+      activePageId,
+      selection,
+      viewport,
+      canvasSize,
+      commit,
+      showPageById,
+      addPageAndShow
+    }),
     ...selectionActions,
     selectAll: () =>
       withDocument((current) => {
