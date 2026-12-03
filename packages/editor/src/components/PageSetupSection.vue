@@ -28,6 +28,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { formatLength, readLengthInput } from '../editing/pageSetup.ts'
+import SidebarSection from './SidebarSection.vue'
 
 const props = defineProps<{ node: DesignNode }>()
 const emit = defineEmits<{ update: [patch: DesignNodePatch] }>()
@@ -98,140 +99,145 @@ const updateFacing = (raw: unknown): void => {
 </script>
 
 <template>
-  <section class="flex flex-col gap-2" aria-label="Page setup">
-    <h2 class="text-muted-foreground font-semibold">Page</h2>
-    <div class="flex flex-col gap-1.5">
-      <Label for="page-paper-size">Paper size</Label>
-      <Select :model-value="selectedPaperSize" @update:model-value="applyPaperSize">
-        <SelectTrigger id="page-paper-size" size="sm" class="w-full text-xs">
-          <SelectValue placeholder="Custom size" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup v-for="section in PAPER_SIZE_GROUPS" :key="section.group">
-            <SelectLabel>{{ section.label }}</SelectLabel>
-            <SelectItem v-for="size in paperSizesIn(section.group)" :key="size.id" :value="size.id">
-              {{ size.name }} ({{ size.width }} x {{ size.height }} mm)
-            </SelectItem>
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-    </div>
-    <div class="grid grid-cols-2 gap-2">
+  <SidebarSection is-inset title="Page setup">
+    <div class="flex flex-col gap-2">
       <div class="flex flex-col gap-1.5">
-        <Label for="page-unit">Unit</Label>
-        <Select :model-value="unit" @update:model-value="updateUnit">
-          <SelectTrigger id="page-unit" size="sm" class="w-full text-xs"
-            ><SelectValue
-          /></SelectTrigger>
+        <Label for="page-paper-size">Paper size</Label>
+        <Select :model-value="selectedPaperSize" @update:model-value="applyPaperSize">
+          <SelectTrigger id="page-paper-size" size="sm" class="w-full text-xs">
+            <SelectValue placeholder="Custom size" />
+          </SelectTrigger>
           <SelectContent>
-            <SelectItem v-for="option in PAGE_UNITS" :key="option" :value="option">
-              {{ option }}
-            </SelectItem>
+            <SelectGroup v-for="section in PAPER_SIZE_GROUPS" :key="section.group">
+              <SelectLabel>{{ section.label }}</SelectLabel>
+              <SelectItem
+                v-for="size in paperSizesIn(section.group)"
+                :key="size.id"
+                :value="size.id"
+              >
+                {{ size.name }} ({{ size.width }} x {{ size.height }} mm)
+              </SelectItem>
+            </SelectGroup>
           </SelectContent>
         </Select>
       </div>
-      <div class="flex flex-col gap-1.5">
-        <Label for="page-facing">Facing</Label>
-        <Select :model-value="node.facing" @update:model-value="updateFacing">
-          <SelectTrigger id="page-facing" size="sm" class="w-full text-xs"
-            ><SelectValue
-          /></SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="option in PAGE_FACINGS" :key="option" :value="option">
-              {{ FACING_LABELS[option] }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
+      <div class="grid grid-cols-2 gap-2">
+        <div class="flex flex-col gap-1.5">
+          <Label for="page-unit">Unit</Label>
+          <Select :model-value="unit" @update:model-value="updateUnit">
+            <SelectTrigger id="page-unit" size="sm" class="w-full text-xs"
+              ><SelectValue
+            /></SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="option in PAGE_UNITS" :key="option" :value="option">
+                {{ option }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <Label for="page-facing">Facing</Label>
+          <Select :model-value="node.facing" @update:model-value="updateFacing">
+            <SelectTrigger id="page-facing" size="sm" class="w-full text-xs"
+              ><SelectValue
+            /></SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="option in PAGE_FACINGS" :key="option" :value="option">
+                {{ FACING_LABELS[option] }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <Label for="page-width">Width ({{ unit }})</Label>
+          <Input
+            id="page-width"
+            type="number"
+            min="1"
+            :model-value="formatLength(node.width, unit)"
+            class="h-7 text-xs tabular-nums"
+            @change="updateLength('width', $event)"
+          />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <Label for="page-height">Height ({{ unit }})</Label>
+          <Input
+            id="page-height"
+            type="number"
+            min="1"
+            :model-value="formatLength(node.height, unit)"
+            class="h-7 text-xs tabular-nums"
+            @change="updateLength('height', $event)"
+          />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <Label for="page-bleed">Bleed ({{ unit }})</Label>
+          <Input
+            id="page-bleed"
+            type="number"
+            min="0"
+            :model-value="formatLength(node.bleed, unit)"
+            class="h-7 text-xs tabular-nums"
+            @change="updateLength('bleed', $event)"
+          />
+        </div>
       </div>
-      <div class="flex flex-col gap-1.5">
-        <Label for="page-width">Width ({{ unit }})</Label>
-        <Input
-          id="page-width"
-          type="number"
-          min="1"
-          :model-value="formatLength(node.width, unit)"
-          class="h-7 text-xs tabular-nums"
-          @change="updateLength('width', $event)"
-        />
+      <div class="flex items-center justify-between">
+        <h3 class="text-muted-foreground font-semibold">Guides</h3>
+        <Button
+          v-if="guides"
+          variant="ghost"
+          size="xs"
+          @click="emit('update', getPageSetupPatch(node, { guides: null }))"
+          >Remove</Button
+        >
+        <Button v-else variant="ghost" size="xs" @click="apply({ columns: 1 })">Add</Button>
       </div>
-      <div class="flex flex-col gap-1.5">
-        <Label for="page-height">Height ({{ unit }})</Label>
-        <Input
-          id="page-height"
-          type="number"
-          min="1"
-          :model-value="formatLength(node.height, unit)"
-          class="h-7 text-xs tabular-nums"
-          @change="updateLength('height', $event)"
-        />
+      <div v-if="guides" class="grid grid-cols-2 gap-2">
+        <div v-for="side in MARGIN_SIDES" :key="side.key" class="flex flex-col gap-1.5">
+          <Label :for="`page-margin-${side.key}`">{{ side.label }} margin</Label>
+          <Input
+            :id="`page-margin-${side.key}`"
+            type="number"
+            min="0"
+            :model-value="formatLength(guides.margins[side.key], unit)"
+            class="h-7 text-xs tabular-nums"
+            @change="updateMargin(side.key, $event)"
+          />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <Label for="page-columns">Columns</Label>
+          <Input
+            id="page-columns"
+            type="number"
+            min="1"
+            :max="MAX_COLUMNS"
+            :model-value="guides.columns"
+            class="h-7 text-xs tabular-nums"
+            @change="updateColumns"
+          />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <Label for="page-gutter">Gutter ({{ unit }})</Label>
+          <Input
+            id="page-gutter"
+            type="number"
+            min="0"
+            :model-value="formatLength(guides.gutter, unit)"
+            class="h-7 text-xs tabular-nums"
+            @change="updateLength('gutter', $event)"
+          />
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          class="col-span-2"
+          :aria-pressed="guides.fold"
+          @click="apply({ fold: !guides.fold })"
+          >{{ guides.fold ? 'Hide fold' : 'Show fold' }}</Button
+        >
       </div>
-      <div class="flex flex-col gap-1.5">
-        <Label for="page-bleed">Bleed ({{ unit }})</Label>
-        <Input
-          id="page-bleed"
-          type="number"
-          min="0"
-          :model-value="formatLength(node.bleed, unit)"
-          class="h-7 text-xs tabular-nums"
-          @change="updateLength('bleed', $event)"
-        />
-      </div>
+      <p class="text-muted-foreground">Guides lie under the content and are never exported.</p>
     </div>
-    <div class="flex items-center justify-between">
-      <h3 class="text-muted-foreground font-semibold">Guides</h3>
-      <Button
-        v-if="guides"
-        variant="ghost"
-        size="xs"
-        @click="emit('update', getPageSetupPatch(node, { guides: null }))"
-        >Remove</Button
-      >
-      <Button v-else variant="ghost" size="xs" @click="apply({ columns: 1 })">Add</Button>
-    </div>
-    <div v-if="guides" class="grid grid-cols-2 gap-2">
-      <div v-for="side in MARGIN_SIDES" :key="side.key" class="flex flex-col gap-1.5">
-        <Label :for="`page-margin-${side.key}`">{{ side.label }} margin</Label>
-        <Input
-          :id="`page-margin-${side.key}`"
-          type="number"
-          min="0"
-          :model-value="formatLength(guides.margins[side.key], unit)"
-          class="h-7 text-xs tabular-nums"
-          @change="updateMargin(side.key, $event)"
-        />
-      </div>
-      <div class="flex flex-col gap-1.5">
-        <Label for="page-columns">Columns</Label>
-        <Input
-          id="page-columns"
-          type="number"
-          min="1"
-          :max="MAX_COLUMNS"
-          :model-value="guides.columns"
-          class="h-7 text-xs tabular-nums"
-          @change="updateColumns"
-        />
-      </div>
-      <div class="flex flex-col gap-1.5">
-        <Label for="page-gutter">Gutter ({{ unit }})</Label>
-        <Input
-          id="page-gutter"
-          type="number"
-          min="0"
-          :model-value="formatLength(guides.gutter, unit)"
-          class="h-7 text-xs tabular-nums"
-          @change="updateLength('gutter', $event)"
-        />
-      </div>
-      <Button
-        variant="outline"
-        size="sm"
-        class="col-span-2"
-        :aria-pressed="guides.fold"
-        @click="apply({ fold: !guides.fold })"
-        >{{ guides.fold ? 'Hide fold' : 'Show fold' }}</Button
-      >
-    </div>
-    <p class="text-muted-foreground">Guides lie under the content and are never exported.</p>
-  </section>
+  </SidebarSection>
 </template>

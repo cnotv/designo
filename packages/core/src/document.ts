@@ -209,6 +209,35 @@ export const getPageNodes = (document: DesignDocument): DesignNode[] =>
     .filter((node) => node.type === 'page')
     .toSorted((first, second) => first.order - second.order)
 
+/**
+ * The pages a design is laid out on: every page but the ones components are designed on.
+ * @param document - The document to read.
+ * @returns The page nodes, by their order.
+ */
+export const getDesignPages = (document: DesignDocument): DesignNode[] =>
+  getPageNodes(document).filter((page) => !page.isComponentPage)
+
+/**
+ * Finds the page a node sits on.
+ * @param document - The document to read.
+ * @param nodeId - Id of the node, or of a page.
+ * @returns The page, or undefined when the node does not exist.
+ */
+export const getPage = (document: DesignDocument, nodeId: string): DesignNode | undefined => {
+  const node = document.nodes[nodeId]
+  if (!node) return undefined
+  return node.parentId === null ? node : getPage(document, node.parentId)
+}
+
+/**
+ * Whether a node is on a page where components are designed.
+ * @param document - The document to read.
+ * @param nodeId - Id of the node.
+ * @returns True on a component page, the page itself included.
+ */
+export const isOnComponentPage = (document: DesignDocument, nodeId: string): boolean =>
+  getPage(document, nodeId)?.isComponentPage === true
+
 const applyCreatePage = (
   document: DesignDocument,
   operation: Extract<DesignOperation, { kind: 'createPage' }>
@@ -247,6 +276,17 @@ const applyUpdate = (
   return withValidNode(document, withStyleLinksAfterPatch(withOverrides, node, operation.patch))
 }
 
+const checkKeepsDesignPage = (
+  target: DesignNode,
+  remainingPages: readonly DesignNode[]
+): string | undefined => {
+  if (target.type !== 'page') return undefined
+  if (remainingPages.length === 0) return 'The only page cannot be deleted'
+  return !target.isComponentPage && remainingPages.every((page) => page.isComponentPage)
+    ? 'The only design page cannot be deleted'
+    : undefined
+}
+
 const applyDelete = (
   document: DesignDocument,
   operation: Extract<DesignOperation, { kind: 'delete' }>
@@ -256,9 +296,8 @@ const applyDelete = (
   const instanceProblem = checkNotInstancePart(document, target)
   if (instanceProblem) return failure(instanceProblem)
   const remainingPages = getPageNodes(document).filter((page) => page.id !== operation.id)
-  if (operation.id === document.rootId && remainingPages.length === 0) {
-    return failure('The only page cannot be deleted')
-  }
+  const pageProblem = checkKeepsDesignPage(target, remainingPages)
+  if (pageProblem) return failure(pageProblem)
   const removedIds = new Set(getSubtreeIds(document, operation.id))
   const remainingNodes = Object.fromEntries(
     Object.entries(document.nodes).filter(([nodeId]) => !removedIds.has(nodeId))
@@ -268,7 +307,10 @@ const applyDelete = (
   return result.ok && operation.id === document.rootId
     ? {
         ok: true,
-        document: { ...result.document, rootId: remainingPages[0]?.id ?? document.rootId }
+        document: {
+          ...result.document,
+          rootId: remainingPages.find((page) => !page.isComponentPage)?.id ?? document.rootId
+        }
       }
     : result
 }

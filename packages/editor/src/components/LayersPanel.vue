@@ -19,6 +19,7 @@ import EditorContextMenu from './EditorContextMenu.vue'
 import { useEditorStore } from '../stores/editor.ts'
 import { getLayerRows } from '../editing/layers.ts'
 import { toggleInSelection } from '../editing/selection.ts'
+import SidebarSection from './SidebarSection.vue'
 
 const editor = useEditorStore()
 
@@ -49,8 +50,10 @@ const selectLayer = (nodeId: string, event: MouseEvent): void => {
 </script>
 
 <template>
-  <section class="flex min-h-0 flex-1 flex-col" aria-label="Layers">
-    <h2 class="text-muted-foreground px-3 pt-3 pb-1 font-semibold">Layers</h2>
+  <SidebarSection
+    title="Layers"
+    class="min-h-0 data-[state=open]:flex-1 [&>[data-slot=collapsible-content]]:flex-1"
+  >
     <ScrollArea class="min-h-0 flex-1">
       <p v-if="rows.length === 0" class="text-muted-foreground px-3 py-2">
         Draw with the toolbar, or ask an agent through the MCP server.
@@ -90,5 +93,5 @@ const selectLayer = (nodeId: string, event: MouseEvent): void => {
         </EditorContextMenu>
       </ul>
     </ScrollArea>
-  </section>
+  </SidebarSection>
 </template>

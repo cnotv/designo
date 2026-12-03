@@ -239,8 +239,9 @@ order of the frame's children. A PDF with no tagged text is not tagged.
 The server carries its own skills, so an agent needs no outside skill pack to build with Designo.
 `get_skill` with no arguments lists them; with a `name` it returns that skill, and with a `file`
 one of the references it lists. The server instructions tell the agent to load the matching skill
-before it builds. Today there is one: `designo-template`, for artist and stationery templates (a
-picture book, zine, card, poster series or letterhead set).
+before it builds. There are two: `designo-template`, for artist and stationery templates (a
+picture book, zine, card, poster series or letterhead set), and `designo-components`, for designing
+parts once and reusing them.
 
 The built-in skill covers a short style brief, so it works alone. For deeper design craft (style
 directions, layout, colour, review), add a design skill pack next to it; the
@@ -331,6 +332,11 @@ Editing a property of a node inside an instance keeps it as an override, listed 
 `resetOverrides` on a node clears the overrides of it and everything beneath it, and `detachInstance`
 turns an instance into plain nodes. Nodes inside an instance cannot be created, deleted or moved;
 change the component or detach the instance. Placing an instance inside a component is refused.
+
+Design components on their own pages: `createPage` with `properties: { "isComponentPage": true }`,
+then create a frame on it and set `isComponent` on the frame. `createInstance` with a design page as
+`parentId` uses it there. Component pages are left out of PDFs, and a file keeps one design page. The
+`designo-components` skill, served by `get_skill`, holds the whole workflow.
 
 ### Master pages
 

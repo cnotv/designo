@@ -2,6 +2,10 @@ import { applyOperations, createDocument, type DesignDocument } from '@designo/c
 import { describe, expect, it } from 'vitest'
 import {
   createDetachOperations,
+  createInsertInstanceOperations,
+  findOriginal,
+  getComponentList,
+  withDrawnComponent,
   createInstanceOperations,
   createMakeComponentOperations,
   createResetOverridesOperations
@@ -56,5 +60,64 @@ describe('component actions', () => {
     expect(createResetOverridesOperations(withInstance, ['copy', 'card']).operations).toEqual([
       { kind: 'resetOverrides', id: 'copy' }
     ])
+  })
+})
+
+const withLibrary = apply(base, {
+  operations: [
+    { kind: 'createPage', id: 'library', properties: { name: 'Buttons', isComponentPage: true } },
+    {
+      kind: 'create',
+      id: 'button',
+      type: 'frame',
+      parentId: 'library',
+      properties: { name: 'Button', width: 100, height: 40 }
+    },
+    { kind: 'update', id: 'button', patch: { isComponent: true } }
+  ]
+})
+
+describe('the components section', () => {
+  it('lists every component with the page it sits on', () => {
+    expect(getComponentList(withLibrary)).toEqual([
+      { id: 'button', name: 'Button', pageId: 'library' }
+    ])
+  })
+
+  it('inserts an instance centred on a point of another page', () => {
+    const change = createInsertInstanceOperations(withLibrary, {
+      componentId: 'button',
+      pageId: 'page',
+      center: { x: 200, y: 100 },
+      instanceId: 'go'
+    })
+    expect(change.selection).toEqual(['go'])
+    expect(apply(withLibrary, change).nodes['go']).toMatchObject({
+      parentId: 'page',
+      sourceId: 'button',
+      x: 150,
+      y: 80
+    })
+  })
+
+  it('finds the original of an instance and its page', () => {
+    const placed = apply(withLibrary, {
+      operations: [{ kind: 'createInstance', id: 'go', componentId: 'button', parentId: 'page' }]
+    })
+    expect(findOriginal(placed, ['go'])).toEqual({ nodeId: 'button', pageId: 'library' })
+    expect(findOriginal(placed, ['button'])).toBeUndefined()
+  })
+
+  it('makes a frame drawn at the top of a component page a component', () => {
+    const draw = (parentId: string, type: 'frame' | 'rectangle') =>
+      withDrawnComponent(withLibrary, { kind: 'create', id: 'new', type, parentId })
+    expect(draw('library', 'frame')[1]).toEqual({
+      kind: 'update',
+      id: 'new',
+      patch: { isComponent: true }
+    })
+    expect(draw('library', 'rectangle')).toHaveLength(1)
+    expect(draw('page', 'frame')).toHaveLength(1)
+    expect(draw('button', 'frame')).toHaveLength(1)
   })
 })

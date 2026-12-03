@@ -73,6 +73,14 @@ rendered by every renderer and compared, and each new effect lands with that com
 The effects of #50 were compared by eye at first; now `pnpm test:parity` compares the pixels of
 every effect in CI (#121), with WebGL drawn by SwiftShader in headless Chromium.
 
+## Shared component libraries
+
+Components are designed on component pages and used on any page of the same file (#157). The next
+stage is a library shared between files: a file publishes its component pages, another file places
+instances of them, and an instance takes a new version of the original when its owner accepts it. It
+needs a link from an instance to another file, versions of what was published, and a decision on
+access between accounts. Code export writing each component as its own file comes before or with it.
+
 ## Risks
 
 - **Text** is the hardest part: shaping, line breaking, rich-text spans and font loading.

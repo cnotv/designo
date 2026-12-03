@@ -2,7 +2,8 @@ import PDFDocument from 'pdfkit'
 import {
   getChildren,
   getFillGradient,
-  getPageNodes,
+  getDesignPages,
+  isOnComponentPage,
   getGradientLine,
   getSubtreeIds,
   getWorldOutline,
@@ -568,9 +569,12 @@ const drawNode = (context: ExportContext, node: DesignNode, inheritedOpacity: nu
 // for each design page. The mark only counts on a frame.
 const getPdfPages = (document: DesignDocument): DesignNode[] => {
   const marked = Object.values(document.nodes)
-    .filter((node) => node.type === 'frame' && node.pdfPage !== null)
+    .filter(
+      (node) =>
+        node.type === 'frame' && node.pdfPage !== null && !isOnComponentPage(document, node.id)
+    )
     .toSorted((first, second) => (first.pdfPage ?? 0) - (second.pdfPage ?? 0))
-  return marked.length > 0 ? marked : getPageNodes(document)
+  return marked.length > 0 ? marked : getDesignPages(document)
 }
 
 const hasTaggedText = (document: DesignDocument, page: DesignNode): boolean =>

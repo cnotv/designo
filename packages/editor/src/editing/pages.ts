@@ -1,4 +1,9 @@
-import { getPageNodes, type DesignDocument, type DesignOperation } from '@designo/core'
+import {
+  getDesignPages,
+  getPageNodes,
+  type DesignDocument,
+  type DesignOperation
+} from '@designo/core'
 
 /**
  * Keeps the page being edited, or falls back to the first when it is gone or none was chosen.
@@ -37,6 +42,26 @@ export const createAddPageOperations = (pageId: string): DesignOperation[] => [
 ]
 
 /**
+ * Adds a page to design components on, after the others.
+ * @param document - The document.
+ * @param pageId - The new page's id.
+ * @returns The operations.
+ */
+export const createAddComponentPageOperations = (
+  document: DesignDocument,
+  pageId: string
+): DesignOperation[] => {
+  const count = getPageNodes(document).filter((page) => page.isComponentPage).length
+  return [
+    {
+      kind: 'createPage',
+      id: pageId,
+      properties: { name: `Components ${count + 1}`, isComponentPage: true }
+    }
+  ]
+}
+
+/**
  * Renames a page.
  * @param document - The document.
  * @param pageId - The page.
@@ -66,7 +91,11 @@ export const createMovePageOperations = (
   pageId: string,
   direction: -1 | 1
 ): DesignOperation[] => {
-  const pages = getPageNodes(document)
+  // A page moves among its own section of the panel: design pages or component pages.
+  const isComponentPage = Boolean(document.nodes[pageId]?.isComponentPage)
+  const pages = getPageNodes(document).filter(
+    (page) => Boolean(page.isComponentPage) === isComponentPage
+  )
   const index = pages.findIndex((page) => page.id === pageId)
   const page = pages[index]
   const neighbour = pages[index + direction]
@@ -82,12 +111,15 @@ export const createMovePageOperations = (
  * Deletes a page with everything on it.
  * @param document - The document.
  * @param pageId - The page.
- * @returns The operations; none for the only page, which a file always keeps.
+ * @returns The operations; none for the only design page, which a file always keeps.
  */
 export const createDeletePageOperations = (
   document: DesignDocument,
   pageId: string
-): DesignOperation[] => (getPageNodes(document).length > 1 ? [{ kind: 'delete', id: pageId }] : [])
+): DesignOperation[] =>
+  document.nodes[pageId]?.isComponentPage || getDesignPages(document).length > 1
+    ? [{ kind: 'delete', id: pageId }]
+    : []
 
 /**
  * Picks the page to show once one is deleted: the one before it, else the one after.

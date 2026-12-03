@@ -14,6 +14,7 @@ const NOT_MIRRORED: readonly string[] = [
   'parentId',
   'order',
   'isComponent',
+  'isComponentPage',
   'sourceId',
   'overrides'
 ]

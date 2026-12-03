@@ -73,6 +73,7 @@ import EffectsSection from './EffectsSection.vue'
 import ExportSection from './ExportSection.vue'
 import FontPicker from './FontPicker.vue'
 import PageSetupSection from './PageSetupSection.vue'
+import SidebarSection from './SidebarSection.vue'
 
 const editor = useEditorStore()
 const files = useFilesStore()
@@ -333,525 +334,575 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
     <template v-if="node">
       <AlignmentControls />
       <Separator />
-      <div class="flex flex-col gap-1.5">
-        <Label for="property-name">Name</Label>
-        <Input
-          id="property-name"
-          :model-value="node.name"
-          class="h-7 text-xs"
-          @change="update({ name: inputValue($event) })"
-        />
-      </div>
-      <div v-if="showsLink" class="flex flex-col gap-1.5">
-        <Label for="property-link">Link</Label>
-        <Input
-          id="property-link"
-          type="url"
-          placeholder="Web, email or phone address"
-          :model-value="node.link ?? ''"
-          :aria-invalid="linkRefused"
-          :aria-describedby="linkRefused ? 'property-link-error' : undefined"
-          class="h-7 text-xs"
-          @change="updateLink"
-        />
-        <p v-if="linkRefused" id="property-link-error" class="text-destructive text-xs">
-          Use an https:, mailto: or tel: address.
-        </p>
-      </div>
-      <div class="grid grid-cols-2 gap-2">
-        <div v-for="field in geometryFields" :key="field.key" class="flex flex-col gap-1.5">
-          <Label :for="`property-${field.key}`">{{ field.label }}</Label>
-          <Input
-            :id="`property-${field.key}`"
-            type="number"
-            :model-value="Math.round(node[field.key] * 100) / 100"
-            class="h-7 text-xs tabular-nums"
-            @change="
-              updateNumber(
-                field.key,
-                $event,
-                field.key === 'width' || field.key === 'height' ? 1 : undefined
-              )
-            "
-          />
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <Label for="property-opacity">Opacity %</Label>
-          <Input
-            id="property-opacity"
-            type="number"
-            min="0"
-            max="100"
-            :model-value="opacityPercent"
-            class="h-7 text-xs tabular-nums"
-            @change="updateOpacity"
-          />
-        </div>
-        <div v-if="showsCornerRadius" class="flex flex-col gap-1.5">
-          <Label for="property-corner-radius">Radius</Label>
-          <Input
-            id="property-corner-radius"
-            type="number"
-            min="0"
-            :model-value="node.cornerRadius"
-            class="h-7 text-xs tabular-nums"
-            @change="updateNumber('cornerRadius', $event, 0)"
-          />
-        </div>
-        <div v-if="node.type === 'frame'" class="flex flex-col gap-1.5">
-          <Label for="property-pdf-page">PDF page</Label>
-          <Input
-            id="property-pdf-page"
-            type="number"
-            min="1"
-            placeholder="None"
-            :model-value="node.pdfPage ?? ''"
-            class="h-7 text-xs tabular-nums"
-            @change="updatePdfPage"
-          />
-        </div>
-        <div v-if="node.type === 'frame'" class="flex flex-col gap-1.5">
-          <Label for="property-master">Master page</Label>
-          <Select :model-value="node.masterId ?? NO_MASTER" @update:model-value="updateMasterId">
-            <SelectTrigger id="property-master" class="h-7 text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="choice in masterChoices" :key="choice.value" :value="choice.value">
-                {{ choice.label }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <Toggle
-            size="sm"
-            variant="outline"
-            aria-label="Use as a master page"
-            :model-value="node.isMaster === true"
-            @update:model-value="update({ isMaster: Boolean($event) })"
-          >
-            Use as a master
-          </Toggle>
-        </div>
-      </div>
-
-      <template v-if="node.type === 'frame'">
-        <Separator />
-        <div class="flex flex-col gap-1.5">
-          <Label>Auto layout</Label>
-          <ToggleGroup
-            type="single"
-            size="sm"
-            aria-label="Layout direction"
-            :model-value="node.layoutMode"
-            @update:model-value="updateLayoutMode"
-          >
-            <ToggleGroupItem
-              v-for="option in LAYOUT_MODE_OPTIONS"
-              :key="option.value"
-              :value="option.value"
-              :aria-label="option.label"
-              class="px-2 text-xs"
-            >
-              {{ option.label }}
-            </ToggleGroupItem>
-          </ToggleGroup>
-        </div>
-        <div v-if="node.layoutMode !== 'none'" class="grid grid-cols-2 gap-2">
+      <SidebarSection is-inset title="Layer">
+        <div class="flex flex-col gap-3 pb-1">
           <div class="flex flex-col gap-1.5">
-            <Label for="property-layout-gap">Gap</Label>
+            <Label for="property-name">Name</Label>
             <Input
-              id="property-layout-gap"
-              type="number"
-              min="0"
-              :model-value="node.layoutGap"
-              class="h-7 text-xs tabular-nums"
-              @change="updateNumber('layoutGap', $event, 0)"
+              id="property-name"
+              :model-value="node.name"
+              class="h-7 text-xs"
+              @change="update({ name: inputValue($event) })"
             />
           </div>
-          <div class="flex flex-col gap-1.5">
-            <Label for="property-layout-padding">Padding</Label>
+          <div v-if="showsLink" class="flex flex-col gap-1.5">
+            <Label for="property-link">Link</Label>
             <Input
-              id="property-layout-padding"
-              type="number"
-              min="0"
-              :model-value="node.layoutPadding"
-              class="h-7 text-xs tabular-nums"
-              @change="updateNumber('layoutPadding', $event, 0)"
+              id="property-link"
+              type="url"
+              placeholder="Web, email or phone address"
+              :model-value="node.link ?? ''"
+              :aria-invalid="linkRefused"
+              :aria-describedby="linkRefused ? 'property-link-error' : undefined"
+              class="h-7 text-xs"
+              @change="updateLink"
             />
+            <p v-if="linkRefused" id="property-link-error" class="text-destructive text-xs">
+              Use an https:, mailto: or tel: address.
+            </p>
           </div>
-          <Select :model-value="node.layoutAlign" @update:model-value="updateLayoutAlign">
-            <SelectTrigger class="h-7 text-xs" aria-label="Align along the layout">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem
-                v-for="option in LAYOUT_ALIGN_OPTIONS"
-                :key="option.value"
-                :value="option.value"
+          <div class="grid grid-cols-2 gap-2">
+            <div v-for="field in geometryFields" :key="field.key" class="flex flex-col gap-1.5">
+              <Label :for="`property-${field.key}`">{{ field.label }}</Label>
+              <Input
+                :id="`property-${field.key}`"
+                type="number"
+                :model-value="Math.round(node[field.key] * 100) / 100"
+                class="h-7 text-xs tabular-nums"
+                @change="
+                  updateNumber(
+                    field.key,
+                    $event,
+                    field.key === 'width' || field.key === 'height' ? 1 : undefined
+                  )
+                "
+              />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <Label for="property-opacity">Opacity %</Label>
+              <Input
+                id="property-opacity"
+                type="number"
+                min="0"
+                max="100"
+                :model-value="opacityPercent"
+                class="h-7 text-xs tabular-nums"
+                @change="updateOpacity"
+              />
+            </div>
+            <div v-if="showsCornerRadius" class="flex flex-col gap-1.5">
+              <Label for="property-corner-radius">Radius</Label>
+              <Input
+                id="property-corner-radius"
+                type="number"
+                min="0"
+                :model-value="node.cornerRadius"
+                class="h-7 text-xs tabular-nums"
+                @change="updateNumber('cornerRadius', $event, 0)"
+              />
+            </div>
+            <div v-if="node.type === 'frame'" class="flex flex-col gap-1.5">
+              <Label for="property-pdf-page">PDF page</Label>
+              <Input
+                id="property-pdf-page"
+                type="number"
+                min="1"
+                placeholder="None"
+                :model-value="node.pdfPage ?? ''"
+                class="h-7 text-xs tabular-nums"
+                @change="updatePdfPage"
+              />
+            </div>
+            <div v-if="node.type === 'frame'" class="flex flex-col gap-1.5">
+              <Label for="property-master">Master page</Label>
+              <Select
+                :model-value="node.masterId ?? NO_MASTER"
+                @update:model-value="updateMasterId"
               >
-                {{ option.label }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <Select :model-value="node.layoutCrossAlign" @update:model-value="updateLayoutCrossAlign">
-            <SelectTrigger class="h-7 text-xs" aria-label="Align across the layout">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem
-                v-for="option in LAYOUT_CROSS_ALIGN_OPTIONS"
-                :key="option.value"
-                :value="option.value"
+                <SelectTrigger id="property-master" class="h-7 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="choice in masterChoices"
+                    :key="choice.value"
+                    :value="choice.value"
+                  >
+                    {{ choice.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <Toggle
+                size="sm"
+                variant="outline"
+                aria-label="Use as a master page"
+                :model-value="node.isMaster === true"
+                @update:model-value="update({ isMaster: Boolean($event) })"
               >
-                {{ option.label }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
+                Use as a master
+              </Toggle>
+            </div>
+          </div>
         </div>
-      </template>
-
+      </SidebarSection>
       <template v-if="node.type === 'frame' || (parentNode && parentNode.layoutMode !== 'none')">
-        <div class="grid grid-cols-2 gap-2">
-          <Select
-            v-for="field in sizingFields"
-            :key="field.key"
-            :model-value="field.current"
-            @update:model-value="updateSizing(field.key, $event)"
-          >
-            <SelectTrigger class="h-7 text-xs" :aria-label="`${field.label} sizing`">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="option in field.options" :key="option.value" :value="option.value">
-                {{ option.label }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <Separator />
+        <SidebarSection is-inset title="Auto layout">
+          <div class="flex flex-col gap-3 pb-1">
+            <template v-if="node.type === 'frame'">
+              <div class="flex flex-col gap-1.5">
+                <ToggleGroup
+                  type="single"
+                  size="sm"
+                  aria-label="Layout direction"
+                  :model-value="node.layoutMode"
+                  @update:model-value="updateLayoutMode"
+                >
+                  <ToggleGroupItem
+                    v-for="option in LAYOUT_MODE_OPTIONS"
+                    :key="option.value"
+                    :value="option.value"
+                    :aria-label="option.label"
+                    class="px-2 text-xs"
+                  >
+                    {{ option.label }}
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </div>
+              <div v-if="node.layoutMode !== 'none'" class="grid grid-cols-2 gap-2">
+                <div class="flex flex-col gap-1.5">
+                  <Label for="property-layout-gap">Gap</Label>
+                  <Input
+                    id="property-layout-gap"
+                    type="number"
+                    min="0"
+                    :model-value="node.layoutGap"
+                    class="h-7 text-xs tabular-nums"
+                    @change="updateNumber('layoutGap', $event, 0)"
+                  />
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <Label for="property-layout-padding">Padding</Label>
+                  <Input
+                    id="property-layout-padding"
+                    type="number"
+                    min="0"
+                    :model-value="node.layoutPadding"
+                    class="h-7 text-xs tabular-nums"
+                    @change="updateNumber('layoutPadding', $event, 0)"
+                  />
+                </div>
+                <Select :model-value="node.layoutAlign" @update:model-value="updateLayoutAlign">
+                  <SelectTrigger class="h-7 text-xs" aria-label="Align along the layout">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem
+                      v-for="option in LAYOUT_ALIGN_OPTIONS"
+                      :key="option.value"
+                      :value="option.value"
+                    >
+                      {{ option.label }}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select
+                  :model-value="node.layoutCrossAlign"
+                  @update:model-value="updateLayoutCrossAlign"
+                >
+                  <SelectTrigger class="h-7 text-xs" aria-label="Align across the layout">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem
+                      v-for="option in LAYOUT_CROSS_ALIGN_OPTIONS"
+                      :key="option.value"
+                      :value="option.value"
+                    >
+                      {{ option.label }}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </template>
+
+            <template
+              v-if="node.type === 'frame' || (parentNode && parentNode.layoutMode !== 'none')"
+            >
+              <div class="grid grid-cols-2 gap-2">
+                <Select
+                  v-for="field in sizingFields"
+                  :key="field.key"
+                  :model-value="field.current"
+                  @update:model-value="updateSizing(field.key, $event)"
+                >
+                  <SelectTrigger class="h-7 text-xs" :aria-label="`${field.label} sizing`">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem
+                      v-for="option in field.options"
+                      :key="option.value"
+                      :value="option.value"
+                    >
+                      {{ option.label }}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </template>
+          </div>
+        </SidebarSection>
       </template>
 
       <template v-if="node.type === 'image'">
-        <Separator />
-        <div class="flex flex-col gap-1.5">
-          <Label for="property-image">Image</Label>
-          <Button
-            id="property-image"
-            variant="outline"
-            size="sm"
-            :disabled="files.isDemo"
-            @click="replaceInput?.click()"
-          >
-            Replace image
-          </Button>
-          <input
-            ref="replaceInput"
-            type="file"
-            class="hidden"
-            accept="image/png,image/jpeg,image/webp,image/gif"
-            aria-label="Replacement image file"
-            @change="onReplacementChosen"
-          />
-          <Label for="property-image-fit">Fit</Label>
-          <Select :model-value="node.imageFit" @update:model-value="updateImageFit">
-            <SelectTrigger id="property-image-fit" class="h-7 text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem
-                v-for="option in IMAGE_FIT_OPTIONS"
-                :key="option.value"
-                :value="option.value"
+        <Separator /><SidebarSection is-inset title="Image">
+          <div class="flex flex-col gap-3 pb-1">
+            <div class="flex flex-col gap-1.5">
+              <Label for="property-image" class="sr-only">Image</Label>
+              <Button
+                id="property-image"
+                variant="outline"
+                size="sm"
+                :disabled="files.isDemo"
+                @click="replaceInput?.click()"
               >
-                {{ option.label }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+                Replace image
+              </Button>
+              <input
+                ref="replaceInput"
+                type="file"
+                class="hidden"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                aria-label="Replacement image file"
+                @change="onReplacementChosen"
+              />
+              <Label for="property-image-fit">Fit</Label>
+              <Select :model-value="node.imageFit" @update:model-value="updateImageFit">
+                <SelectTrigger id="property-image-fit" class="h-7 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="option in IMAGE_FIT_OPTIONS"
+                    :key="option.value"
+                    :value="option.value"
+                  >
+                    {{ option.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </SidebarSection>
       </template>
 
       <template v-if="node.type === 'text'">
-        <Separator />
-        <div class="flex flex-col gap-1.5">
-          <Label for="property-text">Text</Label>
-          <Textarea
-            id="property-text"
-            :model-value="node.text"
-            class="min-h-14 text-xs"
-            @change="update({ text: inputValue($event) })"
-          />
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <Label for="property-pdf-tag">PDF tag</Label>
-          <Select :model-value="node.pdfTag ?? NO_PDF_TAG" @update:model-value="updatePdfTag">
-            <SelectTrigger id="property-pdf-tag" class="h-7 text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem
-                v-for="option in PDF_TAG_OPTIONS"
-                :key="option.value"
-                :value="option.value"
+        <Separator /><SidebarSection is-inset title="Text">
+          <div class="flex flex-col gap-3 pb-1">
+            <div class="flex flex-col gap-1.5">
+              <Label for="property-text" class="sr-only">Text</Label>
+              <Textarea
+                id="property-text"
+                :model-value="node.text"
+                class="min-h-14 text-xs"
+                @change="update({ text: inputValue($event) })"
+              />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <Label for="property-pdf-tag">PDF tag</Label>
+              <Select :model-value="node.pdfTag ?? NO_PDF_TAG" @update:model-value="updatePdfTag">
+                <SelectTrigger id="property-pdf-tag" class="h-7 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="option in PDF_TAG_OPTIONS"
+                    :key="option.value"
+                    :value="option.value"
+                  >
+                    {{ option.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div v-if="textStyles.length > 0" class="flex flex-col gap-1.5">
+              <Label for="property-text-style">Text style</Label>
+              <Select
+                :model-value="node.textStyleId ?? NO_STYLE"
+                @update:model-value="applyTextStyle"
               >
-                {{ option.label }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div v-if="textStyles.length > 0" class="flex flex-col gap-1.5">
-          <Label for="property-text-style">Text style</Label>
-          <Select :model-value="node.textStyleId ?? NO_STYLE" @update:model-value="applyTextStyle">
-            <SelectTrigger id="property-text-style" class="h-7 text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem :value="NO_STYLE">No text style</SelectItem>
-              <SelectItem v-for="style in textStyles" :key="style.id" :value="style.id">
-                {{ style.name }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <Label for="property-font-family">Font</Label>
-          <FontPicker
-            id="property-font-family"
-            :font-family="node.fontFamily"
-            @pick="update({ fontFamily: $event })"
-          />
-        </div>
-        <div class="flex gap-2">
-          <Select :model-value="String(node.fontWeight)" @update:model-value="updateFontWeight">
-            <SelectTrigger class="h-7 flex-1 text-xs" aria-label="Font weight">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem
-                v-for="option in fontWeightOptions"
-                :key="option.value"
-                :value="String(option.value)"
+                <SelectTrigger id="property-text-style" class="h-7 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem :value="NO_STYLE">No text style</SelectItem>
+                  <SelectItem v-for="style in textStyles" :key="style.id" :value="style.id">
+                    {{ style.name }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <Label for="property-font-family">Font</Label>
+              <FontPicker
+                id="property-font-family"
+                :font-family="node.fontFamily"
+                @pick="update({ fontFamily: $event })"
+              />
+            </div>
+            <div class="flex gap-2">
+              <Select :model-value="String(node.fontWeight)" @update:model-value="updateFontWeight">
+                <SelectTrigger class="h-7 flex-1 text-xs" aria-label="Font weight">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="option in fontWeightOptions"
+                    :key="option.value"
+                    :value="String(option.value)"
+                  >
+                    {{ option.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <Toggle
+                size="sm"
+                aria-label="Italic"
+                title="Italic"
+                :disabled="!italicAvailable"
+                :model-value="node.fontStyle === 'italic'"
+                @update:model-value="update({ fontStyle: $event ? 'italic' : 'normal' })"
               >
-                {{ option.label }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <Toggle
-            size="sm"
-            aria-label="Italic"
-            title="Italic"
-            :disabled="!italicAvailable"
-            :model-value="node.fontStyle === 'italic'"
-            @update:model-value="update({ fontStyle: $event ? 'italic' : 'normal' })"
-          >
-            <Italic />
-          </Toggle>
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <Label for="property-font-size">Font size</Label>
-          <Input
-            id="property-font-size"
-            type="number"
-            min="1"
-            :model-value="node.fontSize"
-            class="h-7 text-xs tabular-nums"
-            @change="updateNumber('fontSize', $event, 1)"
-          />
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <Label for="property-line-height">Line height</Label>
-          <Input
-            id="property-line-height"
-            type="number"
-            min="0.5"
-            max="10"
-            step="0.1"
-            :model-value="node.lineHeight"
-            class="h-7 text-xs tabular-nums"
-            @change="updateLineHeight"
-          />
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <Label for="property-letter-spacing">Letter spacing (%)</Label>
-          <Input
-            id="property-letter-spacing"
-            type="number"
-            min="-50"
-            max="200"
-            step="1"
-            :model-value="Math.round(node.letterSpacing * 100)"
-            class="h-7 text-xs tabular-nums"
-            @change="updateLetterSpacing"
-          />
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <ToggleGroup
-            type="single"
-            size="sm"
-            aria-label="Text alignment"
-            :model-value="node.textAlign"
-            @update:model-value="updateTextAlign"
-          >
-            <!-- No Tooltip around an item: its trigger would overwrite the item's pressed state. -->
-            <ToggleGroupItem
-              v-for="option in TEXT_ALIGN_OPTIONS"
-              :key="option.value"
-              :value="option.value"
-              :aria-label="option.label"
-              :title="option.label"
-            >
-              <component :is="ALIGN_ICONS[option.value]" />
-            </ToggleGroupItem>
-          </ToggleGroup>
-          <ToggleGroup
-            type="single"
-            size="sm"
-            aria-label="Text width"
-            :model-value="textWidthModeOf(node)"
-            @update:model-value="updateTextWidthMode"
-          >
-            <ToggleGroupItem
-              v-for="option in TEXT_WIDTH_MODE_OPTIONS"
-              :key="option.value"
-              :value="option.value"
-              :aria-label="option.label"
-              class="px-2 text-xs"
-            >
-              {{ option.label }}
-            </ToggleGroupItem>
-          </ToggleGroup>
-          <ToggleGroup
-            type="single"
-            size="sm"
-            aria-label="List style"
-            :model-value="node.listStyle"
-            @update:model-value="updateListStyle"
-          >
-            <ToggleGroupItem
-              v-for="option in LIST_STYLE_OPTIONS"
-              :key="option.value"
-              :value="option.value"
-              :aria-label="option.label"
-              :title="option.label"
-              class="px-2 text-xs"
-            >
-              <component :is="LIST_ICONS[option.value]" />
-            </ToggleGroupItem>
-          </ToggleGroup>
-        </div>
+                <Italic />
+              </Toggle>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <Label for="property-font-size">Font size</Label>
+              <Input
+                id="property-font-size"
+                type="number"
+                min="1"
+                :model-value="node.fontSize"
+                class="h-7 text-xs tabular-nums"
+                @change="updateNumber('fontSize', $event, 1)"
+              />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <Label for="property-line-height">Line height</Label>
+              <Input
+                id="property-line-height"
+                type="number"
+                min="0.5"
+                max="10"
+                step="0.1"
+                :model-value="node.lineHeight"
+                class="h-7 text-xs tabular-nums"
+                @change="updateLineHeight"
+              />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <Label for="property-letter-spacing">Letter spacing (%)</Label>
+              <Input
+                id="property-letter-spacing"
+                type="number"
+                min="-50"
+                max="200"
+                step="1"
+                :model-value="Math.round(node.letterSpacing * 100)"
+                class="h-7 text-xs tabular-nums"
+                @change="updateLetterSpacing"
+              />
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <ToggleGroup
+                type="single"
+                size="sm"
+                aria-label="Text alignment"
+                :model-value="node.textAlign"
+                @update:model-value="updateTextAlign"
+              >
+                <!-- No Tooltip around an item: its trigger would overwrite the item's pressed state. -->
+                <ToggleGroupItem
+                  v-for="option in TEXT_ALIGN_OPTIONS"
+                  :key="option.value"
+                  :value="option.value"
+                  :aria-label="option.label"
+                  :title="option.label"
+                >
+                  <component :is="ALIGN_ICONS[option.value]" />
+                </ToggleGroupItem>
+              </ToggleGroup>
+              <ToggleGroup
+                type="single"
+                size="sm"
+                aria-label="Text width"
+                :model-value="textWidthModeOf(node)"
+                @update:model-value="updateTextWidthMode"
+              >
+                <ToggleGroupItem
+                  v-for="option in TEXT_WIDTH_MODE_OPTIONS"
+                  :key="option.value"
+                  :value="option.value"
+                  :aria-label="option.label"
+                  class="px-2 text-xs"
+                >
+                  {{ option.label }}
+                </ToggleGroupItem>
+              </ToggleGroup>
+              <ToggleGroup
+                type="single"
+                size="sm"
+                aria-label="List style"
+                :model-value="node.listStyle"
+                @update:model-value="updateListStyle"
+              >
+                <ToggleGroupItem
+                  v-for="option in LIST_STYLE_OPTIONS"
+                  :key="option.value"
+                  :value="option.value"
+                  :aria-label="option.label"
+                  :title="option.label"
+                  class="px-2 text-xs"
+                >
+                  <component :is="LIST_ICONS[option.value]" />
+                </ToggleGroupItem>
+              </ToggleGroup>
+            </div>
+          </div>
+        </SidebarSection>
       </template>
 
       <Separator />
-      <div class="flex flex-col gap-1.5">
-        <div class="flex items-center justify-between">
-          <Label :for="node.fill ? 'property-fill' : undefined">Fill</Label>
-          <Button
-            v-if="node.fill"
-            variant="ghost"
-            size="icon-xs"
-            aria-label="Remove fill"
-            @click="update({ fill: null })"
-            ><Minus
-          /></Button>
-          <Button
-            v-else
-            variant="ghost"
-            size="icon-xs"
-            aria-label="Add fill"
-            @click="update({ fill: DEFAULT_FILL })"
-            ><Plus
-          /></Button>
+      <SidebarSection is-inset title="Fill and stroke">
+        <div class="flex flex-col gap-3 pb-1">
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between">
+              <Label :for="node.fill ? 'property-fill' : undefined">Fill</Label>
+              <Button
+                v-if="node.fill"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Remove fill"
+                @click="update({ fill: null })"
+                ><Minus
+              /></Button>
+              <Button
+                v-else
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Add fill"
+                @click="update({ fill: DEFAULT_FILL })"
+                ><Plus
+              /></Button>
+            </div>
+            <div v-if="node.fill" class="flex gap-2">
+              <Input
+                type="color"
+                aria-label="Fill colour"
+                :model-value="node.fill.slice(0, 7)"
+                class="h-7 w-9 shrink-0 p-0.5"
+                @change="updateColor('fill', $event)"
+              />
+              <Input
+                id="property-fill"
+                :model-value="node.fill"
+                class="h-7 font-mono text-xs"
+                @change="updateColor('fill', $event)"
+              />
+            </div>
+            <Select
+              v-if="node.fill && colourVariables.length > 0"
+              :model-value="node.bindings?.fill ?? NO_STYLE"
+              @update:model-value="bindColour('fill', $event)"
+            >
+              <SelectTrigger class="h-7 text-xs" aria-label="Fill variable">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem :value="NO_STYLE">No variable</SelectItem>
+                <SelectItem
+                  v-for="variable in colourVariables"
+                  :key="variable.id"
+                  :value="variable.id"
+                >
+                  {{ variable.name }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between">
+              <Label :for="node.stroke ? 'property-stroke' : undefined">Stroke</Label>
+              <Button
+                v-if="node.stroke"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Remove stroke"
+                @click="update({ stroke: null })"
+                ><Minus
+              /></Button>
+              <Button
+                v-else
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Add stroke"
+                @click="update({ stroke: DEFAULT_STROKE })"
+                ><Plus
+              /></Button>
+            </div>
+            <div v-if="node.stroke" class="flex gap-2">
+              <Input
+                type="color"
+                aria-label="Stroke colour"
+                :model-value="node.stroke.slice(0, 7)"
+                class="h-7 w-9 shrink-0 p-0.5"
+                @change="updateColor('stroke', $event)"
+              />
+              <Input
+                id="property-stroke"
+                :model-value="node.stroke"
+                class="h-7 font-mono text-xs"
+                @change="updateColor('stroke', $event)"
+              />
+              <Input
+                type="number"
+                min="0"
+                aria-label="Stroke width"
+                :model-value="node.strokeWidth"
+                class="h-7 w-14 shrink-0 text-xs tabular-nums"
+                @change="updateNumber('strokeWidth', $event, 0)"
+              />
+            </div>
+            <Select
+              v-if="node.stroke && colourVariables.length > 0"
+              :model-value="node.bindings?.stroke ?? NO_STYLE"
+              @update:model-value="bindColour('stroke', $event)"
+            >
+              <SelectTrigger class="h-7 text-xs" aria-label="Stroke variable">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem :value="NO_STYLE">No variable</SelectItem>
+                <SelectItem
+                  v-for="variable in colourVariables"
+                  :key="variable.id"
+                  :value="variable.id"
+                >
+                  {{ variable.name }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
-        <div v-if="node.fill" class="flex gap-2">
-          <Input
-            type="color"
-            aria-label="Fill colour"
-            :model-value="node.fill.slice(0, 7)"
-            class="h-7 w-9 shrink-0 p-0.5"
-            @change="updateColor('fill', $event)"
-          />
-          <Input
-            id="property-fill"
-            :model-value="node.fill"
-            class="h-7 font-mono text-xs"
-            @change="updateColor('fill', $event)"
-          />
-        </div>
-        <Select
-          v-if="node.fill && colourVariables.length > 0"
-          :model-value="node.bindings?.fill ?? NO_STYLE"
-          @update:model-value="bindColour('fill', $event)"
-        >
-          <SelectTrigger class="h-7 text-xs" aria-label="Fill variable">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem :value="NO_STYLE">No variable</SelectItem>
-            <SelectItem v-for="variable in colourVariables" :key="variable.id" :value="variable.id">
-              {{ variable.name }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      <div class="flex flex-col gap-1.5">
-        <div class="flex items-center justify-between">
-          <Label :for="node.stroke ? 'property-stroke' : undefined">Stroke</Label>
-          <Button
-            v-if="node.stroke"
-            variant="ghost"
-            size="icon-xs"
-            aria-label="Remove stroke"
-            @click="update({ stroke: null })"
-            ><Minus
-          /></Button>
-          <Button
-            v-else
-            variant="ghost"
-            size="icon-xs"
-            aria-label="Add stroke"
-            @click="update({ stroke: DEFAULT_STROKE })"
-            ><Plus
-          /></Button>
-        </div>
-        <div v-if="node.stroke" class="flex gap-2">
-          <Input
-            type="color"
-            aria-label="Stroke colour"
-            :model-value="node.stroke.slice(0, 7)"
-            class="h-7 w-9 shrink-0 p-0.5"
-            @change="updateColor('stroke', $event)"
-          />
-          <Input
-            id="property-stroke"
-            :model-value="node.stroke"
-            class="h-7 font-mono text-xs"
-            @change="updateColor('stroke', $event)"
-          />
-          <Input
-            type="number"
-            min="0"
-            aria-label="Stroke width"
-            :model-value="node.strokeWidth"
-            class="h-7 w-14 shrink-0 text-xs tabular-nums"
-            @change="updateNumber('strokeWidth', $event, 0)"
-          />
-        </div>
-        <Select
-          v-if="node.stroke && colourVariables.length > 0"
-          :model-value="node.bindings?.stroke ?? NO_STYLE"
-          @update:model-value="bindColour('stroke', $event)"
-        >
-          <SelectTrigger class="h-7 text-xs" aria-label="Stroke variable">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem :value="NO_STYLE">No variable</SelectItem>
-            <SelectItem v-for="variable in colourVariables" :key="variable.id" :value="variable.id">
-              {{ variable.name }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      </SidebarSection>
       <Separator />
-      <EffectsSection :node="node" @update="update" />
+      <SidebarSection is-inset title="Effects">
+        <div class="flex flex-col gap-3 pb-1">
+          <EffectsSection :node="node" @update="update" />
+        </div>
+      </SidebarSection>
+
       <template v-if="node.type === 'frame'">
         <Separator />
         <PageSetupSection :node="node" @update="update" />

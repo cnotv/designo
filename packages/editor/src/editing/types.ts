@@ -367,3 +367,25 @@ export interface CommentPin {
   number: number
   screen: Point
 }
+
+/** A component as the components section lists it. */
+export interface ComponentEntry {
+  id: string
+  name: string
+  pageId: string
+}
+
+/** Where a new instance of a component goes. */
+export interface InsertRequest {
+  componentId: string
+  pageId: string
+  /** The point, in world units, the instance is centred on. */
+  center: { x: number; y: number }
+  instanceId: string
+}
+
+/** A node and the page it is on. */
+export interface NodeLocation {
+  nodeId: string
+  pageId: string
+}

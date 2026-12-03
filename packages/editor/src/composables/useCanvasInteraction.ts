@@ -1,3 +1,4 @@
+import { withDrawnComponent } from '../editing/components.ts'
 import { applyOperations, type DesignDocument, type DesignOperation } from '@designo/core'
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import { boundsFromPoints, getNodeBounds } from '../editing/geometry.ts'
@@ -115,11 +116,15 @@ const previewPathEdit = (
 }
 
 const previewDrawing = (
+  document: DesignDocument,
   state: Extract<Interaction, { kind: 'drawing' }>,
   keepSquare: boolean
 ): DesignOperation[] => {
   const { tool, nodeId, parentId, startWorld: start, currentWorld: current } = state
-  return [createDrawOperation({ tool, nodeId, parentId, start, current, keepSquare })]
+  return withDrawnComponent(
+    document,
+    createDrawOperation({ tool, nodeId, parentId, start, current, keepSquare })
+  )
 }
 
 const previewTransform = (
@@ -158,7 +163,7 @@ const previewOperations = (
   snapThreshold: number | undefined
 ): DesignOperation[] => {
   if (state.kind === 'editingPath') return previewPathEdit(document, state)
-  if (state.kind === 'drawing') return previewDrawing(state, keepSquare)
+  if (state.kind === 'drawing') return previewDrawing(document, state, keepSquare)
   return previewTransform(document, state, keepSquare, snapThreshold)
 }
 

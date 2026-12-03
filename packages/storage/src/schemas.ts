@@ -316,6 +316,7 @@ export const pageSetupSchema = z
 /** How a node takes part in a component; set by the operations, never typed in by hand. */
 const componentLinksSchema = z.object({
   isComponent: z.boolean().optional(),
+  isComponentPage: z.boolean().optional(),
   sourceId: nodeIdSchema.optional(),
   overrides: z.array(z.string()).optional()
 })
@@ -492,7 +493,14 @@ export const operationInputSchema = z.discriminatedUnion('kind', [
     kind: z.literal('createPage'),
     id: nodeIdSchema.optional(),
     order: z.number().optional(),
-    properties: nodePatchSchema.optional()
+    properties: nodePatchSchema
+      .extend({
+        isComponentPage: z
+          .boolean()
+          .optional()
+          .describe('True makes a page where components are designed; it is never printed.')
+      })
+      .optional()
   }),
   z.object({ kind: z.literal('update'), id: nodeIdSchema, patch: nodeUpdateSchema }),
   z.object({

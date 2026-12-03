@@ -103,4 +103,11 @@ describe('the bundled skills over MCP', () => {
     })
     expect(JSON.stringify(loaded.content)).toContain('# Designo Template')
   })
+
+  it('serves the components workflow', async () => {
+    const loaded = await (
+      await connect()
+    ).callTool({ name: 'get_skill', arguments: { name: 'designo-components' } })
+    expect(JSON.stringify(loaded.content)).toContain('# Designo Components')
+  })
 })

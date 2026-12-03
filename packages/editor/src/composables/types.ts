@@ -15,12 +15,14 @@ import type {
   AccountSummary,
   AlignKind,
   Bounds,
+  ComponentEntry,
   ConnectedAgent,
   DistributeAxis,
   ExportSettings,
   GateScreen,
   HistoryState,
   LayerOrderMode,
+  NodeLocation,
   PathDraft,
   PathEditSession,
   PathEditTarget,
@@ -90,6 +92,14 @@ export interface Editor {
   addPageFromTemplate: (template: StationeryTemplate) => void
   renamePage: (pageId: string, name: string) => void
   movePage: (pageId: string, direction: -1 | 1) => void
+  /** Every component of the file, for the components section. */
+  components: Readonly<Ref<ComponentEntry[]>>
+  addComponentPage: () => void
+  /** Places an instance of a component in the middle of the shown page. */
+  insertComponent: (componentId: string) => void
+  /** Shows the page a node is on and selects it. */
+  showNode: (location: NodeLocation) => void
+  goToComponent: () => void
   /** Deletes a page with its layers; the only page is kept. */
   deletePage: (pageId: string) => void
   selection: Ref<string[]>
@@ -223,4 +233,16 @@ export interface ConnectedAgents {
   error: Ref<string | undefined>
   load: () => Promise<void>
   disconnect: (agentId: string) => Promise<void>
+}
+
+/** What the actions of the pages and components sections work on. */
+export interface PageActionState {
+  wholeDocument: Readonly<Ref<DesignDocument | undefined>>
+  activePageId: Readonly<Ref<string>>
+  selection: Ref<string[]>
+  viewport: Readonly<Ref<Viewport>>
+  canvasSize: Readonly<Ref<{ width: number; height: number }>>
+  commit: Editor['commit']
+  showPageById: (pageId: string) => void
+  addPageAndShow: (operations: readonly DesignOperation[]) => void
 }
