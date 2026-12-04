@@ -111,6 +111,8 @@ shadow.
 
 - **Select:** click a layer on the canvas or in the layers panel. Shift-click adds or removes.
   Drag on empty canvas for a marquee.
+- **Collapse:** the arrow beside a frame or group in the layers panel folds away what is inside
+  it. Selecting a folded layer on the canvas opens it again. The browser remembers what is folded.
 - **Move:** drag the selection, or nudge with the arrow keys (Shift for 10). A frame moves with
   everything in it.
 - **Resize:** drag one of the eight handles of a single selection. Dragging past the opposite

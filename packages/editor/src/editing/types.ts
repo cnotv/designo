@@ -136,6 +136,7 @@ export interface HistoryState {
 export interface LayerRow {
   node: DesignNode
   depth: number
+  hasChildren: boolean
 }
 
 export type AlignKind = 'left' | 'centerX' | 'right' | 'top' | 'centerY' | 'bottom'

@@ -8,7 +8,7 @@ import {
 } from '@designo/core'
 import { describe, expect, it, vi } from 'vitest'
 import { estimateTextBox, estimateTextSize, resizeBounds } from './geometry.ts'
-import { getLayerRows } from './layers.ts'
+import { getAncestorIds, getLayerRows } from './layers.ts'
 import { EMPTY_HISTORY, recordHistoryEntry, takeRedo, takeUndo } from './history.ts'
 import {
   createDeleteOperations,
@@ -451,5 +451,32 @@ describe('layers', () => {
       '0:frame',
       '1:box'
     ])
+  })
+})
+
+describe('collapsed layers', () => {
+  const nested = applyOperations(createDocument('file-1', 'Nested', 'page'), [
+    { kind: 'create', id: 'outer', type: 'frame', parentId: 'page' },
+    { kind: 'create', id: 'inner', type: 'frame', parentId: 'outer' },
+    { kind: 'create', id: 'leaf', type: 'rectangle', parentId: 'inner' }
+  ])
+  if (!nested.ok) throw new Error(nested.error)
+
+  it('lists a collapsed layer without anything inside it', () => {
+    const rows = getLayerRows(nested.document, new Set(['outer']))
+    expect(rows.map(({ node, hasChildren }) => [node.id, hasChildren])).toEqual([['outer', true]])
+  })
+
+  it('marks a layer with nothing inside it', () => {
+    expect(getLayerRows(nested.document).map(({ hasChildren }) => hasChildren)).toEqual([
+      true,
+      true,
+      false
+    ])
+  })
+
+  it('names the layers around a layer, so selecting it can open them', () => {
+    expect(getAncestorIds(nested.document, 'leaf')).toEqual(['inner', 'outer'])
+    expect(getAncestorIds(nested.document, 'gone')).toEqual([])
   })
 })
