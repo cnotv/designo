@@ -49,7 +49,55 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+// A page address, with just the parts of the browser that file links touch.
+const stubAddress = (search: string) => {
+  const location = { href: `https://designo.test/${search}`, search }
+  const write = (_state: unknown, _title: string, href: string): void => {
+    Object.assign(location, { href, search: new URL(href).search })
+  }
+  const history = { pushState: vi.fn(write), replaceState: vi.fn(write) }
+  vi.stubGlobal('window', {
+    location,
+    history,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined
+  })
+  return { location, history }
+}
+
 describe('files store', () => {
+  it('opens the file its address names and follows a switch', async () => {
+    const { location, history } = stubAddress('?file=file-8b41d07a')
+    const files = await openDemo()
+    expect(files.activeDocument?.id).toBe('file-8b41d07a')
+    files.selectFile('file-c52e96f4')
+    await vi.waitFor(() => expect(location.search).toBe('?file=file-c52e96f4'))
+    expect(history.pushState).toHaveBeenCalledTimes(1)
+  })
+
+  it('says a linked file is missing and shows the first one', async () => {
+    const { location } = stubAddress('?file=gone')
+    const files = await openDemo()
+    expect(files.selectedFileId).toBe('file-3f9a1c2e')
+    expect(files.saveError).toBe('This link names a file that does not exist')
+    await vi.waitFor(() => expect(location.search).toBe('?file=file-3f9a1c2e'))
+  })
+
+  it('opens a linked server file instead of the first in the list', async () => {
+    stubAddress('?file=file-b')
+    const list = ['file-a', 'file-b'].map((id) => ({ id, name: id, nodeCount: 1 }))
+    const fetchMock = vi.fn((url: string) =>
+      Promise.resolve(
+        url === '/api/files' ? jsonResponse(list) : new Response('{}', { status: 404 })
+      )
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const files = useFilesStore()
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/files/file-b'))
+    expect(files.selectedFileId).toBe('file-b')
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/files/file-a')
+  })
+
   it('opens the bundled samples when no server answers', async () => {
     const files = await openDemo()
     expect(files.documentSummaries).toHaveLength(3)

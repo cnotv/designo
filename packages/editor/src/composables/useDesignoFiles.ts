@@ -7,12 +7,15 @@ import { isAccessRefusal } from '../editing/accessGate.ts'
 import { nextUntitledFileName, renameOperationFor, renameSummary } from '../editing/fileNames.ts'
 import { isJsonEqual } from '@designo/sync'
 import { createDemoFiles } from './demoFiles.ts'
+import { useFileAddress } from './useFileAddress.ts'
 import { useLiveFile } from './useLiveFile.ts'
 import type { DesignoFiles, LiveFile } from './types.ts'
 
 // The file list is polled; the open file is live over the sync server, and polled only when the
 // live connection is down.
 const POLL_INTERVAL_MILLISECONDS = 1000
+
+const MISSING_LINKED_FILE = 'This link names a file that does not exist'
 
 const errorBodySchema = z.object({ error: z.string() })
 const createdFileSchema = z.object({ fileId: z.string() })
@@ -142,6 +145,63 @@ const renameFileIn = (
   handlers.queueSave(fileId, [operation])
 }
 
+// The file goes from the server first, so a failed delete leaves the list as it was.
+const deleteFileIn = async (
+  state: {
+    isDemo: Ref<boolean>
+    demo: ReturnType<typeof createDemoFiles>
+    saveError: Ref<string | undefined>
+    refusedAccess: (response: Response | undefined) => boolean
+    selectedFileId: Ref<string | undefined>
+    activeDocument: Ref<DesignDocument | undefined>
+    refresh: () => Promise<void>
+  },
+  fileId: string
+): Promise<void> => {
+  const response = state.isDemo.value ? undefined : await deleteFileRequest(fileId)
+  if (state.isDemo.value) state.demo.remove(fileId)
+  if (state.isDemo.value || state.refusedAccess(response)) return
+  state.saveError.value = response?.ok ? undefined : await failureMessage(response)
+  if (!response?.ok) return
+  if (state.selectedFileId.value === fileId) {
+    state.selectedFileId.value = undefined
+    state.activeDocument.value = undefined
+  }
+  await state.refresh()
+}
+
+// Opens the files the address asks for: the one the page came with, once there is a list to find it
+// in, and then whichever the browser's back and forward land on.
+const followFileLinks = (state: {
+  documentSummaries: Ref<DocumentSummary[]>
+  selectedFileId: Ref<string | undefined>
+  saveError: Ref<string | undefined>
+  selectFile: (fileId: string) => void
+}): ((fallbackId: string | undefined) => string | undefined) => {
+  const isListed = (fileId: string): boolean =>
+    state.documentSummaries.value.some((summary) => summary.id === fileId)
+
+  const open = (fileId: string): void => {
+    if (!isListed(fileId)) {
+      state.saveError.value = MISSING_LINKED_FILE
+      return
+    }
+    if (state.saveError.value === MISSING_LINKED_FILE) state.saveError.value = undefined
+    state.selectFile(fileId)
+  }
+  let linkedFileId = useFileAddress(state.selectedFileId, open)
+
+  // The file to show first: the linked one when it is listed. The link counts only once.
+  return (fallbackId) => {
+    const requested = linkedFileId
+    linkedFileId = undefined
+    if (!requested) return fallbackId
+    if (isListed(requested)) return requested
+    state.saveError.value = MISSING_LINKED_FILE
+    return fallbackId
+  }
+}
+
 // Shows the open file as the server has it, unless a local edit came after the request began.
 const refreshOpenFile = async (
   fileId: string,
@@ -206,10 +266,12 @@ export const useDesignoFiles = (): DesignoFiles => {
     if (!listResponse || !isJsonResponse(listResponse)) {
       isDemo.value = true
       demo.start()
+      const openingId = openingFileId(selectedFileId.value)
+      if (openingId && openingId !== selectedFileId.value) demo.select(openingId)
       return false
     }
     documentSummaries.value = documentSummaryListSchema.parse(await listResponse.json())
-    selectedFileId.value ??= documentSummaries.value[0]?.id
+    selectedFileId.value ??= openingFileId(documentSummaries.value[0]?.id)
     return selectedFileId.value !== undefined
   }
 
@@ -242,20 +304,12 @@ export const useDesignoFiles = (): DesignoFiles => {
     }
   }
 
-  // The file goes from the server first, so a failed delete leaves the list as it was.
-  const deleteFile = async (fileId: string): Promise<void> => {
-    const response = isDemo.value ? undefined : await deleteFileRequest(fileId)
-    if (isDemo.value) demo.remove(fileId)
-    if (isDemo.value || refusedAccess(response)) return
-    saveError.value = response?.ok ? undefined : await failureMessage(response)
-    if (!response?.ok) return
-    if (selectedFileId.value === fileId) {
-      selectedFileId.value = undefined
-      activeDocument.value = undefined
-    }
-    await refresh()
-  }
-
+  const openingFileId = followFileLinks({
+    documentSummaries,
+    selectedFileId,
+    saveError,
+    selectFile
+  })
   const handlers = {
     documentSummaries,
     saveError,
@@ -265,6 +319,7 @@ export const useDesignoFiles = (): DesignoFiles => {
     demo,
     queueSave
   }
+  const deletion = { ...handlers, selectedFileId, activeDocument, refresh }
   followServer(refresh, pendingSave)
 
   return {
@@ -280,7 +335,7 @@ export const useDesignoFiles = (): DesignoFiles => {
     selectFile,
     createFile: async () => (isDemo.value ? demo.create() : createServerFile(handlers)),
     renameFile: (fileId: string, typedName: string) => renameFileIn(handlers, fileId, typedName),
-    deleteFile,
+    deleteFile: (fileId: string) => deleteFileIn(deletion, fileId),
     saveOperations: (operations: readonly DesignOperation[]) =>
       queueSave(selectedFileId.value, operations),
     isLive: live.isLive,

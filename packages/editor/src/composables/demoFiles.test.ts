@@ -19,23 +19,23 @@ describe('demo files', () => {
   it('lists three sample files and opens the first', () => {
     const { state } = startDemo()
     expect(state.documentSummaries.value).toHaveLength(3)
-    expect(state.selectedFileId.value).toBe('sample-palette')
+    expect(state.selectedFileId.value).toBe('file-3f9a1c2e')
   })
 
   it('deleting the open file opens the one that is left, and the last one leaves none', () => {
     const { state, demo } = startDemo()
-    demo.remove('sample-palette')
-    expect(state.selectedFileId.value).toBe('sample-cv')
-    demo.remove('sample-cv')
-    demo.remove('sample-scratch')
+    demo.remove('file-3f9a1c2e')
+    expect(state.selectedFileId.value).toBe('file-8b41d07a')
+    demo.remove('file-8b41d07a')
+    demo.remove('file-c52e96f4')
     expect(state.documentSummaries.value).toEqual([])
     expect(state.activeDocument.value).toBeUndefined()
   })
 
   it('keeps the open file when another one is deleted', () => {
     const { state, demo } = startDemo()
-    demo.remove('sample-scratch')
-    expect(state.selectedFileId.value).toBe('sample-palette')
+    demo.remove('file-c52e96f4')
+    expect(state.selectedFileId.value).toBe('file-3f9a1c2e')
   })
 
   it('creates an empty file at the end of the list and opens it', () => {
@@ -49,10 +49,10 @@ describe('demo files', () => {
 
   it('renames a file that is not open and keeps the open one', () => {
     const { state, demo } = startDemo()
-    demo.rename('sample-cv', { kind: 'renameDocument', name: 'Resume' })
-    expect(state.documentSummaries.value.find((file) => file.id === 'sample-cv')?.name).toBe(
+    demo.rename('file-8b41d07a', { kind: 'renameDocument', name: 'Resume' })
+    expect(state.documentSummaries.value.find((file) => file.id === 'file-8b41d07a')?.name).toBe(
       'Resume'
     )
-    expect(state.selectedFileId.value).toBe('sample-palette')
+    expect(state.selectedFileId.value).toBe('file-3f9a1c2e')
   })
 })

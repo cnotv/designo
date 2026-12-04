@@ -124,7 +124,7 @@ const lineOperation = (line: CvLine): DesignOperation => ({
  * @returns The sample document.
  */
 export const createCvDocument = (): DesignDocument => {
-  const result = applyOperations(createDocument('sample-cv', 'Sample: CV', 'page'), [
+  const result = applyOperations(createDocument('file-8b41d07a', 'Sample: CV', 'page'), [
     {
       kind: 'create',
       id: 'cv-page',
