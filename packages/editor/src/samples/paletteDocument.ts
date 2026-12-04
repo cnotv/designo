@@ -611,6 +611,22 @@ const componentLibraryOperations = (): DesignOperation[] => [
     kind: 'update',
     id: 'order-button:library-button-label',
     patch: { text: 'Order prints' }
+  },
+  // A component page holding only loose layers, so the section says how to make a component of them.
+  { kind: 'createPage', id: 'drafts', properties: { name: 'Drafts', isComponentPage: true } },
+  {
+    kind: 'create',
+    id: 'draft-badge',
+    type: 'rectangle',
+    parentId: 'drafts',
+    properties: { x: 80, y: 80, width: 120, height: 40, fill: '#f4a261', cornerRadius: 8 }
+  },
+  {
+    kind: 'create',
+    id: 'draft-badge-label',
+    type: 'text',
+    parentId: 'drafts',
+    properties: { x: 112, y: 92, text: 'Draft', fontSize: 14, fill: '#111111' }
   }
 ]
 

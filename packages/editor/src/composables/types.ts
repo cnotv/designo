@@ -95,6 +95,14 @@ export interface Editor {
   /** Every component of the file, for the components section. */
   components: Readonly<Ref<ComponentEntry[]>>
   addComponentPage: () => void
+  /** Why the selection cannot become a component, in a few words; nothing when it can. */
+  componentBlocker: Readonly<Ref<string | undefined>>
+  /** Whether the selection is one component, which can be turned back into a layer. */
+  canRemoveComponent: Readonly<Ref<boolean>>
+  /** Turns the selected component back into a layer and detaches its instances. */
+  removeComponent: () => void
+  /** How to make a component on a component page that has none; nothing once it has one. */
+  componentPageHint: (pageId: string) => string | undefined
   /** Places an instance of a component in the middle of the shown page. */
   insertComponent: (componentId: string) => void
   /** Shows the page a node is on and selects it. */
