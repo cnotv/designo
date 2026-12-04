@@ -231,7 +231,34 @@ A component is a part designed once and used on any page; each use is an instanc
    detached: they keep their look as plain layers. Undo brings both back.
 
 Component pages are never printed to PDF or read by the ATS check. A file always keeps one design
-page. Libraries shared between files are [planned](../roadmap.md#shared-component-libraries).
+page.
+
+### Telling them apart
+
+A component or an instance has its own mark in **Layers** and in the Components section, and the
+properties panel names it and says where it comes from: **Component**, **Instance**, **Library
+component** (a read only copy of another file's component) or **Library instance**, with the name of
+that file.
+
+### Components from other files
+
+1. **Insert.** The library button of the Components section lists the components of your other
+   files, and of files other accounts share. Insert places an instance and keeps a copy of the
+   component, with its variables, text styles, pictures and uploaded fonts, on a library page of
+   this file. The copy is read only.
+2. **Update.** When the original changes, the copy is marked **Update** and nothing else happens.
+   Its menu, Accept update, takes the new version: instances follow and keep their overrides, except
+   on layers the new version removed. Undo takes it back, those overrides included.
+3. **Go to original** opens the source file at the component, for a file of your own.
+4. **Unlink** turns the copy into an ordinary component of this file, which you can edit.
+5. **Share.** Within one account every file is a library. Tick **Share with other accounts** to let
+   every approved account of the server insert this file's components.
+
+A source that is deleted, or no longer shared, marks the copy **Source gone**. The file keeps
+working with what it copied.
+
+A paste into another file detaches an instance whose component that file does not have, and drops
+links to variables and text styles it does not have; the layers keep their values.
 
 ## Gradients, blur, blend modes and shadows
 

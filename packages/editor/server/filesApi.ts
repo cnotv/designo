@@ -6,65 +6,30 @@ import {
   deleteDocument,
   fileIdSchema,
   listDocuments,
-  operationBatchSchema,
+  type LibraryAccess,
+  fileOperationBatchSchema,
   readDocument,
   writeDocument
 } from '@designo/storage'
 import { z } from 'zod'
 import { handleAssetsRequest, isAssetsPath } from './assetsApi.ts'
 import { handleFontsRequest, isFontsPath } from './fontsApi.ts'
-import {
-  MAX_BODY_BYTES,
-  crossSiteProblem,
-  jsonRequestProblem,
-  readJsonBody,
-  sendError,
-  sendJson
-} from './http.ts'
+import { crossSiteProblem, readValidatedBody, sendError, sendJson } from './http.ts'
+import { handleLibrariesRequest, isLibrariesPath } from './librariesApi.ts'
 
 export const FILES_ROUTE = '/api/files'
 
 const HTTP_OK = 200
 const HTTP_CREATED = 201
-const HTTP_BAD_REQUEST = 400
 const HTTP_FORBIDDEN = 403
 const HTTP_NOT_FOUND = 404
 const HTTP_METHOD_NOT_ALLOWED = 405
 const HTTP_CONFLICT = 409
-const HTTP_PAYLOAD_TOO_LARGE = 413
 
 const OPERATIONS_SUFFIX = '/operations'
 
-const operationsBodySchema = z.object({ operations: operationBatchSchema })
+const operationsBodySchema = z.object({ operations: fileOperationBatchSchema })
 const newFileBodySchema = z.object({ name: z.string().trim().min(1).max(200) })
-
-// Reads a state-changing JSON body and checks it; on a problem it answers and returns undefined.
-const readValidatedBody = async <Schema extends z.ZodType>(
-  request: IncomingMessage,
-  response: ServerResponse,
-  schema: Schema
-): Promise<z.infer<Schema> | undefined> => {
-  const problem = jsonRequestProblem(request)
-  if (problem) {
-    sendError(response, problem.status, problem.message)
-    return undefined
-  }
-  if (Number(request.headers['content-length'] ?? 0) > MAX_BODY_BYTES) {
-    sendError(response, HTTP_PAYLOAD_TOO_LARGE, 'Body too large')
-    return undefined
-  }
-  const body = await readJsonBody(request).catch((error: unknown) => error)
-  if (body instanceof RangeError) {
-    sendError(response, HTTP_PAYLOAD_TOO_LARGE, body.message)
-    return undefined
-  }
-  const parsed = schema.safeParse(body)
-  if (!parsed.success) {
-    sendError(response, HTTP_BAD_REQUEST, z.prettifyError(parsed.error))
-    return undefined
-  }
-  return parsed.data
-}
 
 const handleCreate = async (
   dataDirectory: string,
@@ -187,13 +152,16 @@ const routeFileRequest = async (
  * Answers a request under the files route. GET lists files or reads one; POST to the route itself
  * creates an empty file with one page; DELETE removes one; POST to
  * `<file id>/operations` applies a batch of operations to that file; `assets` stores and serves
- * pictures, and `fonts` the account's uploaded fonts.
+ * pictures, `fonts` the account's uploaded fonts, and `libraries` the components of other files.
  * @param dataDirectory - Where Designo files live.
  * @param request - The incoming request.
  * @param response - Where the JSON answer goes.
  * @param pathAfterRoute - The request path with the files route already removed.
- * @param applyBatch - How a batch of operations reaches the file: the sync hub's, so the people
- *   who have the file open see it at once.
+ * @param server - What the server brings to the request.
+ * @param server.applyBatch - How a batch of operations reaches the file: the sync hub's, so the
+ *   people who have the file open see it at once.
+ * @param server.listOwners - The other accounts whose shared libraries may be read; left out when
+ *   the server has one account.
  * @returns Resolves once the answer is sent.
  */
 export const handleFilesRequest = async (
@@ -201,8 +169,9 @@ export const handleFilesRequest = async (
   request: IncomingMessage,
   response: ServerResponse,
   pathAfterRoute: string,
-  applyBatch: ApplyBatch
+  server: { applyBatch: ApplyBatch; listOwners?: LibraryAccess['listOwners'] }
 ): Promise<void> => {
+  const { applyBatch, listOwners } = server
   const path = (pathAfterRoute.split('?')[0] ?? '').replace(/^\/+/, '')
   // `assets` is the picture store's path, so a file cannot be reached under that name.
   if (isAssetsPath(path)) {
@@ -212,6 +181,11 @@ export const handleFilesRequest = async (
   // Likewise `fonts` is the font store's.
   if (isFontsPath(path)) {
     await handleFontsRequest(dataDirectory, request, response, path)
+    return
+  }
+  // And `libraries` copies components from other files.
+  if (isLibrariesPath(path)) {
+    await handleLibrariesRequest({ dataDirectory, listOwners }, request, response, path)
     return
   }
   const isOperations = path.endsWith(OPERATIONS_SUFFIX)

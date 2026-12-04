@@ -1,4 +1,6 @@
 #!/usr/bin/env -S npx tsx
+import path from 'node:path'
+import { createAccountStore, isAuthEnabled, listOtherAccountFolders } from '@designo/auth'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { resolveToolDirectory } from './accountDirectory.ts'
 import { createDesignoServer } from './server.ts'
@@ -14,6 +16,21 @@ const dataDirectory = await resolveToolDirectory(
   return process.exit(1)
 })
 
-const server = createDesignoServer({ dataDirectory, generateId: createShortId })
+// With sign-in on the tools work in one account's folder, which is named by its id.
+const rootDirectory = resolveDataDirectory(process.env)
+const server = createDesignoServer({
+  dataDirectory,
+  generateId: createShortId,
+  ...(isAuthEnabled(process.env)
+    ? {
+        listLibraryOwners: () =>
+          listOtherAccountFolders(
+            createAccountStore(rootDirectory),
+            rootDirectory,
+            path.basename(dataDirectory)
+          )
+      }
+    : {})
+})
 
 await server.connect(new StdioServerTransport())

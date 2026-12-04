@@ -10,6 +10,7 @@ import {
   type DesignDocument,
   type DesignNodePatch,
   type DesignOperation,
+  type LibraryComponent,
   type StationeryTemplate
 } from '@designo/core'
 import { computed, ref, toRef, watch, type Ref } from 'vue'
@@ -23,6 +24,7 @@ import {
 import {
   createDetachOperations,
   createInsertInstanceOperations,
+  createInsertLibraryOperations,
   createInstanceOperations,
   createRemoveComponentOperations,
   findOriginal,
@@ -32,6 +34,7 @@ import {
   createMakeComponentOperations,
   createResetOverridesOperations
 } from '../editing/components.ts'
+import { getNodeRole } from '../editing/componentRoles.ts'
 import { createGroupOperations, createUngroupOperations } from '../editing/grouping.ts'
 import {
   createAddComponentPageOperations,
@@ -300,7 +303,9 @@ type PageActions = Pick<
   | 'removeComponent'
   | 'componentPageHint'
   | 'addComponentPage'
+  | 'nodeRole'
   | 'insertComponent'
+  | 'insertLibraryComponent'
   | 'showNode'
   | 'goToComponent'
   | 'addPage'
@@ -331,6 +336,7 @@ const usePageActions = (state: PageActionState): PageActions => {
 
   return {
     components: computed(() => (wholeDocument.value ? getComponentList(wholeDocument.value) : [])),
+    nodeRole: (nodeId: string) => wholeDocument.value && getNodeRole(wholeDocument.value, nodeId),
     componentBlocker: computed(
       () => wholeDocument.value && getComponentBlocker(wholeDocument.value, selection.value)
     ),
@@ -358,6 +364,16 @@ const usePageActions = (state: PageActionState): PageActions => {
           pageId: state.activePageId.value,
           center: getCanvasCenter(),
           instanceId: createNodeId('instance')
+        })
+        if (state.commit(change.operations)) selection.value = change.selection
+      }),
+    insertLibraryComponent: (component: LibraryComponent) =>
+      withWholeDocument((current) => {
+        const change = createInsertLibraryOperations(current, component, {
+          pageId: state.activePageId.value,
+          center: getCanvasCenter(),
+          instanceId: createNodeId('instance'),
+          libraryPageId: createNodeId('page')
         })
         if (state.commit(change.operations)) selection.value = change.selection
       }),

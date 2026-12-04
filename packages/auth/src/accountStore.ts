@@ -3,7 +3,13 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { decideInitialStatus, decideStatusOnSignIn } from './approval.ts'
 import { accountIdSchema, accountsFileSchema } from './schemas.ts'
-import type { Account, AccountStore, ApprovalRules, VerifiedIdentity } from './types.ts'
+import type {
+  Account,
+  AccountFolder,
+  AccountStore,
+  ApprovalRules,
+  VerifiedIdentity
+} from './types.ts'
 
 const ACCOUNTS_FILE_NAME = 'accounts.json'
 const ACCOUNTS_DIRECTORY_NAME = 'accounts'
@@ -147,3 +153,24 @@ export const createAccountStore = (
       })
   }
 }
+
+/**
+ * The folders of every other approved account, for reading the libraries they share. An account
+ * with no name of its own goes unnamed, so its email address is never shown to others.
+ * @param store - The account store.
+ * @param dataDirectory - Where Designo files live.
+ * @param accountId - The account that is asking, which is left out.
+ * @returns Each other account's id, name and folder.
+ */
+export const listOtherAccountFolders = async (
+  store: AccountStore,
+  dataDirectory: string,
+  accountId: string
+): Promise<AccountFolder[]> =>
+  (await store.list())
+    .filter((account) => account.status === 'approved' && account.id !== accountId)
+    .map((account) => ({
+      accountId: account.id,
+      name: account.name.toLowerCase() === account.email ? 'Another account' : account.name,
+      directory: accountDirectory(dataDirectory, account.id)
+    }))

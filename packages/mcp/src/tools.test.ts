@@ -15,6 +15,12 @@ import {
 } from '@designo/text/fixtures'
 import { createTextEngine, loadTextLayout } from '@designo/text'
 import { writePresenceFile } from '@designo/sync/server'
+import {
+  getLibraryUpdatesTool,
+  importComponentTool,
+  listLibrariesTool,
+  updateComponentTool
+} from './libraryTools.ts'
 import { addCommentTool, getCommentsTool, getSelectionTool } from './liveTools.ts'
 import { createDesignoServer } from './server.ts'
 import {
@@ -1577,5 +1583,53 @@ describe('live editing tools', () => {
     expect(tools.map((tool) => tool.name)).toEqual(
       expect.arrayContaining(['get_selection', 'get_comments', 'add_comment'])
     )
+  })
+})
+
+const createCountingIds = createCountingIdGenerator()
+
+describe('library tools', () => {
+  const folder = { path: '' }
+  const context = (): DesignoToolContext => ({
+    dataDirectory: folder.path,
+    generateId: createCountingIds,
+    layoutText: async () => undefined
+  })
+
+  beforeEach(async () => {
+    folder.path = await mkdtemp(path.join(tmpdir(), 'designo-libraries-'))
+  })
+
+  afterEach(() => rm(folder.path, { recursive: true, force: true }))
+  it('imports a component, reports a change of the source and accepts it', async () => {
+    const source = await createFileTool(context(), { name: 'Brand' })
+    const target = await createFileTool(context(), { name: 'Poster' })
+    await applyOperationsTool(context(), {
+      fileId: source.fileId,
+      operations: [
+        { kind: 'create', id: 'badge', type: 'frame', parentId: source.pageId },
+        { kind: 'update', id: 'badge', patch: { isComponent: true } }
+      ]
+    })
+    expect((await listLibrariesTool(context())).map((file) => file.fileName)).toEqual(['Brand'])
+    const { componentId } = await importComponentTool(context(), {
+      fileId: target.fileId,
+      sourceFileId: source.fileId,
+      componentId: 'badge'
+    })
+    await applyOperationsTool(context(), {
+      fileId: target.fileId,
+      operations: [{ kind: 'createInstance', id: 'placed', componentId, parentId: target.pageId }]
+    })
+    await applyOperationsTool(context(), {
+      fileId: source.fileId,
+      operations: [{ kind: 'update', id: 'badge', patch: { fill: '#123456' } }]
+    })
+    const states = async () =>
+      (await getLibraryUpdatesTool(context(), { fileId: target.fileId })).map(({ state }) => state)
+    expect(await states()).toEqual(['update'])
+    await updateComponentTool(context(), { fileId: target.fileId, componentId })
+    expect(await states()).toEqual(['current'])
+    expect((await readDocument(folder.path, target.fileId)).nodes['placed']?.fill).toBe('#123456')
   })
 })

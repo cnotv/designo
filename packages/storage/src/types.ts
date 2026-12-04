@@ -1,9 +1,15 @@
-import type { DesignDocument } from '@designo/core'
+import type {
+  DesignDocument,
+  LibraryEntry,
+  LibraryLink,
+  LibrarySource,
+  LibraryState
+} from '@designo/core'
 import type { z } from 'zod'
 import type {
   fontsourceFamilyListSchema,
+  fileOperationSchema,
   fontsourceFamilySchema,
-  operationInputSchema,
   uploadedFontSummarySchema
 } from './schemas.ts'
 
@@ -14,7 +20,7 @@ export interface DocumentSummary {
 }
 
 /** An operation as an agent or the editor sends it: a create may leave its id to the server. */
-export type OperationInput = z.infer<typeof operationInputSchema>
+export type OperationInput = z.infer<typeof fileOperationSchema>
 
 export type GenerateId = (prefix: string) => string
 
@@ -40,3 +46,44 @@ export type FontsourceFamilySummary = z.infer<typeof fontsourceFamilyListSchema>
 
 /** An uploaded font: its id in the account's font store, and the family, weight and style it declares. */
 export type UploadedFontSummary = z.infer<typeof uploadedFontSummarySchema>
+
+/** Another account whose shared libraries may be read. */
+export interface LibraryOwner {
+  accountId: string
+  name: string
+  /** The folder that account's files, pictures and fonts live in. */
+  directory: string
+}
+
+/** Where components may be copied from: every file of one's own, and others' shared ones. */
+export interface LibraryAccess {
+  dataDirectory: string
+  /** The other accounts that may be read; left out on a server with one account. */
+  listOwners?: () => Promise<readonly LibraryOwner[]>
+  /**
+   * Names the family a font file declares, so only the fonts a component draws with leave their
+   * account. Left out, no font is copied.
+   */
+  readFontFamily?: (bytes: Uint8Array) => string
+}
+
+/** A file whose components can be copied. */
+export interface LibraryFile {
+  /** Left out for a file of one's own. */
+  accountId?: string
+  ownerName?: string
+  fileId: string
+  fileName: string
+  components: LibraryEntry[]
+}
+
+/** How one copied component of a file stands against its source. */
+export interface LibraryStatus {
+  /** The id of the local copy. */
+  componentId: string
+  state: LibraryState
+  source: LibrarySource
+  fileName: string
+}
+
+export type LibraryLinks = Readonly<Record<string, LibraryLink>>

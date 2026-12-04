@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { accountDirectory, type Account } from '@designo/auth'
+import { accountDirectory, listOtherAccountFolders, type Account } from '@designo/auth'
 import { createShortId } from '@designo/storage'
 import { MAX_BODY_BYTES, readJsonBody, sendJson } from './http.ts'
 import { protectedResourceMetadataUrl } from './oauthMetadata.ts'
@@ -121,6 +121,8 @@ const serveToolCall = async (
       generateId: createShortId,
       rasterize: context.rasterize,
       sync: context.syncHub,
+      listLibraryOwners: () =>
+        listOtherAccountFolders(context.accountStore, context.dataDirectory, account.id),
       authorName: `${account.name} (agent)`
     })
     const transport = new StreamableHTTPServerTransport({

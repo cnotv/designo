@@ -1,3 +1,10 @@
+/** Another account's folder, whose shared libraries may be read. */
+export interface AccountFolder {
+  accountId: string
+  name: string
+  directory: string
+}
+
 /** Milliseconds since the epoch. Injected so tests control time. */
 export type Clock = () => number
 

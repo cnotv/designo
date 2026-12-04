@@ -16,9 +16,17 @@ const startDemo = () => {
 }
 
 describe('demo files', () => {
-  it('lists three sample files and opens the first', () => {
+  it('offers the brand file as a library, with an update for the palette copy', async () => {
+    const { state, demo } = startDemo()
+    const links = state.activeDocument.value?.libraries ?? {}
+    expect((await demo.libraries.statuses(links)).map(({ state }) => state)).toEqual(['update'])
+    demo.remove('file-a7d4e2b9')
+    expect((await demo.libraries.statuses(links)).map(({ state }) => state)).toEqual(['missing'])
+  })
+
+  it('lists the sample files and opens the first', () => {
     const { state } = startDemo()
-    expect(state.documentSummaries.value).toHaveLength(3)
+    expect(state.documentSummaries.value).toHaveLength(4)
     expect(state.selectedFileId.value).toBe('file-3f9a1c2e')
   })
 
@@ -28,6 +36,7 @@ describe('demo files', () => {
     expect(state.selectedFileId.value).toBe('file-8b41d07a')
     demo.remove('file-8b41d07a')
     demo.remove('file-c52e96f4')
+    demo.remove('file-a7d4e2b9')
     expect(state.documentSummaries.value).toEqual([])
     expect(state.activeDocument.value).toBeUndefined()
   })
@@ -41,7 +50,7 @@ describe('demo files', () => {
   it('creates an empty file at the end of the list and opens it', () => {
     const { state, demo } = startDemo()
     demo.create()
-    expect(state.documentSummaries.value).toHaveLength(4)
+    expect(state.documentSummaries.value).toHaveLength(5)
     expect(state.documentSummaries.value.at(-1)).toMatchObject({ name: 'Untitled', nodeCount: 1 })
     expect(state.activeDocument.value?.name).toBe('Untitled')
     expect(state.selectedFileId.value).toBe(state.activeDocument.value?.id)

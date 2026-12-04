@@ -4,6 +4,7 @@ import { useCanvasInteractionStore } from './canvasInteraction.ts'
 import { useEditorStore } from './editor.ts'
 import { useExportStore } from './export.ts'
 import { useFilesStore } from './files.ts'
+import { useLibrariesStore } from './libraries.ts'
 import { useUploadedFontsStore } from './uploadedFonts.ts'
 import { disposeWorkspaceStores } from './workspace.ts'
 
@@ -100,7 +101,7 @@ describe('files store', () => {
 
   it('opens the bundled samples when no server answers', async () => {
     const files = await openDemo()
-    expect(files.documentSummaries).toHaveLength(3)
+    expect(files.documentSummaries).toHaveLength(4)
     expect(files.activeDocument?.id).toBe(files.selectedFileId)
   })
 
@@ -245,5 +246,32 @@ describe('uploaded fonts store', () => {
     expect(family).toBe('Studio Sans')
     expect(fonts.fonts.map((font) => font.family)).toEqual(['Studio Sans'])
     expect(fonts.isUploading).toBe(false)
+  })
+})
+
+describe('libraries store', () => {
+  it('accepts the update of the sample copy as one step that undo takes back', async () => {
+    const files = await openDemo()
+    const editor = useEditorStore()
+    const libraries = useLibrariesStore()
+    const copyLabel = () => files.activeDocument?.nodes['brand-tag']?.fill
+    const [componentId = ''] = Object.keys(files.activeDocument?.libraries ?? {})
+    const before = copyLabel()
+    await vi.waitFor(() => expect(libraries.statuses[componentId]?.state).toBe('update'))
+    await libraries.update(componentId)
+    await vi.waitFor(() => expect(libraries.statuses[componentId]?.state).toBe('current'))
+    expect(copyLabel()).not.toBe(before)
+    editor.undo()
+    expect(copyLabel()).toBe(before)
+  })
+
+  it('opens the source file at the original component', async () => {
+    const files = await openDemo()
+    const editor = useEditorStore()
+    const libraries = useLibrariesStore()
+    const [componentId = ''] = Object.keys(files.activeDocument?.libraries ?? {})
+    libraries.goToOriginal(componentId)
+    await vi.waitFor(() => expect(editor.selection).toEqual(['tag']))
+    expect(files.selectedFileId).toBe('file-a7d4e2b9')
   })
 })

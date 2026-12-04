@@ -23,7 +23,7 @@ beforeEach(async () => {
       request,
       response,
       (request.url ?? '').slice(FILES_ROUTE.length),
-      applyOperationsToFile
+      { applyBatch: applyOperationsToFile }
     )
   })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))

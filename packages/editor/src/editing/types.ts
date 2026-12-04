@@ -375,6 +375,12 @@ export interface ComponentEntry {
   pageId: string
 }
 
+/** What a layer is as far as components go, and a sentence saying where it comes from. */
+export interface NodeRole {
+  kind: 'component' | 'libraryComponent' | 'instance' | 'libraryInstance'
+  label: string
+}
+
 /** Where a new instance of a component goes. */
 export interface InsertRequest {
   componentId: string

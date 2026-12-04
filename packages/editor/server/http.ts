@@ -1,10 +1,13 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { prettifyError, type z } from 'zod'
 
 const HTTP_OK = 200
 const HTTP_NO_CONTENT = 204
 const HTTP_FOUND = 302
 const HTTP_FORBIDDEN = 403
 const HTTP_UNSUPPORTED_MEDIA_TYPE = 415
+const HTTP_BAD_REQUEST = 400
+const HTTP_PAYLOAD_TOO_LARGE = 413
 
 export const MAX_BODY_BYTES = 1_048_576
 
@@ -147,4 +150,38 @@ export const readJsonBody = async (
   const body = await readLimitedText(request, maxBytes)
   if (body === undefined) throw new RangeError('Body too large')
   return JSON.parse(body)
+}
+
+/**
+ * Reads a state-changing JSON body and checks it; on a problem it answers the request itself.
+ * @param request - The incoming request.
+ * @param response - Where a refusal goes.
+ * @param schema - What the body must match.
+ * @returns The checked body, or undefined once the request has been refused.
+ */
+export const readValidatedBody = async <Schema extends z.ZodType>(
+  request: IncomingMessage,
+  response: ServerResponse,
+  schema: Schema
+): Promise<z.infer<Schema> | undefined> => {
+  const problem = jsonRequestProblem(request)
+  if (problem) {
+    sendError(response, problem.status, problem.message)
+    return undefined
+  }
+  if (Number(request.headers['content-length'] ?? 0) > MAX_BODY_BYTES) {
+    sendError(response, HTTP_PAYLOAD_TOO_LARGE, 'Body too large')
+    return undefined
+  }
+  const body = await readJsonBody(request).catch((error: unknown) => error)
+  if (body instanceof RangeError) {
+    sendError(response, HTTP_PAYLOAD_TOO_LARGE, body.message)
+    return undefined
+  }
+  const parsed = schema.safeParse(body)
+  if (!parsed.success) {
+    sendError(response, HTTP_BAD_REQUEST, prettifyError(parsed.error))
+    return undefined
+  }
+  return parsed.data
 }

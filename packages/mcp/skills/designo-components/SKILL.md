@@ -3,7 +3,7 @@ name: designo-components
 description: >-
   Use when a Designo design repeats a part, such as a button, card, header or badge, or when asked
   to design reusable components, build a component library in a file, or change every copy of a
-  part at once.
+  part at once, or to reuse a component of another file.
 ---
 
 # Designo Components
@@ -43,6 +43,19 @@ inside an instance.
 `update` the original. Every instance follows, except overridden properties. For a one-off that
 should stop following, `detachInstance`.
 
-## 6. Check
+## 6. Reuse across files
+
+`list_libraries` shows the components of other files. `import_component` (`fileId`, `sourceFileId`,
+`componentId`, and `accountId` for another account's file) copies one in, read only, and returns the
+id to pass to `createInstance`. Do not redraw a part another file already has.
+
+Nothing changes on its own. `get_library_updates` says which copies trail their source;
+`update_component` accepts one, only when the person asks. A `missing` source leaves the copy
+working. `unlinkLibraryComponent` in `apply_ops` turns a copy into an ordinary component to edit.
+
+To share a file's components with other accounts on the server: `setSharedLibrary` with
+`shared: true`, again only when asked.
+
+## 7. Check
 
 `get_screenshot` of a design page. Component pages are left out of `export_pdf`.
