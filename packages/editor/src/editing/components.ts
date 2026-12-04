@@ -1,4 +1,13 @@
-import { getPage, isInstanceRoot, type DesignDocument, type DesignOperation } from '@designo/core'
+import {
+  checkMakeComponent,
+  getChildren,
+  getPage,
+  getSubtreeIds,
+  isInstanceRoot,
+  type DesignDocument,
+  type DesignNode,
+  type DesignOperation
+} from '@designo/core'
 import type { ComponentEntry, InsertRequest, NodeLocation, SelectionChange } from './types.ts'
 
 const NO_CHANGE: SelectionChange = { operations: [], selection: [] }
@@ -25,6 +34,75 @@ export const createMakeComponentOperations = (
     operations: [{ kind: 'update', id: node.id, patch: { isComponent: true } }],
     selection: [...nodeIds]
   }
+}
+
+/**
+ * Turns the selected component back into an ordinary layer. Its instances are detached first, so they
+ * keep their look instead of pointing at something that no longer is a component.
+ * @param document - The whole document.
+ * @param nodeIds - The selection; one component.
+ * @returns The operations, or nothing unless a component is selected.
+ */
+export const createRemoveComponentOperations = (
+  document: DesignDocument,
+  nodeIds: readonly string[]
+): SelectionChange => {
+  const component = onlySelected(document, nodeIds)
+  if (!component?.isComponent) return NO_CHANGE
+  const instanceIds = Object.values(document.nodes)
+    .filter((node) => node.sourceId === component.id && isInstanceRoot(document, node))
+    .map((node) => node.id)
+  return {
+    operations: [
+      ...createDetachOperations(document, instanceIds).operations,
+      { kind: 'update', id: component.id, patch: { isComponent: false } }
+    ],
+    selection: [...nodeIds]
+  }
+}
+
+const blockerOfNode = (document: DesignDocument, node: DesignNode): string | undefined => {
+  if (node.isComponent) return 'Already one'
+  if (node.sourceId !== undefined) return 'Detach it first'
+  if (node.type !== 'frame' && node.type !== 'group') return 'Group it first'
+  const holdsComponent = getSubtreeIds(document, node.id).some((id) => {
+    const member = document.nodes[id]
+    return id !== node.id && (member?.isComponent || member?.sourceId !== undefined)
+  })
+  if (holdsComponent) return 'Holds a component'
+  return checkMakeComponent(document, node) === undefined ? undefined : 'Inside a component'
+}
+
+/**
+ * Says in a few words why the selection cannot become a component, for the menu entry.
+ * @param document - The whole document.
+ * @param nodeIds - The selection.
+ * @returns The reason; nothing when it can, or when nothing is selected.
+ */
+export const getComponentBlocker = (
+  document: DesignDocument,
+  nodeIds: readonly string[]
+): string | undefined => {
+  if (nodeIds.length > 1) return 'Group them first'
+  const node = onlySelected(document, nodeIds)
+  return node && blockerOfNode(document, node)
+}
+
+/**
+ * Says how to make a component on a component page that has none, so an empty page, or one holding
+ * only loose layers, is not mistaken for a component.
+ * @param document - The whole document.
+ * @param pageId - The component page.
+ * @returns The hint, or nothing when the page has a component.
+ */
+export const getComponentPageHint = (
+  document: DesignDocument,
+  pageId: string
+): string | undefined => {
+  if (getComponentList(document).some((component) => component.pageId === pageId)) return undefined
+  return getChildren(document, pageId).length === 0
+    ? 'No component yet. Draw a frame on this page.'
+    : 'No component yet. Choose Create component on a frame or group; group loose layers first.'
 }
 
 /**

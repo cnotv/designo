@@ -33,6 +33,9 @@ const onDesignPages = computed(() =>
     <div class="min-h-0 overflow-y-auto px-1 pb-2">
       <PageList v-slot="{ page }" :pages="componentPages">
         <ComponentList :components="componentsOn(page.id)" />
+        <p v-if="editor.componentPageHint(page.id)" class="text-muted-foreground px-5 pb-1 text-xs">
+          {{ editor.componentPageHint(page.id) }}
+        </p>
       </PageList>
       <template v-if="onDesignPages.length > 0">
         <h3 class="text-muted-foreground px-2 pt-1 text-xs">On design pages</h3>

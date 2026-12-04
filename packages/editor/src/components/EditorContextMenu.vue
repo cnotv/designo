@@ -18,6 +18,9 @@ interface MenuEntry {
   shortcut: string
   run: (editor: EditorStore) => void
   destructive?: boolean
+  /** Why the entry cannot be used right now, shown where its shortcut would be. */
+  reason?: (editor: EditorStore) => string | undefined
+  unavailable?: (editor: EditorStore) => boolean
 }
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
@@ -50,7 +53,18 @@ const MENU_SECTIONS: readonly (readonly MenuEntry[])[] = [
     { label: 'Exclude', shortcut: '', run: (target) => target.combineSelection('exclude') }
   ],
   [
-    { label: 'Create component', shortcut: '', run: (target) => target.makeComponent() },
+    {
+      label: 'Create component',
+      shortcut: '',
+      run: (target) => target.makeComponent(),
+      reason: (target) => target.componentBlocker
+    },
+    {
+      label: 'Remove component',
+      shortcut: '',
+      run: (target) => target.removeComponent(),
+      unavailable: (target) => !target.canRemoveComponent
+    },
     { label: 'New instance', shortcut: '', run: (target) => target.createInstance() },
     { label: 'Go to component', shortcut: '', run: (target) => target.goToComponent() },
     { label: 'Reset overrides', shortcut: '', run: (target) => target.resetOverrides() },
@@ -89,6 +103,11 @@ const MENU_SECTIONS: readonly (readonly MenuEntry[])[] = [
 ]
 
 const hasSelection = computed(() => editor.selection.length > 0)
+
+const isDisabled = (entry: MenuEntry): boolean =>
+  (!hasSelection.value && entry.label !== 'Paste') ||
+  entry.reason?.(editor) !== undefined ||
+  entry.unavailable?.(editor) === true
 </script>
 
 <template>
@@ -96,18 +115,18 @@ const hasSelection = computed(() => editor.selection.length > 0)
     <ContextMenuTrigger as-child>
       <slot />
     </ContextMenuTrigger>
-    <ContextMenuContent class="w-52">
+    <ContextMenuContent class="w-64">
       <template v-for="(section, index) in MENU_SECTIONS" :key="index">
         <ContextMenuSeparator v-if="index > 0" />
         <ContextMenuItem
           v-for="entry in section"
           :key="entry.label"
           :variant="entry.destructive ? 'destructive' : 'default'"
-          :disabled="!hasSelection && entry.label !== 'Paste'"
+          :disabled="isDisabled(entry)"
           @select="entry.run(editor)"
         >
           {{ entry.label }}
-          <ContextMenuShortcut>{{ entry.shortcut }}</ContextMenuShortcut>
+          <ContextMenuShortcut>{{ entry.reason?.(editor) ?? entry.shortcut }}</ContextMenuShortcut>
         </ContextMenuItem>
       </template>
     </ContextMenuContent>

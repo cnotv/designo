@@ -24,8 +24,11 @@ import {
   createDetachOperations,
   createInsertInstanceOperations,
   createInstanceOperations,
+  createRemoveComponentOperations,
   findOriginal,
+  getComponentBlocker,
   getComponentList,
+  getComponentPageHint,
   createMakeComponentOperations,
   createResetOverridesOperations
 } from '../editing/components.ts'
@@ -292,6 +295,10 @@ const useSelectionActions = (
 type PageActions = Pick<
   Editor,
   | 'components'
+  | 'componentBlocker'
+  | 'canRemoveComponent'
+  | 'removeComponent'
+  | 'componentPageHint'
   | 'addComponentPage'
   | 'insertComponent'
   | 'showNode'
@@ -324,6 +331,21 @@ const usePageActions = (state: PageActionState): PageActions => {
 
   return {
     components: computed(() => (wholeDocument.value ? getComponentList(wholeDocument.value) : [])),
+    componentBlocker: computed(
+      () => wholeDocument.value && getComponentBlocker(wholeDocument.value, selection.value)
+    ),
+    canRemoveComponent: computed(
+      () =>
+        selection.value.length === 1 &&
+        wholeDocument.value?.nodes[selection.value[0] ?? '']?.isComponent === true
+    ),
+    // Instances can sit on any page, so this looks at the whole document.
+    removeComponent: () =>
+      withWholeDocument((current) =>
+        state.commit(createRemoveComponentOperations(current, selection.value).operations)
+      ),
+    componentPageHint: (pageId: string) =>
+      wholeDocument.value && getComponentPageHint(wholeDocument.value, pageId),
     showNode,
     addComponentPage: () =>
       withWholeDocument((current) =>

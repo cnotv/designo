@@ -1,4 +1,9 @@
-import { applyOperations, createDocument, type DesignDocument } from '@designo/core'
+import {
+  applyOperations,
+  createDocument,
+  invertOperations,
+  type DesignDocument
+} from '@designo/core'
 import { describe, expect, it } from 'vitest'
 import {
   createDetachOperations,
@@ -8,7 +13,10 @@ import {
   withDrawnComponent,
   createInstanceOperations,
   createMakeComponentOperations,
-  createResetOverridesOperations
+  createResetOverridesOperations,
+  createRemoveComponentOperations,
+  getComponentBlocker,
+  getComponentPageHint
 } from './components.ts'
 
 const base = createDocument('file', 'File', 'page')
@@ -119,5 +127,82 @@ describe('the components section', () => {
     expect(draw('library', 'rectangle')).toHaveLength(1)
     expect(draw('page', 'frame')).toHaveLength(1)
     expect(draw('button', 'frame')).toHaveLength(1)
+  })
+})
+
+const withInstance = apply(withComponent, createInstanceOperations(withComponent, ['card'], 'copy'))
+
+describe('removing a component', () => {
+  it('turns it back into a layer and detaches its instances, and undo brings both back', () => {
+    const change = createRemoveComponentOperations(withInstance, ['card'])
+    const removed = apply(withInstance, change)
+    expect(removed.nodes['card']?.isComponent).toBeFalsy()
+    expect(removed.nodes['copy']?.sourceId).toBeUndefined()
+    expect(getComponentList(removed)).toEqual([])
+    const undone = apply(removed, {
+      operations: invertOperations(withInstance, change.operations)
+    })
+    expect(undone.nodes['card']?.isComponent).toBe(true)
+    expect(undone.nodes['copy']?.sourceId).toBe('card')
+  })
+
+  it('does nothing unless one component is selected', () => {
+    expect(createRemoveComponentOperations(withFrame, ['card']).operations).toEqual([])
+    expect(createRemoveComponentOperations(withComponent, ['card', 'rect']).operations).toEqual([])
+  })
+})
+
+const withInnerGroup = apply(withComponent, {
+  operations: [{ kind: 'create', id: 'inner', type: 'group', parentId: 'card' }]
+})
+
+describe('why a component cannot be made', () => {
+  it.each([
+    ['a frame on a page', withFrame, ['card'], undefined],
+    ['a shape', withFrame, ['rect'], 'Group it first'],
+    ['several layers', withFrame, ['card', 'rect'], 'Group them first'],
+    ['a component', withComponent, ['card'], 'Already one'],
+    ['a group inside a component', withInnerGroup, ['inner'], 'Inside a component'],
+    [
+      'a frame holding an instance',
+      apply(withInstance, {
+        operations: [
+          { kind: 'create', id: 'holder', type: 'frame', parentId: 'page' },
+          { kind: 'move', id: 'copy', parentId: 'holder', order: 0 }
+        ]
+      }),
+      ['holder'],
+      'Holds a component'
+    ]
+  ])('%s', (_case, document, selected, reason) => {
+    expect(getComponentBlocker(document, selected)).toBe(reason)
+  })
+})
+
+describe('a component page without a component', () => {
+  const emptyPage = apply(base, {
+    operations: [{ kind: 'createPage', id: 'parts', properties: { isComponentPage: true } }]
+  })
+  const loose = apply(emptyPage, {
+    operations: [{ kind: 'create', id: 'label', type: 'text', parentId: 'parts' }]
+  })
+
+  it('says how to make one, whether the page is empty or holds loose layers', () => {
+    expect(getComponentPageHint(emptyPage, 'parts')).toBe(
+      'No component yet. Draw a frame on this page.'
+    )
+    expect(getComponentPageHint(loose, 'parts')).toBe(
+      'No component yet. Choose Create component on a frame or group; group loose layers first.'
+    )
+  })
+
+  it('says nothing once the page has a component', () => {
+    const framed = apply(emptyPage, {
+      operations: [
+        { kind: 'create', id: 'button', type: 'frame', parentId: 'parts' },
+        { kind: 'update', id: 'button', patch: { isComponent: true } }
+      ]
+    })
+    expect(getComponentPageHint(framed, 'parts')).toBeUndefined()
   })
 })

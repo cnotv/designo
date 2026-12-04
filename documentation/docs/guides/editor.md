@@ -212,7 +212,9 @@ A component is a part designed once and used on any page; each use is an instanc
 1. **Design.** The page button of the Components section adds a component page, which draws like any
    other page. A frame drawn at its top level is a component. Right-click, Create component makes a
    component of any other frame or group, on a component page or a design page; those drawn on design
-   pages are listed under "On design pages".
+   pages are listed under "On design pages". A component page without a component says so under its
+   name: loose layers have to be grouped first. Where **Create component** cannot be used, the menu
+   says why, such as **Group it first** or **Inside a component**.
 2. **Use.** Open a design page and press the plus beside a component. An instance lands in the middle
    of the canvas. New instance in the right-click menu places one beside the selected component.
 3. **Adjust.** A property edited on a node inside an instance, such as a button's label, is kept as
@@ -221,6 +223,9 @@ A component is a part designed once and used on any page; each use is an instanc
    instance follows, except where it overrides.
 5. **Step out.** Reset overrides makes the selection follow the component again. Detach instance
    turns it into plain layers, for a one-off.
+6. **Undo a component.** Right-click a component, on the canvas, in Layers or in the Components
+   section, Remove component. It becomes an ordinary frame or group again, and its instances are
+   detached: they keep their look as plain layers. Undo brings both back.
 
 Component pages are never printed to PDF or read by the ATS check. A file always keeps one design
 page. Libraries shared between files are [planned](../roadmap.md#shared-component-libraries).
