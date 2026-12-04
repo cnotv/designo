@@ -11,6 +11,13 @@ description: >-
 Design a part once on a component page, place instances of it on design pages, and change the
 original to change them all.
 
+## Keep what is stored
+
+What a Designo server holds belongs to its users. To change a design, edit the existing file with
+operations. Never delete a file, or make a new one in its place: its id, links and comments go with
+it. Edit the nodes that are there rather than removing and redrawing them. Delete only what the
+owner asks you to delete.
+
 ## 1. Look first
 
 `get_document_tree` shows the pages. A page with `isComponentPage` holds components, and a node with

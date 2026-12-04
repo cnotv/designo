@@ -136,6 +136,7 @@ export interface HistoryState {
 export interface LayerRow {
   node: DesignNode
   depth: number
+  hasChildren: boolean
 }
 
 export type AlignKind = 'left' | 'centerX' | 'right' | 'top' | 'centerY' | 'bottom'
@@ -394,4 +395,12 @@ export interface InsertRequest {
 export interface NodeLocation {
   nodeId: string
   pageId: string
+}
+
+/** The editor's colour scheme; `auto` follows the system. */
+export type ThemeChoice = 'light' | 'dark' | 'auto'
+
+export interface ThemeOption {
+  value: ThemeChoice
+  label: string
 }

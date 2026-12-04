@@ -43,6 +43,12 @@ or clicking away saves the name, **Escape** keeps the old one, and a blank name 
 is a `renameDocument` operation, the same one agents send through `apply_ops`. In the demo without a
 server, new files and names live in this tab only.
 
+## Light and dark
+
+The theme button in the top bar offers **Light**, **Dark** and **System**. System is the default and
+follows your operating system. The choice is remembered in this browser. Only the editor changes:
+designs and exports keep their own colours.
+
 ## Sharing a file
 
 The address bar names the open file, as in `/?file=file-8b41d07a`, and the browser's back and forward
@@ -105,6 +111,8 @@ shadow.
 
 - **Select:** click a layer on the canvas or in the layers panel. Shift-click adds or removes.
   Drag on empty canvas for a marquee.
+- **Collapse:** the arrow beside a frame or group in the layers panel folds away what is inside
+  it. Selecting a folded layer on the canvas opens it again. The browser remembers what is folded.
 - **Move:** drag the selection, or nudge with the arrow keys (Shift for 10). A frame moves with
   everything in it.
 - **Resize:** drag one of the eight handles of a single selection. Dragging past the opposite

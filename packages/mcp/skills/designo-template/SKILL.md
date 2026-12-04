@@ -19,6 +19,13 @@ before building: era or movement, medium, palette, type voice. Painting the art 
 and so is press ready CMYK output: never call a file print ready while placeholders stand in for
 art.
 
+## Keep what is stored
+
+What a Designo server holds belongs to its users. To change a design, edit the existing file with
+operations. Never delete a file, or make a new one in its place: its id, links and comments go with
+it. Edit the nodes that are there rather than removing and redrawing them. Delete only what the
+owner asks you to delete.
+
 ## 1. Intake
 
 Settle these in one message, with a default for each, and ask only for what is missing and has no

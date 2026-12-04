@@ -93,6 +93,16 @@ describe('the bundled skills over MCP', () => {
     expect((await connect()).getInstructions()).toContain('get_skill')
   })
 
+  it('tells every agent, with or without a skill, to keep what is stored', async () => {
+    const client = await connect()
+    expect(client.getInstructions()).toContain('edit its file in place')
+    const skills = await listSkillsTool()
+    const texts = await Promise.all(
+      skills.map(({ name }) => client.callTool({ name: 'get_skill', arguments: { name } }))
+    )
+    texts.forEach((text) => expect(JSON.stringify(text.content)).toContain('Keep what is stored'))
+  })
+
   it('serves designo-template through get_skill', async () => {
     const client = await connect()
     const listed = await client.callTool({ name: 'get_skill', arguments: {} })

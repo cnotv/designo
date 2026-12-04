@@ -108,6 +108,8 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
 
 ## Rules for this repository
 
+- **A deploy, a migration or a script keeps every file in the data directory.** It updates what is
+  there in place. How an agent edits designs belongs to the skills in `packages/mcp/skills/`.
 - **A popup arrow is coloured like the popup's body**: a background class on an HTML element
   (`as-child` with a `span`), never an SVG `fill`, which dark mode extensions recolour differently.
 - **Explanations go in a tooltip**, behind an icon, not as paragraphs in the editor's panels.
@@ -152,7 +154,10 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
 
 - **Install:** `pnpm install`
 - **Dev server:** `pnpm dev --port 5320 --strictPort`, served at `http://localhost:5320`
-- **Routes:** a single page, `/`
+- **Preview link:** the pull request's `**Preview:**` line is always the full address,
+  `https://deploy-preview-<pull request number>--design-o.netlify.app/`, written as soon as the
+  pull request exists, never "pending" and never a bare path. The editor is a single page, so the
+  body carries no other preview address line.
 - **Production server:** `pnpm build && pnpm start`, on `http://127.0.0.1:3000`
 - **Verify notes:** the editor lists files from `DESIGNO_DATA_DIR` (default `~/.designo-data`);
   create one with the MCP server or `pnpm mcp` first, or the canvas is empty. The 404 for

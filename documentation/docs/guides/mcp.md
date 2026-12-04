@@ -240,6 +240,9 @@ order of the frame's children. A PDF with no tagged text is not tagged.
 
 ### Agent skills
 
+The server instructions and every skill tell the agent to edit a stored design in place and to
+delete only what the owner asks for.
+
 The server carries its own skills, so an agent needs no outside skill pack to build with Designo.
 `get_skill` with no arguments lists them; with a `name` it returns that skill, and with a `file`
 one of the references it lists. The server instructions tell the agent to load the matching skill
