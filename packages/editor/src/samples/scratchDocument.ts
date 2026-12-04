@@ -5,7 +5,7 @@ import { applyOperations, createDocument, type DesignDocument } from '@designo/c
  * @returns The sample document.
  */
 export const createScratchDocument = (): DesignDocument => {
-  const result = applyOperations(createDocument('sample-scratch', 'Sample: scratch', 'page'), [
+  const result = applyOperations(createDocument('file-c52e96f4', 'Sample: scratch', 'page'), [
     {
       kind: 'create',
       id: 'note',

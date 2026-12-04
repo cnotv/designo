@@ -45,7 +45,7 @@ server, new files and names live in this tab only.
 
 ## Sharing a file
 
-The address bar names the open file, as in `/?file=sample-cv`, and the browser's back and forward
+The address bar names the open file, as in `/?file=file-8b41d07a`, and the browser's back and forward
 buttons move between the files you opened. Hover a file in the **Files** list and press the link
 button to copy its address. Whoever opens it lands on that file.
 

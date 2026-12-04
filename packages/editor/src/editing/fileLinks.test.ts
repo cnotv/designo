@@ -3,7 +3,7 @@ import { fileIdFromSearch, fileLink, signInLink } from './fileLinks.ts'
 
 describe('file links', () => {
   it.each([
-    ['?file=sample-cv', 'sample-cv'],
+    ['?file=file-8b41d07a', 'file-8b41d07a'],
     ['?a=1&file=file%2F1', 'file/1'],
     ['', undefined],
     ['?file=', undefined]
@@ -18,7 +18,9 @@ describe('file links', () => {
   })
 
   it('comes back to the linked file after sign-in', () => {
-    expect(signInLink('?file=sample-cv')).toBe('/auth/google?return_to=%2F%3Ffile%3Dsample-cv')
+    expect(signInLink('?file=file-8b41d07a')).toBe(
+      '/auth/google?return_to=%2F%3Ffile%3Dfile-8b41d07a'
+    )
     expect(signInLink('?sign_in=failed')).toBe('/auth/google')
   })
 })

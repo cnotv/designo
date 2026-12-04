@@ -661,7 +661,7 @@ const commentOperations = (): DesignOperation[] => [
  * @returns The sample document.
  */
 export const createPaletteDocument = (): DesignDocument => {
-  const base = applyOperations(createDocument('sample-palette', 'Sample: palette', 'page'), [
+  const base = applyOperations(createDocument('file-3f9a1c2e', 'Sample: palette', 'page'), [
     ...styleOperations(),
     {
       kind: 'create',
@@ -694,7 +694,7 @@ export const createPaletteDocument = (): DesignDocument => {
         y: 36,
         width: 280,
         textWrap: true,
-        text: 'Share this file: its link button in the Files list copies /?file=sample-palette',
+        text: 'Share this file: its link button in the Files list copies /?file=file-3f9a1c2e',
         fontSize: 12,
         fill: '#555555'
       }

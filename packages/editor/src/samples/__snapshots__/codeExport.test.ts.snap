@@ -539,7 +539,7 @@ exports[`code export of the sample > writes the palette frame, placed absolutely
   <body>
     <div class="frame">
       <p class="text">Forest palette</p>
-      <p class="text-2">Share this file: its link button in the Files list copies /?file=sample-palette</p>
+      <p class="text-2">Share this file: its link button in the Files list copies /?file=file-3f9a1c2e</p>
       <div class="rectangle"></div>
       <p class="text-3">#1b4332</p>
       <div class="rectangle-2"></div>
@@ -799,7 +799,7 @@ export const createFrame = () => {
   element0.append(element1)
   const element2 = document.createElement('p')
   element2.setAttribute('class', 'text-2')
-  element2.append('Share this file: its link button in the Files list copies /?file=sample-palette')
+  element2.append('Share this file: its link button in the Files list copies /?file=file-3f9a1c2e')
   element0.append(element2)
   const element3 = document.createElement('div')
   element3.setAttribute('class', 'rectangle')
@@ -1084,7 +1084,7 @@ export default function Frame() {
   return (
     <div className="frame">
       <p className="text">Forest palette</p>
-      <p className="text-2">Share this file: its link button in the Files list copies /?file=sample-palette</p>
+      <p className="text-2">Share this file: its link button in the Files list copies /?file=file-3f9a1c2e</p>
       <div className="rectangle"></div>
       <p className="text-3">#1b4332</p>
       <div className="rectangle-2"></div>
@@ -1329,7 +1329,7 @@ exports[`code export of the sample > writes the palette frame, placed absolutely
     "content": "<template>
   <div class="frame">
     <p class="text">Forest palette</p>
-    <p class="text-2">Share this file: its link button in the Files list copies /?file=sample-palette</p>
+    <p class="text-2">Share this file: its link button in the Files list copies /?file=file-3f9a1c2e</p>
     <div class="rectangle"></div>
     <p class="text-3">#1b4332</p>
     <div class="rectangle-2"></div>
