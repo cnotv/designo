@@ -66,6 +66,7 @@ const finishRename = (): void => {
         >
           <span class="truncate">{{ page.name }}</span>
         </Button>
+        <slot name="status" :page="page" />
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
             <Button

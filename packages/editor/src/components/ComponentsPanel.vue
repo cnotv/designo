@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { FilePlus } from 'lucide-vue-next'
+import { CircleAlert, FilePlus } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useEditorStore } from '../stores/editor.ts'
 import ComponentList from './ComponentList.vue'
 import PageList from './PageList.vue'
@@ -31,11 +32,26 @@ const onDesignPages = computed(() =>
       </Button>
     </template>
     <div class="min-h-0 overflow-y-auto px-1 pb-2">
-      <PageList v-slot="{ page }" :pages="componentPages">
-        <ComponentList :components="componentsOn(page.id)" />
-        <p v-if="editor.componentPageHint(page.id)" class="text-muted-foreground px-5 pb-1 text-xs">
-          {{ editor.componentPageHint(page.id) }}
-        </p>
+      <PageList :pages="componentPages">
+        <template #default="{ page }">
+          <ComponentList :components="componentsOn(page.id)" />
+        </template>
+        <template #status="{ page: listed }">
+          <Tooltip v-if="editor.componentPageHint(listed.id)">
+            <TooltipTrigger as-child>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                :aria-label="`${listed.name}: ${editor.componentPageHint(listed.id)}`"
+              >
+                <CircleAlert class="text-destructive" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="right" class="max-w-56">
+              {{ editor.componentPageHint(listed.id) }}
+            </TooltipContent>
+          </Tooltip>
+        </template>
       </PageList>
       <template v-if="onDesignPages.length > 0">
         <h3 class="text-muted-foreground px-2 pt-1 text-xs">On design pages</h3>

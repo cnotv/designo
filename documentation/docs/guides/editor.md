@@ -212,8 +212,8 @@ A component is a part designed once and used on any page; each use is an instanc
 1. **Design.** The page button of the Components section adds a component page, which draws like any
    other page. A frame drawn at its top level is a component. Right-click, Create component makes a
    component of any other frame or group, on a component page or a design page; those drawn on design
-   pages are listed under "On design pages". A component page without a component says so under its
-   name: loose layers have to be grouped first. Where **Create component** cannot be used, the menu
+   pages are listed under "On design pages". A component page without a component shows an alert mark beside its
+   name; point at it for how to make one. Where **Create component** cannot be used, the menu
    says why, such as **Group it first** or **Inside a component**.
 2. **Use.** Open a design page and press the plus beside a component. An instance lands in the middle
    of the canvas. New instance in the right-click menu places one beside the selected component.
