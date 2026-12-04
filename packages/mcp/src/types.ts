@@ -1,7 +1,7 @@
 import type { TextFace } from '@designo/core'
 import type { FontLineMetrics, PdfColorSpace } from '@designo/exporter'
 import type { FontFetch, UploadedFont } from '@designo/fonts'
-import type { AppliedBatch, GenerateId, OperationInput } from '@designo/storage'
+import type { AppliedBatch, GenerateId, LibraryAccess, OperationInput } from '@designo/storage'
 import type { PresenceEntry } from '@designo/sync'
 import type { GlyphOutline, TextLayout, TextLayoutRequest } from '@designo/text'
 
@@ -115,6 +115,8 @@ export interface DesignoToolContext {
    * which the hub of a running editor picks up, and presence is read from the file it writes.
    */
   sync?: DesignoLiveSync
+  /** The other accounts whose shared libraries may be read; left out when there is one account. */
+  listLibraryOwners?: LibraryAccess['listOwners']
   /** The name a comment an agent adds is signed with. */
   authorName?: string
 }
@@ -177,4 +179,10 @@ export interface SkillContent {
   file: string
   content: string
   files: string[]
+}
+
+/** A component copied into a file: the id instances are placed of, and the page the copy is on. */
+export interface ImportedComponent {
+  componentId: string
+  pageId: string
 }

@@ -6,7 +6,8 @@ import {
   createAuthorizationCodeStore,
   createOAuthStore,
   createRateLimiter,
-  createReplayGuard
+  createReplayGuard,
+  listOtherAccountFolders
 } from '@designo/auth'
 import { createSyncHub, type SyncHub } from '@designo/sync/server'
 import { handleAdminRoute, isAdminRoute } from './adminRoutes.ts'
@@ -70,7 +71,10 @@ const handleAccountFiles = async (
     request,
     response,
     (request.url ?? '').slice(FILES_ROUTE.length),
-    context.syncHub.applyOperations
+    {
+      applyBatch: context.syncHub.applyOperations,
+      listOwners: () => listOtherAccountFolders(context.accountStore, dataDirectory, account.id)
+    }
   )
 }
 
@@ -125,7 +129,7 @@ const routeWithoutSignIn = async (
       request,
       response,
       (request.url ?? '').slice(FILES_ROUTE.length),
-      syncHub.applyOperations
+      { applyBatch: syncHub.applyOperations }
     )
     return
   }

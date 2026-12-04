@@ -384,6 +384,27 @@ consent token, rate limiter) holds the logic without HTTP; `packages/editor/serv
 routes (`oauthRoutes.ts`, `authorizeRoute.ts`, `tokenRoutes.ts`, `registrationRoute.ts`,
 `mcpEndpoint.ts`, `connectionsRoutes.ts`).
 
+## Component libraries
+
+A component from another file is a **linked local copy**: it sits on a component page of the
+consuming file, and `libraries` records for it the source file, the source component, the account
+when it is another one, and a hash of what was copied. Instances point at the copy, so rendering,
+export, sync and `syncInstances` need no second document.
+
+- `readLibraryComponent` in `@designo/core` takes a component out of its file under ids made from
+  where it came from, so they meet no local id and stay the same across versions, which keeps
+  overrides on their layers. Variables and text styles it uses travel under ids made the same way,
+  named after the source file, so they never overwrite local ones.
+- `putLibraryComponent` adds or replaces a copy, `unlinkLibraryComponent` frees it, and
+  `setSharedLibrary` opens a file to other accounts. Core refuses any other change to a copy.
+- An update is a hash that differs. Nothing changes until `putLibraryComponent` is applied.
+- `@designo/storage` reads other files (`LibraryAccess`): every file of one's own folder, and the
+  shared files of the other approved accounts the server names. Pictures and uploaded fonts are
+  copied into the consuming account's stores, since both are kept per account.
+- The editor asks for the state of its copies every few seconds, because a live room watches only
+  its own file. The routes are under `/api/files/libraries`; the static demo answers the same
+  questions from the files in the tab.
+
 ## Files
 
 Files are `<id>.designo.json` in `DESIGNO_DATA_DIR`, by default `~/.designo-data`. Writes go to
@@ -412,6 +433,7 @@ test in `migrations.test.ts` with a sample of the old file.
 | 9       | Every node carries `imageAsset`, for the image node; old files get none, so they draw as before                    | `migrateImages.ts`         |
 | 10      | Every node carries `imageFit` (`stretch`, `fit` or `fill`); old files get `stretch`, so they draw as before        | `migrateImageFit.ts`       |
 | 11      | Every node carries `link`; old files get none, so they export as before                                            | `migrateLinks.ts`          |
+| 12      | A file may carry `libraries` and `sharedLibrary`; old files have neither                                           | `migrateLibraries.ts`      |
 
 A new property every node carries needs a version, even with a default: the stored schema requires
 every property, so version 3 added `textAlign` (`left`), `lineHeight` (`1.2`) and `textWrap`

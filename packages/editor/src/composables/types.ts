@@ -4,10 +4,12 @@ import type {
   DesignNode,
   DesignNodePatch,
   DesignOperation,
+  LibraryComponent,
+  LibrarySource,
   StationeryTemplate
 } from '@designo/core'
 import type { AtsReport } from '@designo/ats'
-import type { DocumentSummary } from '@designo/storage'
+import type { DocumentSummary, LibraryFile, LibraryLinks, LibraryStatus } from '@designo/storage'
 import type { LiveApplyResult, PresenceEntry, PresenceState, PresenceUser } from '@designo/sync'
 import type { ComputedRef, Ref } from 'vue'
 import type {
@@ -23,6 +25,7 @@ import type {
   HistoryState,
   LayerOrderMode,
   NodeLocation,
+  NodeRole,
   PathDraft,
   PathEditSession,
   PathEditTarget,
@@ -50,7 +53,32 @@ export interface LiveFile {
   presenceUser: () => PresenceUser
 }
 
+/** Where components of other files come from: the server, or this tab's samples. */
+export interface LibraryClient {
+  list: () => Promise<LibraryFile[]>
+  /** The component to copy; rejects when it is gone or not shared. */
+  read: (source: LibrarySource) => Promise<LibraryComponent>
+  statuses: (links: LibraryLinks) => Promise<LibraryStatus[]>
+}
+
+export interface Libraries {
+  /** The other files with components, as last listed. */
+  files: Ref<LibraryFile[]>
+  /** How each copied component of the open file stands against its source, by the copy's id. */
+  statuses: Ref<Readonly<Record<string, LibraryStatus>>>
+  error: Ref<string | undefined>
+  load: () => Promise<void>
+  /** Copies a component in, unless it already is, and places an instance on the shown page. */
+  insert: (source: LibrarySource) => Promise<void>
+  /** Accepts the latest version of a copied component. */
+  update: (componentId: string) => Promise<void>
+  unlink: (componentId: string) => void
+  /** Opens the source file at the component; only for a file of one's own. */
+  goToOriginal: (componentId: string) => void
+}
+
 export interface DesignoFiles {
+  libraries: () => LibraryClient
   documentSummaries: Ref<DocumentSummary[]>
   selectedFileId: Ref<string | undefined>
   activeDocument: Ref<DesignDocument | undefined>
@@ -95,6 +123,8 @@ export interface Editor {
   /** Every component of the file, for the components section. */
   components: Readonly<Ref<ComponentEntry[]>>
   addComponentPage: () => void
+  /** Whether a layer is a component or an instance, and which file it comes from. */
+  nodeRole: (nodeId: string) => NodeRole | undefined
   /** Why the selection cannot become a component, in a few words; nothing when it can. */
   componentBlocker: Readonly<Ref<string | undefined>>
   /** Whether the selection is one component, which can be turned back into a layer. */
@@ -105,6 +135,8 @@ export interface Editor {
   componentPageHint: (pageId: string) => string | undefined
   /** Places an instance of a component in the middle of the shown page. */
   insertComponent: (componentId: string) => void
+  /** Copies a component of another file in, unless it is already, and places an instance of it. */
+  insertLibraryComponent: (component: LibraryComponent) => void
   /** Shows the page a node is on and selects it. */
   showNode: (location: NodeLocation) => void
   goToComponent: () => void

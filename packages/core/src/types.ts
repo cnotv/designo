@@ -350,6 +350,44 @@ export interface DesignComment {
   resolved: boolean
 }
 
+/** Where a component copied from another file came from. */
+export interface LibrarySource {
+  /** The account that owns the source file; left out for a file of the same account. */
+  accountId?: string
+  fileId: string
+  /** The component's id in the source file. */
+  componentId: string
+}
+
+/** What a file records about a component it copied from another file. */
+export interface LibraryLink {
+  source: LibrarySource
+  /** The source file's name when it was copied, so it can be named once the source is gone. */
+  fileName: string
+  /** A hash of what was copied; a source that hashes differently has an update. */
+  hash: string
+}
+
+/** A component as it travels between files: under the ids it takes in the consuming file. */
+export interface LibraryComponent {
+  link: LibraryLink
+  /** The id of the component's own node among `nodes`. */
+  componentId: string
+  /** The component and everything in it, with positions counted from the component's corner. */
+  nodes: readonly DesignNode[]
+  variables: readonly DesignVariable[]
+  textStyles: readonly TextStyle[]
+}
+
+/** A component of a file as other files see it. */
+export interface LibraryEntry {
+  componentId: string
+  name: string
+}
+
+/** Whether a copied component matches its source, trails it, or has lost it. */
+export type LibraryState = 'current' | 'update' | 'missing'
+
 export interface DesignDocument {
   formatVersion: typeof CURRENT_FORMAT_VERSION
   id: string
@@ -360,6 +398,10 @@ export interface DesignDocument {
   textStyles?: Readonly<Record<string, TextStyle>>
   /** Notes people and agents leave on the design, by id. */
   comments?: Readonly<Record<string, DesignComment>>
+  /** True lets other accounts of the same server import this file's components. */
+  sharedLibrary?: boolean
+  /** The components copied from other files, by the id of the local copy. They are read only. */
+  libraries?: Readonly<Record<string, LibraryLink>>
   rootId: string
   nodes: Readonly<Record<string, DesignNode>>
 }
@@ -416,6 +458,26 @@ export type DesignOperation =
   | { kind: 'setComment'; comment: DesignComment }
   /** Removes a comment. */
   | { kind: 'deleteComment'; id: string }
+  /**
+   * Copies a component from another file onto a component page, or replaces the copy made before,
+   * which its instances then follow. `restoredNodes` are instance layers an undo puts back.
+   */
+  | {
+      kind: 'putLibraryComponent'
+      component: LibraryComponent
+      pageId: string
+      restoredNodes?: readonly DesignNode[]
+    }
+  /** Turns a copied component into an ordinary one of this file, which can then be edited. */
+  | { kind: 'unlinkLibraryComponent'; id: string }
+  /** Lets other accounts of the same server import this file's components, or stops it. */
+  | { kind: 'setSharedLibrary'; shared: boolean }
+
+/** The operations that link components to other files. */
+export type LibraryOperation = Extract<
+  DesignOperation,
+  { kind: 'putLibraryComponent' | 'unlinkLibraryComponent' | 'setSharedLibrary' }
+>
 
 /** The operations that change the document's variables and text styles. */
 export type StyleOperation = Extract<

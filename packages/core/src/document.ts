@@ -16,6 +16,12 @@ import {
 } from './components.ts'
 import { applyCommentOperation, isCommentOperation } from './comments.ts'
 import { layoutDocument } from './layout.ts'
+import {
+  applyLibraryOperation,
+  checkNoLibraryCopyInside,
+  checkNotLibraryCopy,
+  isLibraryOperation
+} from './libraries.ts'
 import { withPathScaledToSize } from './pathOutline.ts'
 import {
   applyStyleOperation,
@@ -30,6 +36,7 @@ import type {
   DesignNode,
   DesignNodeTree,
   DesignOperation,
+  LibraryOperation,
   OperationResult,
   StyleOperation
 } from './types.ts'
@@ -179,6 +186,7 @@ const applyCreate = (
   if (document.nodes[operation.id]) return failure(`Node ${operation.id} already exists`)
   const parentProblem =
     checkParent(document, operation.parentId) ??
+    checkNotLibraryCopy(document, operation.parentId) ??
     // A copied instance brings its own links, so duplicate and paste can rebuild one.
     (operation.properties?.sourceId
       ? undefined
@@ -265,6 +273,8 @@ const applyUpdate = (
 ): OperationResult => {
   const node = document.nodes[operation.id]
   if (!node) return failure(`Node ${operation.id} does not exist`)
+  const libraryProblem = checkNotLibraryCopy(document, node.id)
+  if (libraryProblem) return failure(libraryProblem)
   const patch = withPathScaledToSize(node, operation.patch)
   const updated = { ...node, ...clampSpansToText(patch, node) }
   const componentProblem =
@@ -293,7 +303,10 @@ const applyDelete = (
 ): OperationResult => {
   const target = document.nodes[operation.id]
   if (!target) return failure(`Node ${operation.id} does not exist`)
-  const instanceProblem = checkNotInstancePart(document, target)
+  const instanceProblem =
+    checkNotInstancePart(document, target) ??
+    checkNotLibraryCopy(document, target.id) ??
+    checkNoLibraryCopyInside(document, target.id)
   if (instanceProblem) return failure(instanceProblem)
   const remainingPages = getPageNodes(document).filter((page) => page.id !== operation.id)
   const pageProblem = checkKeepsDesignPage(target, remainingPages)
@@ -324,7 +337,9 @@ const applyMove = (
   const parentProblem =
     checkParent(document, operation.parentId) ??
     checkNotInsideInstance(document, operation.parentId) ??
-    checkNotInstancePart(document, node)
+    checkNotInstancePart(document, node) ??
+    checkNotLibraryCopy(document, node.id) ??
+    checkNotLibraryCopy(document, operation.parentId)
   if (parentProblem) return failure(parentProblem)
   if (getSubtreeIds(document, operation.id).includes(operation.parentId)) {
     return failure(`Node ${operation.id} cannot move inside itself`)
@@ -456,7 +471,7 @@ const applyWithoutLayout = (
   document: DesignDocument,
   operation: Exclude<
     DesignOperation,
-    StyleOperation | CommentOperation | { kind: 'renameDocument' }
+    StyleOperation | CommentOperation | LibraryOperation | { kind: 'renameDocument' }
   >
 ): OperationResult => {
   if (operation.kind === 'create') return applyCreate(document, operation)
@@ -487,7 +502,9 @@ export const applyOperation = (
       ? applyRenameDocument(document, operation)
       : isStyleOperation(operation)
         ? applyStyleOperation(document, operation)
-        : applyWithoutLayout(document, operation)
+        : isLibraryOperation(operation)
+          ? applyLibraryOperation(document, operation)
+          : applyWithoutLayout(document, operation)
   // Variables and styles resolve first, so instances copy the resolved values.
   const result = applied.ok ? resolveStyles(applied.document) : applied
   // Layout is part of every operation, so undo, validation and sync need no second path.

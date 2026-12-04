@@ -8,8 +8,8 @@ import type { ChangeOrigin, LiveApplyResult } from './types.ts'
 // same node both keep their change. Everything else is replaced whole.
 const NODES_KEY = 'nodes'
 const META_KEY = 'meta'
-const RECORD_KEYS = ['variables', 'textStyles', 'comments'] as const
-const META_FIELDS = ['formatVersion', 'id', 'name', 'rootId', 'metadata'] as const
+const RECORD_KEYS = ['variables', 'textStyles', 'comments', 'libraries'] as const
+const META_FIELDS = ['formatVersion', 'id', 'name', 'rootId', 'metadata', 'sharedLibrary'] as const
 
 type RecordKey = (typeof RECORD_KEYS)[number]
 type JsonRecord = Readonly<Record<string, unknown>>

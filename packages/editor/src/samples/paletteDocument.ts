@@ -8,6 +8,7 @@ import {
   type DesignOperation,
   type TextSpan
 } from '@designo/core'
+import { earlierTagOperations } from './brandDocument.ts'
 
 const SWATCH_COLORS = ['#1b4332', '#2d6a4f', '#52b788', '#d8f3dc', '#f4a261']
 const SWATCH_STEP = 120
@@ -732,6 +733,7 @@ export const createPaletteDocument = (): DesignDocument => {
   ])
   if (!base.ok) throw new Error(base.error)
   const result = applyOperations(base.document, [
+    ...earlierTagOperations(base.document, { parentId: 'page', x: 232, y: -80 }),
     ...combineOperations(base.document),
     ...commentOperations()
   ])

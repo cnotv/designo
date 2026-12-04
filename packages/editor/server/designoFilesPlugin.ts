@@ -18,13 +18,9 @@ export const designoFilesPlugin = (): Plugin => ({
     const syncHub = createSyncHub()
     // Connect strips the mount path, so the handler sees only what follows the route.
     server.middlewares.use(FILES_ROUTE, (request, response) => {
-      void handleFilesRequest(
-        dataDirectory,
-        request,
-        response,
-        request.url ?? '',
-        syncHub.applyOperations
-      )
+      void handleFilesRequest(dataDirectory, request, response, request.url ?? '', {
+        applyBatch: syncHub.applyOperations
+      })
     })
     // Vite's own hot reload connects on the same server, so other upgrades are left to it.
     server.httpServer?.on('upgrade', (request: IncomingMessage, socket: Duplex, head: Buffer) => {

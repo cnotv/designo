@@ -28,6 +28,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Toggle } from '@/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import AlignmentControls from './AlignmentControls.vue'
+import NodeRoleNotice from './NodeRoleNotice.vue'
 import { useEditorStore } from '../stores/editor.ts'
 import { useFilesStore } from '../stores/files.ts'
 import { useFontFamilyListStore } from '../stores/fontFamilyList.ts'
@@ -332,6 +333,7 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
 <template>
   <section class="flex flex-col gap-3 p-3" aria-label="Properties">
     <template v-if="node">
+      <NodeRoleNotice :node-id="node.id" />
       <AlignmentControls />
       <Separator />
       <SidebarSection is-inset title="Layer">

@@ -33,6 +33,23 @@ export const copySubtrees = (
   return { rootIds, nodes: nodes.filter((node): node is DesignNode => node !== undefined) }
 }
 
+// A clipboard outlives a file switch, so a copy may name a component, a variable or a text style
+// the file it lands in does not have. Those links are dropped; the values they set stay.
+const withKnownLinks = (document: DesignDocument, node: DesignNode): DesignNode => {
+  const { sourceId, overrides, bindings, textStyleId, styleOverrides, ...plain } = node
+  const keptBindings = Object.entries(bindings ?? {}).filter(([, id]) => document.variables?.[id])
+  return {
+    ...plain,
+    ...(sourceId && document.nodes[sourceId]
+      ? { sourceId, ...(overrides ? { overrides } : {}) }
+      : {}),
+    ...(keptBindings.length > 0 ? { bindings: Object.fromEntries(keptBindings) } : {}),
+    ...(textStyleId && document.textStyles?.[textStyleId]
+      ? { textStyleId, ...(styleOverrides ? { styleOverrides } : {}) }
+      : {})
+  }
+}
+
 const cloneNode = (
   node: DesignNode,
   newId: string,
@@ -81,7 +98,13 @@ export const createCopyOperations = (
     const parentId = isRoot
       ? resolveParent(document, node.parentId)
       : (newIds.get(node.parentId ?? '') ?? document.rootId)
-    return cloneNode(node, newIds.get(node.id) ?? node.id, parentId, isRoot, offset)
+    return cloneNode(
+      withKnownLinks(document, node),
+      newIds.get(node.id) ?? node.id,
+      parentId,
+      isRoot,
+      offset
+    )
   })
   const rootIds = content.rootIds.flatMap((rootId) => newIds.get(rootId) ?? [])
   return { operations, rootIds }

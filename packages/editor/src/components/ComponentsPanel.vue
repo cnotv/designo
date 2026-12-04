@@ -1,14 +1,20 @@
 <script setup lang="ts">
-import { CircleAlert, FilePlus } from 'lucide-vue-next'
-import { computed } from 'vue'
+import { CircleAlert, FilePlus, Library } from 'lucide-vue-next'
+import { computed, ref } from 'vue'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useEditorStore } from '../stores/editor.ts'
+import { useFilesStore } from '../stores/files.ts'
 import ComponentList from './ComponentList.vue'
+import LibraryDialog from './LibraryDialog.vue'
 import PageList from './PageList.vue'
 import SidebarSection from './SidebarSection.vue'
 
 const editor = useEditorStore()
+const files = useFilesStore()
+const isLibraryOpen = ref(false)
 const componentPages = computed(() => editor.pages.filter((page) => page.isComponentPage))
 const componentsOn = (pageId: string) =>
   editor.components.filter((component) => component.pageId === pageId)
@@ -22,6 +28,15 @@ const onDesignPages = computed(() =>
 <template>
   <SidebarSection title="Components" class="max-h-56">
     <template #actions>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        aria-label="Browse libraries"
+        title="Insert a component of another file"
+        @click="isLibraryOpen = true"
+      >
+        <Library />
+      </Button>
       <Button
         variant="ghost"
         size="icon-xs"
@@ -57,6 +72,16 @@ const onDesignPages = computed(() =>
         <h3 class="text-muted-foreground px-2 pt-1 text-xs">On design pages</h3>
         <ComponentList :components="onDesignPages" />
       </template>
+      <Label v-if="editor.components.length > 0" class="px-2 pt-2 text-xs font-normal">
+        <Checkbox
+          :model-value="files.activeDocument?.sharedLibrary === true"
+          @update:model-value="
+            editor.commit([{ kind: 'setSharedLibrary', shared: $event === true }])
+          "
+        />
+        Share with other accounts
+      </Label>
     </div>
+    <LibraryDialog v-model:open="isLibraryOpen" />
   </SidebarSection>
 </template>

@@ -454,6 +454,53 @@ export const commentSchema = z
     "A note on the design. With nodeId, x and y are from that node's top left, so the pin follows it; with nodeId null they are on the page."
   )
 
+const MAX_LIBRARY_NODES = 5000
+
+export const librarySourceSchema = z
+  .object({
+    accountId: fileIdSchema.optional(),
+    fileId: fileIdSchema,
+    componentId: nodeIdSchema
+  })
+  .strict()
+
+export const libraryLinkSchema = z
+  .object({
+    source: librarySourceSchema,
+    fileName: z.string().max(200),
+    hash: z.string().regex(/^[\da-f]{16}$/)
+  })
+  .strict()
+
+export const libraryComponentSchema = z
+  .object({
+    link: libraryLinkSchema,
+    componentId: nodeIdSchema,
+    nodes: z.array(storedNodeSchema).min(1).max(MAX_LIBRARY_NODES),
+    variables: z.array(variableSchema),
+    textStyles: z.array(textStyleSchema)
+  })
+  .strict()
+
+export const libraryFileListSchema = z.array(
+  z.object({
+    accountId: fileIdSchema.optional(),
+    ownerName: z.string().optional(),
+    fileId: fileIdSchema,
+    fileName: z.string(),
+    components: z.array(z.object({ componentId: nodeIdSchema, name: z.string() }))
+  })
+)
+
+export const libraryStatusListSchema = z.array(
+  z.object({
+    componentId: nodeIdSchema,
+    state: z.enum(['current', 'update', 'missing']),
+    source: librarySourceSchema,
+    fileName: z.string()
+  })
+)
+
 export const storedDocumentSchema = z.object({
   formatVersion: z.literal(CURRENT_FORMAT_VERSION),
   id: fileIdSchema,
@@ -462,6 +509,8 @@ export const storedDocumentSchema = z.object({
   variables: z.record(z.string(), variableSchema).optional(),
   textStyles: z.record(z.string(), textStyleSchema).optional(),
   comments: z.record(z.string(), commentSchema).optional(),
+  sharedLibrary: z.boolean().optional(),
+  libraries: z.record(nodeIdSchema, libraryLinkSchema).optional(),
   rootId: nodeIdSchema,
   nodes: z.record(z.string(), storedNodeSchema)
 })
@@ -528,6 +577,11 @@ export const operationInputSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('deleteTextStyle'), id: nodeIdSchema }),
   z.object({ kind: z.literal('setComment'), comment: commentSchema }),
   z.object({ kind: z.literal('deleteComment'), id: nodeIdSchema }),
+  z.object({ kind: z.literal('unlinkLibraryComponent'), id: nodeIdSchema }),
+  z.object({
+    kind: z.literal('setSharedLibrary'),
+    shared: z.boolean().describe('True lets other accounts on this server import the components.')
+  }),
   z.object({
     kind: z.literal('renameDocument'),
     name: z.string().trim().min(1).max(200).describe('The file name the file list shows.')
@@ -541,6 +595,26 @@ export const operationInputSchema = z.discriminatedUnion('kind', [
 ])
 
 export const MAX_OPERATIONS_PER_BATCH = 500
+
+// Agents never write a library copy by hand: `import_component` reads it from its source, so it
+// stays out of the schema `apply_ops` describes to them.
+const putLibraryComponentSchema = z.object({
+  kind: z.literal('putLibraryComponent'),
+  component: libraryComponentSchema,
+  pageId: nodeIdSchema,
+  restoredNodes: z.array(storedNodeSchema).max(MAX_LIBRARY_NODES).optional()
+})
+
+/** Every operation a file takes: those an agent writes, and the library copy the editor sends. */
+export const fileOperationSchema = z.discriminatedUnion('kind', [
+  ...operationInputSchema.options,
+  putLibraryComponentSchema
+])
+
+export const fileOperationBatchSchema = z
+  .array(fileOperationSchema)
+  .min(1)
+  .max(MAX_OPERATIONS_PER_BATCH)
 
 export const operationBatchSchema = z
   .array(operationInputSchema)

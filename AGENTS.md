@@ -131,6 +131,9 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
   empty data directory show. Add a node that shows the new behaviour, or the input that used to
   break, so it is tried in the running editor. A change with nothing visible says so in the pull
   request instead.
+- **One open pull request at a time.** While one is open, every further request, fix or follow-up
+  goes on its branch and into it. Open another branch, pull request or side session only when the
+  owner asks for it or allows it after being asked.
 - **One feature, one issue, one pull request.** A feature that ships together is a single issue,
   branch and pull request, however many steps it has: the steps are a checklist in the issue and
   commits in the pull request. Never open a sub-issue or a pull request per step; split only when

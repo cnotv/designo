@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utilities'
 import EditorContextMenu from './EditorContextMenu.vue'
+import NodeRoleIcon from './NodeRoleIcon.vue'
 import { useEditorStore } from '../stores/editor.ts'
 import { getLayerRows } from '../editing/layers.ts'
 import { toggleInSelection } from '../editing/selection.ts'
@@ -37,7 +38,12 @@ const ICON_BY_TYPE: Record<DesignNodeType, Component> = {
   image: ImageIcon
 }
 
-const rows = computed(() => (editor.document ? getLayerRows(editor.document) : []))
+const rows = computed(() =>
+  (editor.document ? getLayerRows(editor.document) : []).map((row) => ({
+    ...row,
+    role: editor.nodeRole(row.node.id)
+  }))
+)
 
 // A right-click acts on the layer under it, unless it is already part of the selection.
 const selectForMenu = (nodeId: string): void => {
@@ -59,7 +65,7 @@ const selectLayer = (nodeId: string, event: MouseEvent): void => {
         Draw with the toolbar, or ask an agent through the MCP server.
       </p>
       <ul class="px-1 pb-2">
-        <EditorContextMenu v-for="{ node, depth } in rows" :key="node.id">
+        <EditorContextMenu v-for="{ node, depth, role } in rows" :key="node.id">
           <li class="group flex items-center" @contextmenu="selectForMenu(node.id)">
             <Button
               variant="ghost"
@@ -75,7 +81,8 @@ const selectLayer = (nodeId: string, event: MouseEvent): void => {
               :aria-pressed="editor.selection.includes(node.id)"
               @click="selectLayer(node.id, $event)"
             >
-              <component :is="ICON_BY_TYPE[node.type]" class="text-muted-foreground" />
+              <NodeRoleIcon v-if="role" :role="role" />
+              <component :is="ICON_BY_TYPE[node.type]" v-else class="text-muted-foreground" />
               <span class="truncate">{{ node.name || node.type }}</span>
             </Button>
             <Button

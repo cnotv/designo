@@ -1,12 +1,15 @@
 import {
+  applyOperations,
   checkMakeComponent,
+  createImportOperation,
   getChildren,
   getPage,
   getSubtreeIds,
   isInstanceRoot,
   type DesignDocument,
   type DesignNode,
-  type DesignOperation
+  type DesignOperation,
+  type LibraryComponent
 } from '@designo/core'
 import type { ComponentEntry, InsertRequest, NodeLocation, SelectionChange } from './types.ts'
 
@@ -195,6 +198,29 @@ export const createInsertInstanceOperations = (
     y: Math.round(center.y - component.height / 2)
   }
   return { operations: [operation], selection: [instanceId] }
+}
+
+/**
+ * Places an instance of another file's component, copying the component in first unless the file
+ * has it already; a copy that is there is left alone, since only accepting an update changes it.
+ * @param document - The whole document.
+ * @param component - The component as its source has it.
+ * @param request - The page, the point, the new instance id and an id for a new library page.
+ * @returns The operations, as one step, and the instance as the new selection.
+ */
+export const createInsertLibraryOperations = (
+  document: DesignDocument,
+  component: LibraryComponent,
+  request: Omit<InsertRequest, 'componentId'> & { libraryPageId: string }
+): SelectionChange => {
+  const { componentId } = component
+  const copy = document.libraries?.[componentId]
+    ? []
+    : [createImportOperation(document, component, request.libraryPageId)]
+  const copied = applyOperations(document, copy)
+  if (!copied.ok) return NO_CHANGE
+  const placed = createInsertInstanceOperations(copied.document, { ...request, componentId })
+  return { operations: [...copy, ...placed.operations], selection: placed.selection }
 }
 
 /**

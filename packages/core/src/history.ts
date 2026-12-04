@@ -1,6 +1,7 @@
 import { applyOperation, getChildren, getSubtreeIds } from './document.ts'
 import { invertCommentOperation, isCommentOperation } from './comments.ts'
 import { invertStyleOperation, isStyleOperation, STYLE_LINK_KEYS } from './styles.ts'
+import { invertLibraryOperation, isLibraryOperation } from './libraries.ts'
 import type {
   CommentOperation,
   DesignDocument,
@@ -114,6 +115,7 @@ export const invertOperation = (
   operation: DesignOperation
 ): DesignOperation[] => {
   if (isOperationBesideNodes(operation)) return invertOperationBesideNodes(document, operation)
+  if (isLibraryOperation(operation)) return invertLibraryOperation(document, operation)
   if (CREATING_KINDS.includes(operation.kind)) return [{ kind: 'delete', id: operation.id }]
   const node = document.nodes[operation.id]
   if (!node) return []

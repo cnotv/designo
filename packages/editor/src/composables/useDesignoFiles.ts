@@ -4,6 +4,7 @@ import { documentSummaryListSchema, storedDocumentSchema } from '@designo/storag
 import { computed, onScopeDispose, ref, type Ref } from 'vue'
 import { z } from 'zod'
 import { isAccessRefusal } from '../editing/accessGate.ts'
+import { serverLibraries } from '../lib/libraries.ts'
 import { nextUntitledFileName, renameOperationFor, renameSummary } from '../editing/fileNames.ts'
 import { isJsonEqual } from '@designo/sync'
 import { createDemoFiles } from './demoFiles.ts'
@@ -329,6 +330,7 @@ export const useDesignoFiles = (): DesignoFiles => {
     isDemo,
     saveError,
     accessRefused,
+    libraries: () => (isDemo.value ? demo.libraries : serverLibraries),
     reportError: (message: string) => {
       saveError.value = message
     },
