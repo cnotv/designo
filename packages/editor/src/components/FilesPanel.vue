@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { File, Pencil, Plus, Trash2 } from 'lucide-vue-next'
+import { Check, File, Link, Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utilities'
+import { fileLink } from '../editing/fileLinks.ts'
 import { useFilesStore } from '../stores/files.ts'
 import SidebarSection from './SidebarSection.vue'
 
@@ -42,6 +43,22 @@ const finishRename = (): void => {
 const createAndName = async (): Promise<void> => {
   const fileId = await files.createFile()
   if (fileId) await startRename(fileId)
+}
+
+const COPIED_MARK_MILLISECONDS = 1500
+const copiedId = ref<string>()
+
+// A page served over plain HTTP from another machine has no clipboard, so the link is shown instead.
+const copyLink = async (fileId: string): Promise<void> => {
+  const link = fileLink(window.location.href, fileId)
+  try {
+    await navigator.clipboard.writeText(link)
+  } catch {
+    files.reportError(`Copy this link: ${link}`)
+    return
+  }
+  copiedId.value = fileId
+  setTimeout(() => (copiedId.value = undefined), COPIED_MARK_MILLISECONDS)
 }
 
 const fileToDelete = ref<{ id: string; name: string }>()
@@ -110,6 +127,21 @@ const confirmDelete = (): void => {
           <span class="truncate">{{ summary.name }}</span>
         </Button>
         <template v-if="renamingId !== summary.id">
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            class="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
+            :aria-label="
+              copiedId === summary.id
+                ? `Link to ${summary.name} copied`
+                : `Copy link to ${summary.name}`
+            "
+            :title="copiedId === summary.id ? 'Link copied' : 'Copy link'"
+            @click="copyLink(summary.id)"
+          >
+            <Check v-if="copiedId === summary.id" />
+            <Link v-else />
+          </Button>
           <Button
             variant="ghost"
             size="icon-xs"

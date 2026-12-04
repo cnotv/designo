@@ -43,6 +43,19 @@ or clicking away saves the name, **Escape** keeps the old one, and a blank name 
 is a `renameDocument` operation, the same one agents send through `apply_ops`. In the demo without a
 server, new files and names live in this tab only.
 
+## Sharing a file
+
+The address bar names the open file, as in `/?file=sample-cv`, and the browser's back and forward
+buttons move between the files you opened. Hover a file in the **Files** list and press the link
+button to copy its address. Whoever opens it lands on that file.
+
+A link gives no access of its own. On a server with sign-in, only an approved account can open it;
+someone signed out comes back to the file after signing in. A link to a deleted file says so and
+shows the first file. In the demo without a server, only the bundled samples have links that work
+elsewhere, since files made there live in one tab.
+
+## Deleting files
+
 Hover a file in the **Files** list to show its trash button. It asks for confirmation, then
 deletes the file from the server; this cannot be undone. The demo without a server has two sample
 files to switch between and delete; they come back when the page reloads.

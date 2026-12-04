@@ -10,11 +10,12 @@ import {
   CardHeader,
   CardTitle
 } from '@/components/ui/card'
-import { SIGN_IN_ROUTE } from '../editing/accessGate.ts'
+import { signInLink } from '../editing/fileLinks.ts'
 import type { GateScreen } from '../editing/types.ts'
 
 defineProps<{ screen: GateScreen }>()
 const emit = defineEmits<{ signOut: [] }>()
+const signInHref = signInLink(window.location.search)
 </script>
 
 <template>
@@ -30,7 +31,7 @@ const emit = defineEmits<{ signOut: [] }>()
           <AlertTitle>Sign-in did not work</AlertTitle>
           <AlertDescription>Google did not confirm who you are. Please try again.</AlertDescription>
         </Alert>
-        <Button as="a" :href="SIGN_IN_ROUTE" class="w-full">
+        <Button as="a" :href="signInHref" class="w-full">
           <LogIn />
           Sign in with Google
         </Button>

@@ -684,6 +684,21 @@ export const createPaletteDocument = (): DesignDocument => {
         textStyleId: 'heading'
       }
     },
+    {
+      kind: 'create',
+      id: 'share-note',
+      type: 'text',
+      parentId: 'frame',
+      properties: {
+        x: 330,
+        y: 36,
+        width: 280,
+        textWrap: true,
+        text: 'Share this file: its link button in the Files list copies /?file=sample-palette',
+        fontSize: 12,
+        fill: '#555555'
+      }
+    },
     ...SWATCH_COLORS.flatMap(swatchOperations),
     ...effectOperations(),
     ...pageFrameOperations(0),
