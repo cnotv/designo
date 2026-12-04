@@ -1,9 +1,11 @@
 Closes #
 
-**Preview:** <!-- Deploy-preview URL including the route, when the repository has preview deploys. -->
+**Preview:** https://deploy-preview-<pull request number>--design-o.netlify.app/
 
-Preview route: /
-<!-- To narrate the video, add "Preview step: <caption>" lines, each before the
+<!-- Replace the number as soon as the pull request exists: the line above is always a full
+     address, never "pending" and never a bare path. -->
+
+<!-- To narrate the video, add "Preview step: <caption>" lines inside a comment, each before the
      "Preview click: <selector>" it describes. A selector that matches nothing fails the recording. -->
 
 ## In short
