@@ -108,11 +108,8 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
 
 ## Rules for this repository
 
-- **Stored files are changed in place, never removed or replaced.** On the hosted Designo, as in
-  any app with a database, what is stored belongs to its users. A change to a design edits the
-  existing file through operations; never delete it and create a new one in its place, since its id,
-  links and comments go with it. A deploy, a migration or a script updates the data directory in
-  place and keeps every file already there. Delete a file only when the owner asks for that file.
+- **A deploy, a migration or a script keeps every file in the data directory.** It updates what is
+  there in place. How an agent edits designs belongs to the skills in `packages/mcp/skills/`.
 - **A popup arrow is coloured like the popup's body**: a background class on an HTML element
   (`as-child` with a `span`), never an SVG `fill`, which dark mode extensions recolour differently.
 - **Explanations go in a tooltip**, behind an icon, not as paragraphs in the editor's panels.
