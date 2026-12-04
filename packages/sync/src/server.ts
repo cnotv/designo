@@ -37,6 +37,13 @@ const toBytes = (data: RawData): Uint8Array =>
 
 type Send = (message: Uint8Array) => void
 
+// The server closes its hub as it shuts down and a caller may close it too: every call has to wait
+// for the same writes, and a second pass would find the rooms already gone.
+const runOnce = (task: () => Promise<void>): (() => Promise<void>) => {
+  let run: Promise<void> | undefined
+  return () => (run ??= task())
+}
+
 const withEntry = <Value>(
   map: ReadonlyMap<string, Value>,
   key: string,
@@ -194,7 +201,7 @@ export const createSyncHub = (options: SyncHubOptions = {}): SyncHub => {
       const room = openRooms.get(roomKey(dataDirectory, fileId))
       return room ? readPresence(room.awareness) : []
     },
-    close: async () => {
+    close: runOnce(async () => {
       webSocketServer.clients.forEach((client) => client.terminate())
       const open = await Promise.all(rooms.values())
       rooms = new Map()
@@ -202,6 +209,6 @@ export const createSyncHub = (options: SyncHubOptions = {}): SyncHub => {
       connections = new Map()
       await Promise.all([...open.map((room) => room.close()), ...closingRooms])
       webSocketServer.close()
-    }
+    })
   }
 }

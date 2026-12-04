@@ -130,6 +130,16 @@ describe('the sync hub', () => {
     )
   })
 
+  it('finishes a second close only once the rooms of the first have written', async () => {
+    await connect()
+    const finished: string[] = []
+    const first = hub.close().then(() => finished.push('first'))
+    await new Promise((resolve) => setImmediate(resolve))
+    const second = hub.close().then(() => finished.push('second'))
+    await Promise.all([first, second])
+    expect(finished).toEqual(['first', 'second'])
+  })
+
   it('applies straight to the file when nobody has it open', async () => {
     await hub.applyOperations(dataDirectory, 'doc', [{ kind: 'delete', id: 'box' }], () => 'unused')
     expect((await readDocument(dataDirectory, 'doc')).nodes.box).toBeUndefined()

@@ -42,3 +42,8 @@ presence, and that change fired the listener that schedules the next presence wr
 timer had already been cleared. A room whose last connection left had also dropped out of the hub's
 maps, so closing the hub did not wait for it. A closing room now stops listening before it clears
 presence and waits for a write already started, and the hub waits for rooms still closing.
+
+The same failure came back, rarer. The production server closes its hub when the server itself
+closes, and the test closed it again to wait for the writes. The first call emptied the room list
+before its rooms had finished, so the second found nothing to wait for and the folder was removed
+under a presence write. Closing the hub now runs once, and every call waits for that run.
