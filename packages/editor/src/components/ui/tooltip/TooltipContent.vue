@@ -36,9 +36,11 @@ const forwarded = useForwardPropsEmits(delegatedProperties, emits)
     >
       <slot />
 
-      <TooltipArrow
-        class="bg-popover fill-popover z-50 size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-xs"
-      />
+      <TooltipArrow as-child>
+        <span
+          class="bg-popover z-50 block size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-xs"
+        />
+      </TooltipArrow>
     </TooltipContent>
   </TooltipPortal>
 </template>

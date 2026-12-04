@@ -108,6 +108,9 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
 
 ## Rules for this repository
 
+- **A popup arrow is coloured like the popup's body**: a background class on an HTML element
+  (`as-child` with a `span`), never an SVG `fill`, which dark mode extensions recolour differently.
+- **Explanations go in a tooltip**, behind an icon, not as paragraphs in the editor's panels.
 - **`@designo/core` stays pure.** No DOM, no file system, no network: the editor, the MCP server
   and the future sync server all build on it, in the browser and in Node.
 - **Every change to a document is a `DesignOperation`.** The editor, the MCP tools and sync apply
