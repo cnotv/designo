@@ -2,8 +2,11 @@
 import AccessGate from './components/AccessGate.vue'
 import EditorWorkspace from './components/EditorWorkspace.vue'
 import { useAccessGate } from './composables/useAccessGate.ts'
+import { useTheme } from './composables/useTheme.ts'
 
 const { screen, recheck, signOut } = useAccessGate()
+// Applied here so the sign in screens follow the chosen scheme too.
+useTheme()
 </script>
 
 <template>

@@ -43,6 +43,12 @@ or clicking away saves the name, **Escape** keeps the old one, and a blank name 
 is a `renameDocument` operation, the same one agents send through `apply_ops`. In the demo without a
 server, new files and names live in this tab only.
 
+## Light and dark
+
+The theme button in the top bar offers **Light**, **Dark** and **System**. System is the default and
+follows your operating system. The choice is remembered in this browser. Only the editor changes:
+designs and exports keep their own colours.
+
 ## Sharing a file
 
 The address bar names the open file, as in `/?file=file-8b41d07a`, and the browser's back and forward

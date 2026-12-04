@@ -395,3 +395,11 @@ export interface NodeLocation {
   nodeId: string
   pageId: string
 }
+
+/** The editor's colour scheme; `auto` follows the system. */
+export type ThemeChoice = 'light' | 'dark' | 'auto'
+
+export interface ThemeOption {
+  value: ThemeChoice
+  label: string
+}

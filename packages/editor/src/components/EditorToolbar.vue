@@ -36,6 +36,7 @@ import { useFilesStore } from '../stores/files.ts'
 import { useImageInsertion } from '../composables/useImageInsertion.ts'
 import type { SignedInAccount, Tool } from '../editing/types.ts'
 import AccountMenu from './AccountMenu.vue'
+import ThemeMenu from './ThemeMenu.vue'
 
 defineProps<{ account?: SignedInAccount }>()
 const emit = defineEmits<{ signOut: []; accessRefused: [] }>()
@@ -239,6 +240,7 @@ const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}
         </TooltipTrigger>
         <TooltipContent>Zoom to fit <Kbd>Shift 1</Kbd></TooltipContent>
       </Tooltip>
+      <ThemeMenu />
       <Tooltip>
         <TooltipTrigger as-child>
           <Button variant="ghost" size="icon-sm" as-child>

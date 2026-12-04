@@ -729,7 +729,21 @@ export const createPaletteDocument = (): DesignDocument => {
     { kind: 'update', id: 'page-2', patch: { masterId: 'master' } },
     ...shapeOperations(),
     ...codeCardOperations(),
-    ...componentLibraryOperations()
+    ...componentLibraryOperations(),
+    // Outside every frame, in a gray that reads on both the light and the dark canvas.
+    {
+      kind: 'create',
+      id: 'theme-note',
+      type: 'text',
+      parentId: 'page',
+      properties: {
+        x: 240,
+        y: -64,
+        text: 'Try the theme button in the toolbar: designs keep their colours',
+        fontSize: 14,
+        fill: '#808080'
+      }
+    }
   ])
   if (!base.ok) throw new Error(base.error)
   const result = applyOperations(base.document, [
