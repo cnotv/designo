@@ -58,7 +58,7 @@ const describeTextStyle = (style: (typeof textStyles.value)[number]): string =>
 </script>
 
 <template>
-  <SidebarSection title="Styles">
+  <SidebarSection title="Styles" is-closed-by-default :count="variables.length + textStyles.length">
     <template #actions>
       <div class="flex items-center">
         <Button

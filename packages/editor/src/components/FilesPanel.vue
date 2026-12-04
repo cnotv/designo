@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, File, Link, Pencil, Plus, Trash2 } from 'lucide-vue-next'
+import { Check, File, Info, Link, Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { Button } from '@/components/ui/button'
@@ -12,6 +12,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utilities'
 import { fileLink } from '../editing/fileLinks.ts'
 import { useFilesStore } from '../stores/files.ts'
@@ -21,6 +22,10 @@ const DOCS_SELF_HOSTING_URL = 'https://cnotv.github.io/designo/guides/self-hosti
 
 const files = useFilesStore()
 const { documentSummaries, selectedFileId, isDemo } = storeToRefs(files)
+
+const currentName = computed(
+  () => documentSummaries.value.find((summary) => summary.id === selectedFileId.value)?.name
+)
 
 const renamingId = ref<string>()
 const draftName = ref('')
@@ -76,24 +81,42 @@ const confirmDelete = (): void => {
 </script>
 
 <template>
-  <SidebarSection title="Files">
+  <SidebarSection
+    title="Files"
+    is-closed-by-default
+    :count="documentSummaries.length"
+    :detail="currentName"
+  >
     <template #actions>
+      <Tooltip v-if="isDemo">
+        <TooltipTrigger as-child>
+          <Button as-child variant="ghost" size="icon-xs">
+            <a :href="DOCS_SELF_HOSTING_URL" aria-label="Self-host Designo">
+              <Info />
+            </a>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent class="max-w-56">
+          No Designo server is behind this page, so it shows a sample. Click to self-host Designo,
+          keep files and connect agents.
+        </TooltipContent>
+      </Tooltip>
+      <Tooltip v-else-if="documentSummaries.length === 0">
+        <TooltipTrigger as-child>
+          <Button variant="ghost" size="icon-xs" aria-label="No files yet">
+            <Info />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent class="max-w-56">
+          No files yet. Press + to make one, or ask an agent to call create_file through the Designo
+          MCP server.
+        </TooltipContent>
+      </Tooltip>
       <Button variant="ghost" size="icon-xs" aria-label="New file" @click="createAndName">
         <Plus />
       </Button>
     </template>
     <nav aria-label="Files" class="flex flex-col gap-0.5 px-1 pb-1">
-      <p v-if="isDemo" class="text-muted-foreground px-2 pb-1">
-        No Designo server is behind this page, so it shows a sample.
-        <a class="text-primary underline-offset-2 hover:underline" :href="DOCS_SELF_HOSTING_URL"
-          >Self-host Designo</a
-        >
-        to keep files and connect agents.
-      </p>
-      <p v-else-if="documentSummaries.length === 0" class="text-muted-foreground px-2 pb-1">
-        No files yet. Press <strong>+</strong> to make one, or ask an agent to call
-        <code>create_file</code> through the Designo MCP server.
-      </p>
       <div
         v-for="summary in documentSummaries"
         :key="summary.id"

@@ -59,7 +59,7 @@ const remove = (commentId: string): void => {
 </script>
 
 <template>
-  <SidebarSection title="Comments">
+  <SidebarSection title="Comments" is-closed-by-default :count="openComments.length">
     <template #actions>
       <ul v-if="others.length > 0" class="flex items-center gap-1" aria-label="On this file">
         <li

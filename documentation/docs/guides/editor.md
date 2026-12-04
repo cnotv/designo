@@ -202,7 +202,10 @@ shadow.
 ## Sidebars
 
 Every section of the two sidebars, such as Pages, Components, Layers or Export, folds and unfolds
-with a click on its title. The browser remembers which ones are folded.
+with a click on its title. The browser remembers which ones are folded. **Files**, **Styles** and
+**Comments** start folded and show how many entries they hold; the **Files** title also names the
+open file. A button beside a folded title unfolds its section. Where **Files** has something to
+explain (the static demo, or no files yet), point at the icon beside its title.
 
 ## Components
 
