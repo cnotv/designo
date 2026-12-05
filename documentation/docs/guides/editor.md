@@ -43,6 +43,22 @@ or clicking away saves the name, **Escape** keeps the old one, and a blank name 
 is a `renameDocument` operation, the same one agents send through `apply_ops`. In the demo without a
 server, new files and names live in this tab only.
 
+## On a phone
+
+On a screen narrower than 768 px the canvas takes the whole width. The two panel buttons in the
+toolbar open the sidebars as drawers over it; touching the canvas closes them.
+
+- **Toolbar:** Move, Hand and Frame share one button, which shows the one used last. Undo and Redo
+  share another: it undoes while there is something to undo, then redoes. Press and hold it to
+  choose either.
+- **Select, move, draw:** one finger, as the mouse does. With **Hand**, one finger pans.
+- **Pan and zoom:** two fingers. Drag them to pan, spread or pinch them to zoom. A view link
+  zooms the same way.
+- **Resize and rotate:** the handles take a larger touch than a mouse click.
+- **Context menu:** press and hold.
+
+Keyboard shortcuts have no touch replacement.
+
 ## Light and dark
 
 The theme button in the top bar offers **Light**, **Dark** and **System**. System is the default and

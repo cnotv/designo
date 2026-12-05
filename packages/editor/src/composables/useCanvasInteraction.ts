@@ -29,6 +29,7 @@ import {
 } from '../editing/selection.ts'
 import { SNAP_THRESHOLD_PX, snapMove, snapResize } from '../editing/snapping.ts'
 import { indexDocument } from '../editing/spatialIndex.ts'
+import { handleHitRadius } from '../editing/touch.ts'
 import type {
   Bounds,
   Interaction,
@@ -43,10 +44,10 @@ import { usePinch } from './usePinch.ts'
 import type { EditorStore } from '../stores/types.ts'
 import type { CanvasInteraction } from './types.ts'
 
-const HANDLE_HIT_RADIUS = 6
 // A pen point dragged less than this, in world units, stays a corner.
 const PEN_DRAG_THRESHOLD = 3
 const ROTATE_ZONE_RADIUS = 22
+const TOUCH_ROTATE_ZONE_RADIUS = 36
 const WHEEL_ZOOM_SPEED = 0.002
 const MIDDLE_BUTTON = 1
 const SECONDARY_BUTTON = 2
@@ -173,7 +174,11 @@ const previewOperations = (
 const distanceBetween = (first: Point, second: Point): number =>
   Math.hypot(first.x - second.x, first.y - second.y)
 
-const findHandleAt = (editor: EditorStore, screenPoint: Point): HandleHit | undefined => {
+const findHandleAt = (
+  editor: EditorStore,
+  screenPoint: Point,
+  pointerType: string
+): HandleHit | undefined => {
   const [nodeId] = editor.selection
   const single = editor.selection.length === 1 && nodeId
   const node = single ? editor.document?.nodes[nodeId] : undefined
@@ -184,15 +189,24 @@ const findHandleAt = (editor: EditorStore, screenPoint: Point): HandleHit | unde
     handle,
     distance: distanceBetween(worldToScreen(viewport, point), screenPoint)
   }))
-  const resize = distances.find(({ distance }) => distance <= HANDLE_HIT_RADIUS)
   const outsideNode = !rotatedBoundsContainPoint(
     bounds,
     node.rotation,
     screenToWorld(viewport, screenPoint)
   )
+  const screenSize = {
+    width: bounds.width * viewport.scale,
+    height: bounds.height * viewport.scale
+  }
+  const hitRadius = handleHitRadius(pointerType, screenSize, outsideNode)
+  const rotateRadius = pointerType === 'touch' ? TOUCH_ROTATE_ZONE_RADIUS : ROTATE_ZONE_RADIUS
+  // Finger sized areas overlap on a small node, so the nearest handle wins.
+  const resize = distances
+    .toSorted((first, second) => first.distance - second.distance)
+    .find(({ distance }) => distance <= hitRadius)
   const rotate = distances.find(
     ({ handle, distance }) =>
-      CORNER_HANDLES.includes(handle) && distance <= ROTATE_ZONE_RADIUS && outsideNode
+      CORNER_HANDLES.includes(handle) && distance <= rotateRadius && outsideNode
   )
   const target = resize?.handle ?? (rotate ? 'rotate' : undefined)
   return target ? { target, nodeId: node.id, bounds, rotation: node.rotation } : undefined
@@ -205,7 +219,7 @@ const startSelectToolDrag = (
   event: PointerEvent,
   world: Point
 ): Interaction => {
-  const handle = findHandleAt(editor, pointerOnCanvas(event))
+  const handle = findHandleAt(editor, pointerOnCanvas(event), event.pointerType)
   if (handle) {
     const { nodeId, bounds: startBounds, rotation, target } = handle
     if (target === 'rotate') {
@@ -441,7 +455,7 @@ export const useCanvasInteraction = (editor: EditorStore): CanvasInteraction => 
     screenToWorld(editor.viewport, pointerOnCanvas(event))
 
   const updateHover = (event: PointerEvent): void => {
-    hoveredHandle.value = findHandleAt(editor, pointerOnCanvas(event))?.target
+    hoveredHandle.value = findHandleAt(editor, pointerOnCanvas(event), event.pointerType)?.target
     hoveredId.value = findHoveredId(editor, hitIndex.value, worldAt(event))
   }
 

@@ -46,3 +46,17 @@ export const takeRedo = (
     history: { undoStack: [...history.undoStack, entry], redoStack: history.redoStack.slice(0, -1) }
   }
 }
+
+/**
+ * Picks what the single history button of a narrow toolbar does: undo while it can, else redo.
+ * @param canUndo - Whether there is a step to undo.
+ * @param canRedo - Whether there is a step to redo.
+ * @returns The step, or undefined when there is neither.
+ */
+export const pickHistoryStep = (
+  canUndo: boolean,
+  canRedo: boolean
+): 'undo' | 'redo' | undefined => {
+  if (canUndo) return 'undo'
+  return canRedo ? 'redo' : undefined
+}

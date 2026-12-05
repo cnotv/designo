@@ -6,12 +6,13 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { usePinch } from '../composables/usePinch.ts'
 import { useSharedDocument } from '../composables/useSharedDocument.ts'
 import { fileLink, signInLink } from '../editing/fileLinks.ts'
 import { resolveSharedPageId, showPage } from '../editing/pages.ts'
 import { sharedPageFromSearch, sharedPageLink } from '../editing/shareLinks.ts'
 import { indexDocument } from '../editing/spatialIndex.ts'
-import type { Viewport } from '../editing/types.ts'
+import type { Interaction, Viewport } from '../editing/types.ts'
 import { fitViewportToContent, getContentBounds, panBy, zoomAt } from '../editing/viewport.ts'
 import { createCanvas2dRenderer } from '../rendering/canvas2dRenderer.ts'
 import { onImageLoaded } from '../rendering/imageCache.ts'
@@ -100,12 +101,32 @@ const onWheel = (event: WheelEvent): void => {
   const point = { x: event.offsetX, y: event.offsetY }
   viewport.value = zoomAt(viewport.value, point, Math.exp(-event.deltaY * WHEEL_ZOOM_SPEED))
 }
-// ponytail: one pointer drags; touch zooms with the buttons, add pinch if phones need it.
-const onPointerDown = (event: PointerEvent): void =>
-  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+// The editor's pinch, over a view that has nothing to select.
+const gesture = ref<Interaction>({ kind: 'idle' })
+const pinch = usePinch(
+  {
+    selection: [],
+    select: () => {},
+    get viewport() {
+      return viewport.value
+    },
+    setViewport: (next) => {
+      viewport.value = next
+    }
+  },
+  gesture
+)
+const onPointerDown = (event: PointerEvent): void => {
+  ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+  pinch.press(event.pointerId, { x: event.offsetX, y: event.offsetY })
+}
 const onPointerMove = (event: PointerEvent): void => {
+  if (pinch.move(event.pointerId, { x: event.offsetX, y: event.offsetY })) return
   if (!(event.currentTarget as HTMLElement).hasPointerCapture(event.pointerId)) return
   viewport.value = panBy(viewport.value, event.movementX, event.movementY)
+}
+const onPointerEnd = (event: PointerEvent): void => {
+  pinch.lift(event.pointerId)
 }
 
 const textRuntime = getSharedTextRuntime()
@@ -146,7 +167,7 @@ watchEffect(() => {
 </script>
 
 <template>
-  <div v-if="state.status === 'loading'" class="bg-background h-screen" />
+  <div v-if="state.status === 'loading'" class="bg-background h-dvh" />
   <main v-else-if="!shown" class="bg-background flex h-screen items-center justify-center p-4">
     <Card class="w-full max-w-sm">
       <CardHeader>
@@ -155,7 +176,7 @@ watchEffect(() => {
       </CardHeader>
     </Card>
   </main>
-  <main v-else class="bg-background flex h-screen flex-col overflow-hidden">
+  <main v-else class="bg-background flex h-dvh flex-col overflow-hidden">
     <header class="flex flex-wrap items-center gap-2 border-b p-2 text-sm">
       <h1 class="truncate font-medium">{{ shown.document.name }}</h1>
       <Badge variant="secondary">View only</Badge>
@@ -196,6 +217,8 @@ watchEffect(() => {
         @wheel="onWheel"
         @pointerdown="onPointerDown"
         @pointermove="onPointerMove"
+        @pointerup="onPointerEnd"
+        @pointercancel="onPointerEnd"
       />
     </div>
   </main>

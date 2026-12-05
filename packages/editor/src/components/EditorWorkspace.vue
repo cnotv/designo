@@ -14,6 +14,7 @@ import StylesPanel from './StylesPanel.vue'
 import CommentsPanel from './CommentsPanel.vue'
 import PropertiesPanel from './PropertiesPanel.vue'
 import TextEditOverlay from './TextEditOverlay.vue'
+import { useIsNarrow } from '../composables/useIsNarrow.ts'
 import { useEditorShortcuts } from '../composables/useEditorShortcuts.ts'
 import { useCanvasInteractionStore } from '../stores/canvasInteraction.ts'
 import { useEditorStore } from '../stores/editor.ts'
@@ -46,17 +47,38 @@ watch(
   { immediate: true }
 )
 
-const isLeftPanelOpen = ref(true)
-const isRightPanelOpen = ref(true)
+// Below Tailwind's `md` the panels are drawers over the canvas, closed until asked for.
+const isNarrow = useIsNarrow()
+const isLeftPanelOpen = ref(!isNarrow.value)
+const isRightPanelOpen = ref(!isNarrow.value)
+watch(isNarrow, (narrow) => {
+  isLeftPanelOpen.value = !narrow
+  isRightPanelOpen.value = !narrow
+})
+// Two drawers would cover each other, so opening one closes the other.
+watch(isLeftPanelOpen, (open) => {
+  if (open && isNarrow.value) isRightPanelOpen.value = false
+})
+watch(isRightPanelOpen, (open) => {
+  if (open && isNarrow.value) isLeftPanelOpen.value = false
+})
+const closeDrawers = (): void => {
+  if (!isNarrow.value) return
+  isLeftPanelOpen.value = false
+  isRightPanelOpen.value = false
+}
+const sideColumn = (isOpen: boolean, width: string): string =>
+  isOpen && !isNarrow.value ? width : '0px'
 const gridColumns = computed(
-  () => `${isLeftPanelOpen.value ? '240px' : '0px'} 1fr ${isRightPanelOpen.value ? '260px' : '0px'}`
+  () =>
+    `${sideColumn(isLeftPanelOpen.value, '240px')} minmax(0, 1fr) ${sideColumn(isRightPanelOpen.value, '260px')}`
 )
 </script>
 
 <template>
   <TooltipProvider :delay-duration="400">
     <div
-      class="grid h-screen grid-rows-[auto_1fr] overflow-hidden"
+      class="grid h-dvh grid-rows-[auto_minmax(0,1fr)] overflow-hidden"
       :style="{ gridTemplateColumns: gridColumns }"
     >
       <EditorToolbar
@@ -71,7 +93,8 @@ const gridColumns = computed(
       <aside
         :class="
           cn(
-            'bg-background flex min-h-0 min-w-0 flex-col overflow-hidden border-r',
+            'bg-background col-start-1 row-start-2 flex min-h-0 min-w-0 flex-col overflow-hidden border-r',
+            'max-md:z-20 max-md:col-start-1 max-md:col-end-4 max-md:w-72 max-md:max-w-[85vw] max-md:overflow-y-auto max-md:shadow-lg',
             !isLeftPanelOpen && 'invisible'
           )
         "
@@ -89,7 +112,10 @@ const gridColumns = computed(
         <CommentsPanel />
       </aside>
 
-      <main class="relative min-h-0 min-w-0">
+      <main
+        class="relative col-start-2 row-start-2 min-h-0 min-w-0"
+        @pointerdown.capture="closeDrawers"
+      >
         <DesignCanvas />
         <TextEditOverlay />
       </main>
@@ -97,7 +123,8 @@ const gridColumns = computed(
       <aside
         :class="
           cn(
-            'bg-background min-h-0 min-w-0 overflow-x-hidden overflow-y-auto border-l',
+            'bg-background col-start-3 row-start-2 min-h-0 min-w-0 overflow-x-hidden overflow-y-auto border-l',
+            'max-md:z-20 max-md:col-start-1 max-md:col-end-4 max-md:w-72 max-md:max-w-[85vw] max-md:justify-self-end max-md:shadow-lg',
             !isRightPanelOpen && 'invisible'
           )
         "

@@ -11,7 +11,10 @@ import type { PinchGesture } from './types.ts'
  * @param interaction - The running drag, which the pinch replaces.
  * @returns What to call as pointers land, move and lift.
  */
-export const usePinch = (editor: EditorStore, interaction: Ref<Interaction>): PinchGesture => {
+export const usePinch = (
+  editor: Pick<EditorStore, 'selection' | 'select' | 'viewport' | 'setViewport'>,
+  interaction: Ref<Interaction>
+): PinchGesture => {
   // In the order they landed.
   let pointers: readonly (readonly [number, Point])[] = []
   let selectionBefore: readonly string[] = []
