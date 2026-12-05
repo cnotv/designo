@@ -748,6 +748,19 @@ export const createPaletteDocument = (): DesignDocument => {
     ...codeCardOperations(),
     ...sharedPageOperations(),
     ...componentLibraryOperations(),
+    {
+      kind: 'create',
+      id: 'hand-note',
+      type: 'text',
+      parentId: 'page',
+      properties: {
+        x: 0,
+        y: 400,
+        text: 'Press H for the Hand: drag to move, scroll or pinch to zoom',
+        fontSize: 14,
+        fill: '#808080'
+      }
+    },
     // Outside every frame, in a gray that reads on both the light and the dark canvas.
     {
       kind: 'create',

@@ -225,9 +225,17 @@ export interface CanvasInteraction {
   onPointerDown: (event: PointerEvent) => void
   onPointerMove: (event: PointerEvent) => void
   onPointerUp: (event: PointerEvent) => void
+  onPointerCancel: (event: PointerEvent) => void
   onPointerLeave: () => void
   onDoubleClick: (event: MouseEvent) => void
   onWheel: (event: WheelEvent) => void
+}
+
+/** The fingers on the canvas; each method is true when the event belongs to a pinch. */
+export interface PinchGesture {
+  press: (pointerId: number, point: Point) => boolean
+  move: (pointerId: number, point: Point) => boolean
+  lift: (pointerId: number) => boolean
 }
 
 export interface ExportController {
