@@ -5,6 +5,7 @@ import {
   Circle,
   Frame,
   Github,
+  Hand,
   ImagePlus,
   Maximize,
   Minus,
@@ -74,6 +75,7 @@ interface ToolEntry {
 
 const moveTools: ToolEntry[] = [
   { tool: 'select', label: 'Move', shortcut: 'V', icon: MousePointer2 },
+  { tool: 'hand', label: 'Hand', shortcut: 'H', icon: Hand },
   { tool: 'frame', label: 'Frame', shortcut: 'F', icon: Frame }
 ]
 
