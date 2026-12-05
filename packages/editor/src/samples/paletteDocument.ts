@@ -645,7 +645,11 @@ const sharedPageOperations = (): DesignOperation[] => [
       text: '/?share=sample&page=notes opens the viewer here',
       fill: '#111111'
     }
-  }
+  },
+  // Enough long names that the viewer's page list overflows a phone and has to scroll.
+  { kind: 'createPage', id: 'art-direction', properties: { name: 'Art direction' } },
+  { kind: 'createPage', id: 'character-sheet', properties: { name: 'Character sheet' } },
+  { kind: 'createPage', id: 'printing', properties: { name: 'Printing notes' } }
 ]
 
 const commentOperations = (): DesignOperation[] => [

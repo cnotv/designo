@@ -110,19 +110,19 @@ waiting for approval. Approving the account again brings its links back.
 
 ### What a visitor sees
 
-![The viewer: the file name marked View only, zoom buttons and the design](/img/share-viewer.png)
+![The viewer: the file name, the page list and the design](/img/share-viewer.png)
 
-| The visitor can                                     | The visitor cannot                       |
-| --------------------------------------------------- | ---------------------------------------- |
-| Pan by dragging or scrolling                        | Select, move or change anything          |
-| Zoom with Ctrl or Cmd and the wheel, or the buttons | See the layers or properties panels      |
-| Fit the design to the window                        | Export a picture, a PDF or code          |
-| Switch between design pages                         | Read or write comments                   |
-| Switch between light and dark                       | See who else is looking, or their cursor |
+| The visitor can                 | The visitor cannot                       |
+| ------------------------------- | ---------------------------------------- |
+| Pan by dragging or scrolling    | Select, move or change anything          |
+| Zoom with Ctrl or Cmd and wheel | See the layers or properties panels      |
+| Fit the design to the window    | Export a picture, a PDF or code          |
+| Switch between design pages     | Read or write comments                   |
+| Switch between light and dark   | See who else is looking, or their cursor |
 
 The viewer picks up the owner's changes by asking the server every three seconds. On a touch
-screen, drag with one finger and zoom with the buttons; pinching does not zoom yet. Component pages
-are not offered in the page switcher.
+screen, drag with one finger and pinch with two to zoom. A page list wider than the screen scrolls
+sideways. Component pages are not offered in the page switcher.
 
 The address names the page being looked at, as `/?share=<token>&page=<page id>`. Switch page, then
 copy the address to send someone to that page; a reload and **Sign in to edit** come back to it too.
