@@ -51,6 +51,8 @@ toolbar open the sidebars as drawers over it; touching the canvas closes them.
 - **Toolbar:** Move, Hand and Frame share one button, which shows the one used last. Undo and Redo
   share another: it undoes while there is something to undo, then redoes. Press and hold it to
   choose either.
+- **Settings:** **Zoom to fit**, **Share** and the theme choice sit under the settings button. The
+  account button shows only its icon; your name and email are inside its menu.
 - **Select, move, draw:** one finger, as the mouse does. With **Hand**, one finger pans.
 - **Pan and zoom:** two fingers. Drag them to pan, spread or pinch them to zoom. A view link
   zooms the same way.
@@ -61,7 +63,8 @@ Keyboard shortcuts have no touch replacement.
 
 ## Light and dark
 
-The theme button in the top bar offers **Light**, **Dark** and **System**. System is the default and
+The theme button in the top bar (on a phone, the settings button) offers **Light**, **Dark** and
+**System**. System is the default and
 follows your operating system. The choice is remembered in this browser. Only the editor changes:
 designs and exports keep their own colours.
 

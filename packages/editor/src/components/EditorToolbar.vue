@@ -33,11 +33,12 @@ import type { SignedInAccount, Tool } from '../editing/types.ts'
 import AccountMenu from './AccountMenu.vue'
 import ShareDialog from './ShareDialog.vue'
 import HistoryButton from './HistoryButton.vue'
+import SettingsMenu from './SettingsMenu.vue'
 import ThemeMenu from './ThemeMenu.vue'
 import ToolMenu from './ToolMenu.vue'
 import type { ToolEntry } from './types.ts'
 
-defineProps<{ account?: SignedInAccount }>()
+const props = defineProps<{ account?: SignedInAccount }>()
 const isShareOpen = ref(false)
 const emit = defineEmits<{ signOut: []; accessRefused: [] }>()
 const isLeftPanelOpen = defineModel<boolean>('leftPanelOpen', { required: true })
@@ -90,6 +91,9 @@ const selectedTool = computed({
     if (isTool(value)) editor.setTool(value)
   }
 })
+
+// Without sign-in everything is already open, so only an account or the demo shares.
+const canShare = computed(() => Boolean((props.account || isDemo.value) && files.selectedFileId))
 
 const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}%`)
 </script>
@@ -197,28 +201,40 @@ const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}
       <span v-else-if="isDemo" class="text-muted-foreground max-md:hidden"
         >Demo: edits stay in this tab</span
       >
-      <Tooltip>
-        <TooltipTrigger as-child>
-          <Button variant="ghost" size="sm" aria-label="Zoom to fit" @click="editor.zoomToFit">
-            <Maximize />
-            <span class="tabular-nums max-md:hidden">{{ zoomLabel }}</span>
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>Zoom to fit <Kbd>Shift 1</Kbd></TooltipContent>
-      </Tooltip>
-      <!-- Without sign-in everything is already open, so only an account or the demo shares. -->
-      <template v-if="(account || isDemo) && files.selectedFileId">
-        <Button variant="outline" size="sm" aria-label="Share" @click="isShareOpen = true">
-          <Share2 /> <span class="max-md:hidden">Share</span>
+      <SettingsMenu
+        v-if="isNarrow"
+        :can-share="canShare"
+        @zoom-to-fit="editor.zoomToFit"
+        @share="isShareOpen = true"
+      />
+      <template v-else>
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <Button variant="ghost" size="sm" aria-label="Zoom to fit" @click="editor.zoomToFit">
+              <Maximize />
+              <span class="tabular-nums">{{ zoomLabel }}</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Zoom to fit <Kbd>Shift 1</Kbd></TooltipContent>
+        </Tooltip>
+        <Button
+          v-if="canShare"
+          variant="outline"
+          size="sm"
+          aria-label="Share"
+          @click="isShareOpen = true"
+        >
+          <Share2 /> Share
         </Button>
-        <ShareDialog
-          v-model:open="isShareOpen"
-          :file-id="files.selectedFileId"
-          :is-demo="isDemo"
-          @access-refused="emit('accessRefused')"
-        />
+        <ThemeMenu />
       </template>
-      <ThemeMenu />
+      <ShareDialog
+        v-if="canShare && files.selectedFileId"
+        v-model:open="isShareOpen"
+        :file-id="files.selectedFileId"
+        :is-demo="isDemo"
+        @access-refused="emit('accessRefused')"
+      />
       <Tooltip>
         <TooltipTrigger as-child>
           <Button variant="ghost" size="icon-sm" class="max-md:hidden" as-child>
