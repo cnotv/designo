@@ -161,6 +161,8 @@ files to switch between and delete; they come back when the page reloads.
 
 ## Tools
 
+The editor opens with the Hand, so a drag moves the canvas and changes nothing.
+
 | Tool      | Key | Does                                              |
 | --------- | --- | ------------------------------------------------- |
 | Move      | V   | Select, move and resize                           |

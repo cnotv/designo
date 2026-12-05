@@ -223,7 +223,7 @@ describe('workspace stores', () => {
     vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => undefined)))
 
     expect(useFilesStore().documentSummaries).toEqual([])
-    expect(useEditorStore().tool).toBe('select')
+    expect(useEditorStore().tool).toBe('hand')
   })
 })
 

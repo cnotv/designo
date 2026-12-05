@@ -445,7 +445,7 @@ export const useEditor = (files: FilesStore, measureTextBox: TextBoxMeasurer): E
   )
   const pages = computed(() => (wholeDocument.value ? getPageNodes(wholeDocument.value) : []))
   const selection = ref<string[]>([])
-  const tool = ref<Tool>('select')
+  const tool = ref<Tool>('hand')
   const { viewport, canvasSize, zoomToFit, zoomTo } = useViewport(document)
   const { history, commit, undo, redo } = useHistory(wholeDocument, files)
   const { editingText, startTextEdit, commitTextEdit } = useTextEditing(
