@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { getDesignPages, resolveMasters } from '@designo/core'
-import { LogIn, Maximize, Pencil, ZoomIn, ZoomOut } from 'lucide-vue-next'
+import { LogIn, Maximize, Pencil } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch, watchEffect } from 'vue'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -30,7 +29,6 @@ import ThemeMenu from './ThemeMenu.vue'
 const props = defineProps<{ token: string }>()
 
 const FIT_MARGIN = 48
-const ZOOM_STEP = 1.25
 const WHEEL_ZOOM_SPEED = 0.01
 
 const state = useSharedDocument(props.token)
@@ -88,10 +86,6 @@ const zoomToFit = (): void => {
 // Fitted when a page first shows, not on every change the owner makes to it.
 watch(() => [pageId.value, size.value.width === 0], zoomToFit)
 
-const zoomBy = (factor: number): void => {
-  const center = { x: size.value.width / 2, y: size.value.height / 2 }
-  viewport.value = zoomAt(viewport.value, center, factor)
-}
 const onWheel = (event: WheelEvent): void => {
   event.preventDefault()
   if (!event.ctrlKey && !event.metaKey) {
@@ -179,26 +173,26 @@ watchEffect(() => {
   <main v-else class="bg-background flex h-dvh flex-col overflow-hidden">
     <header class="flex flex-wrap items-center gap-2 border-b p-2 text-sm">
       <h1 class="truncate font-medium">{{ shown.document.name }}</h1>
-      <Badge variant="secondary">View only</Badge>
-      <ToggleGroup
-        v-if="pages.length > 1"
-        type="single"
-        size="sm"
-        aria-label="Pages"
-        :model-value="pageId"
-        @update:model-value="(value) => typeof value === 'string' && value && choosePage(value)"
-      >
-        <ToggleGroupItem v-for="page in pages" :key="page.id" :value="page.id">
-          {{ page.name }}
-        </ToggleGroupItem>
-      </ToggleGroup>
+      <!-- Scrolls sideways, so every page of a long list can be reached on a phone. -->
+      <div v-if="pages.length > 1" class="max-w-full overflow-x-auto max-md:order-last">
+        <ToggleGroup
+          type="single"
+          size="sm"
+          aria-label="Pages"
+          :model-value="pageId"
+          @update:model-value="(value) => typeof value === 'string' && value && choosePage(value)"
+        >
+          <ToggleGroupItem
+            v-for="page in pages"
+            :key="page.id"
+            :value="page.id"
+            class="shrink-0 whitespace-nowrap"
+          >
+            {{ page.name }}
+          </ToggleGroupItem>
+        </ToggleGroup>
+      </div>
       <div class="ml-auto flex items-center gap-1">
-        <Button variant="ghost" size="icon-sm" aria-label="Zoom out" @click="zoomBy(1 / ZOOM_STEP)">
-          <ZoomOut />
-        </Button>
-        <Button variant="ghost" size="icon-sm" aria-label="Zoom in" @click="zoomBy(ZOOM_STEP)">
-          <ZoomIn />
-        </Button>
         <Button variant="ghost" size="icon-sm" aria-label="Zoom to fit" @click="zoomToFit">
           <Maximize />
         </Button>

@@ -51,6 +51,8 @@ toolbar open the sidebars as drawers over it; touching the canvas closes them.
 - **Toolbar:** Move, Hand and Frame share one button, which shows the one used last. Undo and Redo
   share another: it undoes while there is something to undo, then redoes. Press and hold it to
   choose either.
+- **Settings:** **Zoom to fit**, **Share** and the theme choice sit under the settings button. The
+  account button shows only its icon; your name and email are inside its menu.
 - **Select, move, draw:** one finger, as the mouse does. With **Hand**, one finger pans.
 - **Pan and zoom:** two fingers. Drag them to pan, spread or pinch them to zoom. A view link
   zooms the same way.
@@ -61,7 +63,8 @@ Keyboard shortcuts have no touch replacement.
 
 ## Light and dark
 
-The theme button in the top bar offers **Light**, **Dark** and **System**. System is the default and
+The theme button in the top bar (on a phone, the settings button) offers **Light**, **Dark** and
+**System**. System is the default and
 follows your operating system. The choice is remembered in this browser. Only the editor changes:
 designs and exports keep their own colours.
 
@@ -107,19 +110,19 @@ waiting for approval. Approving the account again brings its links back.
 
 ### What a visitor sees
 
-![The viewer: the file name marked View only, zoom buttons and the design](/img/share-viewer.png)
+![The viewer: the file name, the page list and the design](/img/share-viewer.png)
 
-| The visitor can                                     | The visitor cannot                       |
-| --------------------------------------------------- | ---------------------------------------- |
-| Pan by dragging or scrolling                        | Select, move or change anything          |
-| Zoom with Ctrl or Cmd and the wheel, or the buttons | See the layers or properties panels      |
-| Fit the design to the window                        | Export a picture, a PDF or code          |
-| Switch between design pages                         | Read or write comments                   |
-| Switch between light and dark                       | See who else is looking, or their cursor |
+| The visitor can                 | The visitor cannot                       |
+| ------------------------------- | ---------------------------------------- |
+| Pan by dragging or scrolling    | Select, move or change anything          |
+| Zoom with Ctrl or Cmd and wheel | See the layers or properties panels      |
+| Fit the design to the window    | Export a picture, a PDF or code          |
+| Switch between design pages     | Read or write comments                   |
+| Switch between light and dark   | See who else is looking, or their cursor |
 
 The viewer picks up the owner's changes by asking the server every three seconds. On a touch
-screen, drag with one finger and zoom with the buttons; pinching does not zoom yet. Component pages
-are not offered in the page switcher.
+screen, drag with one finger and pinch with two to zoom. A page list wider than the screen scrolls
+sideways. Component pages are not offered in the page switcher.
 
 The address names the page being looked at, as `/?share=<token>&page=<page id>`. Switch page, then
 copy the address to send someone to that page; a reload and **Sign in to edit** come back to it too.
