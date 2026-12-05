@@ -631,6 +631,23 @@ const componentLibraryOperations = (): DesignOperation[] => [
   }
 ]
 
+// A second design page, so the view link has a page switcher and a page its address can name.
+const sharedPageOperations = (): DesignOperation[] => [
+  { kind: 'createPage', id: 'notes', properties: { name: 'Notes' } },
+  {
+    kind: 'create',
+    id: 'notes-link',
+    type: 'text',
+    parentId: 'notes',
+    properties: {
+      x: 40,
+      y: 40,
+      text: '/?share=sample&page=notes opens the viewer here',
+      fill: '#111111'
+    }
+  }
+]
+
 const commentOperations = (): DesignOperation[] => [
   {
     kind: 'setComment',
@@ -729,6 +746,7 @@ export const createPaletteDocument = (): DesignDocument => {
     { kind: 'update', id: 'page-2', patch: { masterId: 'master' } },
     ...shapeOperations(),
     ...codeCardOperations(),
+    ...sharedPageOperations(),
     ...componentLibraryOperations(),
     // Outside every frame, in a gray that reads on both the light and the dark canvas.
     {

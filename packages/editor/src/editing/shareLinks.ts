@@ -1,4 +1,5 @@
 const SHARE_PARAMETER = 'share'
+const PAGE_PARAMETER = 'page'
 
 /** The token the static demo answers with a bundled sample, having no server to share from. */
 export const SAMPLE_SHARE_TOKEN = 'sample'
@@ -19,6 +20,26 @@ export const shareTokenFromSearch = (search: string): string | undefined =>
  */
 export const shareLink = (href: string, token: string): string =>
   `${new URL('.', href).href}?${new URLSearchParams({ [SHARE_PARAMETER]: token })}`
+
+/**
+ * Reads which page a view link asks to open on.
+ * @param search - The page's query string.
+ * @returns The page's id, or undefined when the address names none.
+ */
+export const sharedPageFromSearch = (search: string): string | undefined =>
+  new URLSearchParams(search).get(PAGE_PARAMETER) || undefined
+
+/**
+ * Names a page in a view link's address, so the copied address opens on it.
+ * @param href - The view link's address.
+ * @param pageId - The page to name.
+ * @returns The full link.
+ */
+export const sharedPageLink = (href: string, pageId: string): string => {
+  const url = new URL(href)
+  url.searchParams.set(PAGE_PARAMETER, pageId)
+  return url.href
+}
 
 /**
  * Says where the page loads pictures and uploaded fonts from: the account's own files, or what

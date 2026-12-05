@@ -8,7 +8,8 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/ca
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useSharedDocument } from '../composables/useSharedDocument.ts'
 import { fileLink, signInLink } from '../editing/fileLinks.ts'
-import { resolveActivePageId, showPage } from '../editing/pages.ts'
+import { resolveSharedPageId, showPage } from '../editing/pages.ts'
+import { sharedPageFromSearch, sharedPageLink } from '../editing/shareLinks.ts'
 import { indexDocument } from '../editing/spatialIndex.ts'
 import type { Viewport } from '../editing/types.ts'
 import { fitViewportToContent, getContentBounds, panBy, zoomAt } from '../editing/viewport.ts'
@@ -39,12 +40,23 @@ const editHref = computed(() => {
     ? fileLink(new URL('.', window.location.href).href, viewer.fileId)
     : undefined
 })
-const signInHref = signInLink(window.location.search)
 
 const pages = computed(() => (shown.value ? getDesignPages(shown.value.document) : []))
-const chosenPageId = ref<string>()
+const chosenPageId = ref(sharedPageFromSearch(window.location.search))
 const pageId = computed(() =>
-  shown.value ? resolveActivePageId(shown.value.document, chosenPageId.value) : undefined
+  shown.value ? resolveSharedPageId(shown.value.document, chosenPageId.value) : undefined
+)
+// Replaced rather than pushed: flipping through pages should not fill the back button's history.
+const choosePage = (id: string): void => {
+  chosenPageId.value = id
+  window.history.replaceState(null, '', sharedPageLink(window.location.href, id))
+}
+const signInHref = computed(() =>
+  signInLink(
+    chosenPageId.value
+      ? new URL(sharedPageLink(window.location.href, chosenPageId.value)).search
+      : window.location.search
+  )
 )
 const pageDocument = computed(() =>
   shown.value && pageId.value
@@ -153,7 +165,7 @@ watchEffect(() => {
         size="sm"
         aria-label="Pages"
         :model-value="pageId"
-        @update:model-value="(value) => typeof value === 'string' && (chosenPageId = value)"
+        @update:model-value="(value) => typeof value === 'string' && value && choosePage(value)"
       >
         <ToggleGroupItem v-for="page in pages" :key="page.id" :value="page.id">
           {{ page.name }}

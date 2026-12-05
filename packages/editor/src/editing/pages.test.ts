@@ -14,6 +14,7 @@ import {
   createRenamePageOperations,
   getPageToShowAfterDelete,
   resolveActivePageId,
+  resolveSharedPageId,
   showPage
 } from './pages.ts'
 
@@ -38,6 +39,16 @@ describe('active page', () => {
     expect(resolveActivePageId(three, 'b')).toBe('b')
     expect(resolveActivePageId(three, 'gone')).toBe('a')
     expect(resolveActivePageId(three, undefined)).toBe('a')
+  })
+
+  it('opens a view link on the design page it names, never on a component page', () => {
+    const withComponents = unwrap(
+      applyOperations(three, createAddComponentPageOperations(three, 'k'))
+    )
+    expect(resolveSharedPageId(withComponents, 'b')).toBe('b')
+    expect(resolveSharedPageId(withComponents, 'k')).toBe('a')
+    expect(resolveSharedPageId(withComponents, 'gone')).toBe('a')
+    expect(resolveSharedPageId(withComponents, undefined)).toBe('a')
   })
 
   it('shows a page by making it the root, leaving the nodes alone', () => {
