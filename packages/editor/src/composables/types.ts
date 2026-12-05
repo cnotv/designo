@@ -286,3 +286,16 @@ export interface PageActionState {
   showPageById: (pageId: string) => void
   addPageAndShow: (operations: readonly DesignOperation[]) => void
 }
+
+/** What a view link shows, and what the visitor may do from there. */
+export interface SharedDocument {
+  document: DesignDocument
+  viewer:
+    | { kind: 'owner'; fileId: string }
+    | { kind: 'signed-in' }
+    | { kind: 'signed-out' }
+    | { kind: 'sample' }
+}
+
+export type ShareViewerState =
+  { status: 'loading' } | { status: 'gone' } | ({ status: 'shown' } & SharedDocument)

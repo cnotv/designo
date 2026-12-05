@@ -1,12 +1,11 @@
-/** Where the Designo server serves stored pictures. */
-const IMAGE_ROUTE = '/api/files/assets/'
+import { filesRoute } from '../lib/filesRoute.ts'
 
 /**
  * Says where a stored picture is served from.
  * @param assetId - The id of the picture.
  * @returns The URL.
  */
-export const imageAssetUrl = (assetId: string): string => `${IMAGE_ROUTE}${assetId}`
+export const imageAssetUrl = (assetId: string): string => `${filesRoute()}/assets/${assetId}`
 
 // One decoded picture for each asset, kept for the session: the id is the hash of the bytes, so
 // it never goes stale. `undefined` marks a load that has started or failed, so none is repeated.

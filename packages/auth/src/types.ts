@@ -158,3 +158,18 @@ export interface AccountStore {
    */
   setStatus: (accountId: string, status: AccountStatus) => Promise<Account | undefined>
 }
+
+/** A view link: whoever holds the token may look at one file of one account. */
+export interface Share {
+  token: string
+  accountId: string
+  fileId: string
+}
+
+export interface ShareStore {
+  findByToken: (token: string) => Promise<Share | undefined>
+  findByFile: (accountId: string, fileId: string) => Promise<Share | undefined>
+  /** Answers the file's link, making one when it has none. */
+  enable: (accountId: string, fileId: string) => Promise<Share>
+  disable: (accountId: string, fileId: string) => Promise<void>
+}

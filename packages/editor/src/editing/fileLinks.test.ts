@@ -22,5 +22,6 @@ describe('file links', () => {
       '/auth/google?return_to=%2F%3Ffile%3Dfile-8b41d07a'
     )
     expect(signInLink('?sign_in=failed')).toBe('/auth/google')
+    expect(signInLink('?share=abc')).toBe('/auth/google?return_to=%2F%3Fshare%3Dabc')
   })
 })

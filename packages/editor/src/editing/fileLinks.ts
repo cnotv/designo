@@ -1,4 +1,5 @@
 import { SIGN_IN_ROUTE } from './accessGate.ts'
+import { shareLink, shareTokenFromSearch } from './shareLinks.ts'
 
 const FILE_PARAMETER = 'file'
 
@@ -31,7 +32,10 @@ export const fileLink = (href: string, fileId: string): string => {
  */
 export const signInLink = (search: string): string => {
   const fileId = fileIdFromSearch(search)
-  if (!fileId) return SIGN_IN_ROUTE
-  const returnPath = `/?${new URLSearchParams({ [FILE_PARAMETER]: fileId })}`
+  const token = shareTokenFromSearch(search)
+  if (!fileId && !token) return SIGN_IN_ROUTE
+  const returnPath = token
+    ? shareLink('https://return.invalid/', token).slice('https://return.invalid'.length)
+    : `/?${new URLSearchParams({ [FILE_PARAMETER]: fileId ?? '' })}`
   return `${SIGN_IN_ROUTE}?${new URLSearchParams({ return_to: returnPath })}`
 }

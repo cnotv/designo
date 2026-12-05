@@ -7,6 +7,7 @@ import {
   createOAuthStore,
   createRateLimiter,
   createReplayGuard,
+  createShareStore,
   listOtherAccountFolders
 } from '@designo/auth'
 import { createSyncHub, type SyncHub } from '@designo/sync/server'
@@ -17,6 +18,12 @@ import { handleConnectionsRoute, isConnectionsRoute } from './connectionsRoutes.
 import { handleOAuthRoute } from './oauthRoutes.ts'
 import { FILES_ROUTE, handleFilesRequest } from './filesApi.ts'
 import { sendError, sendOk } from './http.ts'
+import {
+  handleShareSettingRoute,
+  handleSharedRoute,
+  isShareSettingRoute,
+  isSharedRoute
+} from './shareRoutes.ts'
 import { handleSyncUpgrade, isSyncUpgrade } from './syncRoute.ts'
 import type { AuthContext, ProductionServerOptions } from './types.ts'
 
@@ -105,6 +112,14 @@ const routeWithSignIn = async (
     await handleConnectionsRoute(context, request, response, pathname)
     return
   }
+  if (isSharedRoute(pathname)) {
+    await handleSharedRoute(context, request, response, pathname)
+    return
+  }
+  if (isShareSettingRoute(pathname)) {
+    await handleShareSettingRoute(context, request, response, pathname)
+    return
+  }
   if (isFilesRoute(pathname)) {
     await handleAccountFiles(context, options.dataDirectory, request, response)
     return
@@ -152,6 +167,7 @@ export const createProductionServer = (options: ProductionServerOptions): Server
         settings: options.settings,
         identityProvider: options.identityProvider,
         accountStore: createAccountStore(options.dataDirectory),
+        shareStore: createShareStore(options.dataDirectory),
         replayGuard: createReplayGuard(clock),
         clock,
         dataDirectory: options.dataDirectory,

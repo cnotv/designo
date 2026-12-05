@@ -2,8 +2,9 @@ import { uploadedFontListSchema, uploadedFontSummarySchema } from '@designo/stor
 import type { UploadedFont } from '@designo/fonts'
 import type { UploadedFontSummary } from '@designo/storage'
 import { z } from 'zod'
+import { filesRoute } from './filesRoute.ts'
 
-const FONTS_ROUTE = '/api/files/fonts'
+const fontsRoute = (): string => `${filesRoute()}/fonts`
 const errorAnswerSchema = z.object({ error: z.string() })
 
 // The registered font types; a file the browser types otherwise goes as generic bytes, which the
@@ -17,14 +18,14 @@ const toFontContentType = (file: File): string =>
  * @returns The fonts with their addresses.
  */
 export const toServedFonts = (fonts: readonly UploadedFontSummary[]): UploadedFont[] =>
-  fonts.map((font) => ({ ...font, url: `${FONTS_ROUTE}/${encodeURIComponent(font.id)}` }))
+  fonts.map((font) => ({ ...font, url: `${fontsRoute()}/${encodeURIComponent(font.id)}` }))
 
 /**
  * Reads the fonts the signed-in account uploaded.
  * @returns The fonts; none when there is no Designo server behind the page, as on the static demo.
  */
 export const fetchUploadedFonts = async (): Promise<UploadedFontSummary[]> => {
-  const response = await fetch(FONTS_ROUTE).catch(() => undefined)
+  const response = await fetch(fontsRoute()).catch(() => undefined)
   if (!response?.ok) return []
   const parsed = uploadedFontListSchema.safeParse(await response.json().catch(() => undefined))
   return parsed.success ? parsed.data : []
@@ -38,7 +39,7 @@ export const fetchUploadedFonts = async (): Promise<UploadedFontSummary[]> => {
  * be reached, as on a static demo.
  */
 export const uploadFont = async (file: File): Promise<UploadedFontSummary> => {
-  const response = await fetch(FONTS_ROUTE, {
+  const response = await fetch(fontsRoute(), {
     method: 'POST',
     headers: { 'Content-Type': toFontContentType(file) },
     body: file

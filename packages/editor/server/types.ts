@@ -8,7 +8,8 @@ import type {
   IdentityProvider,
   OAuthStore,
   RateLimiter,
-  ReplayGuard
+  ReplayGuard,
+  ShareStore
 } from '@designo/auth'
 import type { Rasterize } from '@designo/mcp'
 import type { SyncHub } from '@designo/sync/server'
@@ -46,6 +47,8 @@ export interface AuthContext {
   settings: AuthSettings
   identityProvider: IdentityProvider
   accountStore: AccountStore
+  /** The view links owners have switched on. */
+  shareStore: ShareStore
   replayGuard: ReplayGuard
   clock: Clock
   /** Where Designo files live; each account's folder is inside it. */

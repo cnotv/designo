@@ -23,7 +23,7 @@ agent (Claude) ──stdio──▶ @designo/mcp ──▶ @designo/storage ─�
 | `@designo/core`     | built   | Document model, operations, queries. Pure: no DOM, no I/O                                                              |
 | `@designo/storage`  | built   | Validated, atomic file reads and writes; the picture and font stores; the operation schema; applying a batch to a file |
 | `@designo/mcp`      | built   | MCP server for agents (stdio)                                                                                          |
-| `@designo/auth`     | built   | Accounts, approval rules, signed session cookies and Google sign-in; pure of HTTP                                      |
+| `@designo/auth`     | built   | Accounts, approval rules, view links, session cookies, Google sign-in; no HTTP                                         |
 | `@designo/exporter` | built   | Pure SVG export of a node, code (HTML, Vue, React, JS), and a PDF in RGB or CMYK (pdfkit, `@designo/exporter/pdf`)     |
 | `@designo/ats`      | built   | Pure ATS checks over a document and the facts of its PDF, and a pdf.js reader for those facts (`@designo/ats/extract`) |
 | `@designo/fonts`    | built   | Finds the font files a text needs through the Fontsource API, and reads TrueType files                                 |
@@ -86,7 +86,7 @@ flowchart LR
   setup is the composable of the same concern in `composables/`, which reads the stores it builds
   on (`editor.document`, not a ref). The workspace disposes its four stores, state included, when
   it closes on a sign-out, so the next account starts empty. State that belongs to one component
-  (the access gate, account administration, connected agents) stays in its composable.
+  (the access gate, account administration, connected agents, view links) stays in its composable.
 - **A drag** previews its operations on a copy of the document and commits once on pointer up, so
   it is one undo step and one save.
 - **Undo** applies the inverse batch `invertOperations` worked out before the edit. When an agent
@@ -294,13 +294,60 @@ which is how `get_selection` answers from the stdio server; a file older than 60
   the built editor and the same `/api/files` handler (`server/filesApi.ts`). Node runs it
   straight from TypeScript. It listens on loopback unless `HOST` says otherwise. On a server, Compose
   publishes it on `127.0.0.1:3020` for the host's reverse proxy, which adds HTTPS and a login.
-- **Static demo:** with no files API (Netlify), `useDesignoFiles` falls back to a bundled sample.
+- **Static demo:** with no files API (Netlify), `useDesignoFiles` falls back to a bundled sample,
+  and `/?share=sample` shows the [viewer](#view-links) on it.
 - **MCP:** stdio, which a remote agent reaches through `ssh` and `docker exec`, and, with sign-in
   on, `/mcp` on the production server itself: agents sign in with OAuth in the browser
   (see Accounts below).
 
 Deployment files: `Dockerfile`, `docker-compose.yml`, `netlify.toml` and the workflows in
 `.github/workflows`. How to use them: the self-hosting guide.
+
+## View links
+
+A view link lets someone without an account look at one file. It exists only with sign-in on.
+
+```
+owner editor ──POST /api/files/<id>/share──▶ shares.json  (token, account, file)
+visitor /?share=<token> ──GET /api/shared/<token>──▶ owner's folder, read only
+```
+
+| Route                                    | Who                   | Answers                                        |
+| ---------------------------------------- | --------------------- | ---------------------------------------------- |
+| `GET /api/files/<id>/share`              | The owner (cookie)    | `{ "token": string or null }`                  |
+| `POST /api/files/<id>/share`             | The owner, same site  | The file's token, made on the first call       |
+| `DELETE /api/files/<id>/share`           | The owner, same site  | `{ "token": null }`; the old token is gone     |
+| `GET /api/shared/<token>`                | Anyone with the token | `{ document, viewer }`                         |
+| `GET /api/shared/<token>/assets/<asset>` | Anyone with the token | A picture the file uses                        |
+| `GET /api/shared/<token>/fonts`          | Anyone with the token | The uploaded fonts whose family the file names |
+| `GET /api/shared/<token>/fonts/<font>`   | Anyone with the token | One of those font files                        |
+
+The owner routes answer 401 or 403 as the files API does, and 404 for a file that is not in the
+account's own folder. Under `/api/shared` a method other than `GET` is 405, and an unknown or ended
+token, a deleted file or an owner who is not approved is 404. `viewer` is
+`{ "kind": "owner", "fileId" }`, `{ "kind": "signed-in" }` or `{ "kind": "signed-out" }`, which is
+all the viewer needs to offer **Edit**, nothing or **Sign in to edit**.
+
+- **Storage.** `createShareStore` in `@designo/auth` keeps `shares.json` in the data folder
+  (zod-validated on every read, written atomically with mode 0600, writes queued). The token is 256
+  random bits, one per file, stored as it is so the owner can copy the link again. Sharing is not
+  part of the document, so it is not a `DesignOperation`, not undoable and out of agents' reach.
+- **What leaves.** `toSharedDocument` in `@designo/core` drops comments, library records and the
+  shared library switch. `listSharedAssetIds` and `listSharedFontFamilies` bound what else the token
+  reaches, so a link never opens the rest of the account's pictures or fonts. Hidden layers and
+  component pages are part of the file and are sent.
+- **Read only by construction.** There is no write route and no WebSocket under a token. The viewer,
+  `ShareViewer.vue`, shares the editor's renderer and pure viewport code but none of its stores, so
+  the page has no editing path to switch off. `App.vue` shows it in place of the access gate.
+- **Following changes.** The viewer polls every three seconds and stops once the link is gone. The
+  sync hub saves a live edit within 50 ms, so the file it reads is current. A read-only live
+  connection would need the room to refuse a viewer's messages, which it does not do today.
+- **Pictures and fonts.** `filesRouteFor` points the image cache and uploaded fonts at
+  `/api/shared/<token>` while the address carries a share token, and at `/api/files` otherwise.
+- **Static demo.** With no server, the token `sample` shows the bundled palette file.
+
+The server side is `packages/editor/server/shareRoutes.ts`; the address helpers are in
+`packages/editor/src/editing/shareLinks.ts`.
 
 ## Accounts
 
