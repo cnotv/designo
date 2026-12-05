@@ -29,6 +29,7 @@ import {
 } from '../editing/selection.ts'
 import { SNAP_THRESHOLD_PX, snapMove, snapResize } from '../editing/snapping.ts'
 import { indexDocument } from '../editing/spatialIndex.ts'
+import { handleHitRadius } from '../editing/touch.ts'
 import type {
   Bounds,
   Interaction,
@@ -41,11 +42,12 @@ import { createNodeId } from '../lib/nodeIds.ts'
 import { panBy, screenToWorld, worldToScreen, zoomAt } from '../editing/viewport.ts'
 import type { EditorStore } from '../stores/types.ts'
 import type { CanvasInteraction } from './types.ts'
+import { pointerOnCanvas, usePinch } from './usePinch.ts'
 
-const HANDLE_HIT_RADIUS = 6
 // A pen point dragged less than this, in world units, stays a corner.
 const PEN_DRAG_THRESHOLD = 3
 const ROTATE_ZONE_RADIUS = 22
+const TOUCH_ROTATE_ZONE_RADIUS = 36
 const WHEEL_ZOOM_SPEED = 0.002
 const MIDDLE_BUTTON = 1
 const SECONDARY_BUTTON = 2
@@ -75,11 +77,6 @@ interface HandleHit {
   nodeId: string
   bounds: Bounds
   rotation: number
-}
-
-const pointerOnCanvas = (event: MouseEvent): Point => {
-  const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  return { x: event.clientX - box.left, y: event.clientY - box.top }
 }
 
 // Every drag but a pan follows the pointer in world units.
@@ -170,7 +167,11 @@ const previewOperations = (
 const distanceBetween = (first: Point, second: Point): number =>
   Math.hypot(first.x - second.x, first.y - second.y)
 
-const findHandleAt = (editor: EditorStore, screenPoint: Point): HandleHit | undefined => {
+const findHandleAt = (
+  editor: EditorStore,
+  screenPoint: Point,
+  pointerType: string
+): HandleHit | undefined => {
   const [nodeId] = editor.selection
   const single = editor.selection.length === 1 && nodeId
   const node = single ? editor.document?.nodes[nodeId] : undefined
@@ -181,15 +182,24 @@ const findHandleAt = (editor: EditorStore, screenPoint: Point): HandleHit | unde
     handle,
     distance: distanceBetween(worldToScreen(viewport, point), screenPoint)
   }))
-  const resize = distances.find(({ distance }) => distance <= HANDLE_HIT_RADIUS)
   const outsideNode = !rotatedBoundsContainPoint(
     bounds,
     node.rotation,
     screenToWorld(viewport, screenPoint)
   )
+  const screenSize = {
+    width: bounds.width * viewport.scale,
+    height: bounds.height * viewport.scale
+  }
+  const hitRadius = handleHitRadius(pointerType, screenSize, outsideNode)
+  const rotateRadius = pointerType === 'touch' ? TOUCH_ROTATE_ZONE_RADIUS : ROTATE_ZONE_RADIUS
+  // Finger sized areas overlap on a small node, so the nearest handle wins.
+  const resize = distances
+    .toSorted((first, second) => first.distance - second.distance)
+    .find(({ distance }) => distance <= hitRadius)
   const rotate = distances.find(
     ({ handle, distance }) =>
-      CORNER_HANDLES.includes(handle) && distance <= ROTATE_ZONE_RADIUS && outsideNode
+      CORNER_HANDLES.includes(handle) && distance <= rotateRadius && outsideNode
   )
   const target = resize?.handle ?? (rotate ? 'rotate' : undefined)
   return target ? { target, nodeId: node.id, bounds, rotation: node.rotation } : undefined
@@ -202,7 +212,7 @@ const startSelectToolDrag = (
   event: PointerEvent,
   world: Point
 ): Interaction => {
-  const handle = findHandleAt(editor, pointerOnCanvas(event))
+  const handle = findHandleAt(editor, pointerOnCanvas(event), event.pointerType)
   if (handle) {
     const { nodeId, bounds: startBounds, rotation, target } = handle
     if (target === 'rotate') {
@@ -409,6 +419,25 @@ const zoomOrPan = (editor: EditorStore, event: WheelEvent): void => {
   editor.setViewport(panBy(editor.viewport, -event.deltaX, -event.deltaY))
 }
 
+const useEditorPinch = (editor: EditorStore) =>
+  usePinch(
+    () => editor.viewport,
+    (viewport) => editor.setViewport(viewport)
+  )
+
+// A finished drag is one commit; a drawn node is then selected, and a text box opened to type in.
+const commitDrag = (
+  editor: EditorStore,
+  state: Interaction,
+  operations: DesignOperation[]
+): void => {
+  if (operations.length === 0 || !editor.commit(operations)) return
+  if (state.kind !== 'drawing') return
+  editor.select([state.nodeId])
+  editor.setTool('select')
+  if (state.tool === 'text') editor.startTextEdit(state.nodeId, true)
+}
+
 /**
  * Turns pointer and wheel input on the canvas into panning, zooming, selection and edits.
  * While a drag runs, its operations are previewed on a copy of the document and committed once
@@ -431,16 +460,18 @@ export const useCanvasInteraction = (editor: EditorStore): CanvasInteraction => 
   )
 
   const hitIndex = useHitIndex(editor)
+  const pinch = useEditorPinch(editor)
 
   const worldAt = (event: MouseEvent): Point =>
     screenToWorld(editor.viewport, pointerOnCanvas(event))
 
   const updateHover = (event: PointerEvent): void => {
-    hoveredHandle.value = findHandleAt(editor, pointerOnCanvas(event))?.target
+    hoveredHandle.value = findHandleAt(editor, pointerOnCanvas(event), event.pointerType)?.target
     hoveredId.value = findHoveredId(editor, hitIndex.value, worldAt(event))
   }
 
   const onPointerMove = (event: PointerEvent): void => {
+    if (pinch.move(event)) return
     shiftHeld.value = event.shiftKey
     snapDisabled.value = event.ctrlKey || event.metaKey
     const state = interaction.value
@@ -466,17 +497,17 @@ export const useCanvasInteraction = (editor: EditorStore): CanvasInteraction => 
   }
 
   const onPointerUp = (event: PointerEvent): void => {
+    if (pinch.up(event)) return
     const state = followPointer(interaction.value, worldAt(event))
     const document = editor.document
     interaction.value = { kind: 'idle' }
     if (!document) return
     snapDisabled.value = event.ctrlKey || event.metaKey
-    const operations = previewOperations(document, state, shiftHeld.value, snapThreshold.value)
-    if (operations.length === 0 || !editor.commit(operations)) return
-    if (state.kind !== 'drawing') return
-    editor.select([state.nodeId])
-    editor.setTool('select')
-    if (state.tool === 'text') editor.startTextEdit(state.nodeId, true)
+    commitDrag(
+      editor,
+      state,
+      previewOperations(document, state, shiftHeld.value, snapThreshold.value)
+    )
   }
 
   const onDoubleClick = (event: MouseEvent): void =>
@@ -502,12 +533,22 @@ export const useCanvasInteraction = (editor: EditorStore): CanvasInteraction => 
       const index = hitIndex.value
       if (!document || !index || event.button === SECONDARY_BUTTON) return
       ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+      // A second finger turns the drag into a pan and zoom, dropping what the first one started.
+      // ponytail: a pen point or a selection the first finger made stays; delay the press if it annoys.
+      if (pinch.down(event)) {
+        interaction.value = { kind: 'idle' }
+        return
+      }
       shiftHeld.value = event.shiftKey
       snapDisabled.value = event.ctrlKey || event.metaKey
       interaction.value = startDrag(editor, document, index, event, spaceHeld.value)
     },
     onPointerMove,
     onPointerUp,
+    onPointerCancel: (event: PointerEvent) => {
+      pinch.up(event)
+      interaction.value = { kind: 'idle' }
+    },
     onDoubleClick,
     onPointerLeave: () => {
       hoveredId.value = undefined

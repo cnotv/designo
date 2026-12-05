@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { usePinch } from '../composables/usePinch.ts'
 import { useSharedDocument } from '../composables/useSharedDocument.ts'
 import { fileLink, signInLink } from '../editing/fileLinks.ts'
 import { resolveSharedPageId, showPage } from '../editing/pages.ts'
@@ -100,10 +101,18 @@ const onWheel = (event: WheelEvent): void => {
   const point = { x: event.offsetX, y: event.offsetY }
   viewport.value = zoomAt(viewport.value, point, Math.exp(-event.deltaY * WHEEL_ZOOM_SPEED))
 }
-// ponytail: one pointer drags; touch zooms with the buttons, add pinch if phones need it.
-const onPointerDown = (event: PointerEvent): void =>
-  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+const pinch = usePinch(
+  () => viewport.value,
+  (next) => {
+    viewport.value = next
+  }
+)
+const onPointerDown = (event: PointerEvent): void => {
+  ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+  pinch.down(event)
+}
 const onPointerMove = (event: PointerEvent): void => {
+  if (pinch.move(event)) return
   if (!(event.currentTarget as HTMLElement).hasPointerCapture(event.pointerId)) return
   viewport.value = panBy(viewport.value, event.movementX, event.movementY)
 }
@@ -146,7 +155,7 @@ watchEffect(() => {
 </script>
 
 <template>
-  <div v-if="state.status === 'loading'" class="bg-background h-screen" />
+  <div v-if="state.status === 'loading'" class="bg-background h-dvh" />
   <main v-else-if="!shown" class="bg-background flex h-screen items-center justify-center p-4">
     <Card class="w-full max-w-sm">
       <CardHeader>
@@ -155,7 +164,7 @@ watchEffect(() => {
       </CardHeader>
     </Card>
   </main>
-  <main v-else class="bg-background flex h-screen flex-col overflow-hidden">
+  <main v-else class="bg-background flex h-dvh flex-col overflow-hidden">
     <header class="flex flex-wrap items-center gap-2 border-b p-2 text-sm">
       <h1 class="truncate font-medium">{{ shown.document.name }}</h1>
       <Badge variant="secondary">View only</Badge>
@@ -196,6 +205,8 @@ watchEffect(() => {
         @wheel="onWheel"
         @pointerdown="onPointerDown"
         @pointermove="onPointerMove"
+        @pointerup="pinch.up"
+        @pointercancel="pinch.up"
       />
     </div>
   </main>

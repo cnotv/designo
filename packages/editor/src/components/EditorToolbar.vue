@@ -113,7 +113,9 @@ const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}
 </script>
 
 <template>
-  <header class="bg-background flex h-11 items-center gap-2 border-b px-2">
+  <header
+    class="bg-background flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 border-b px-2 py-1"
+  >
     <Tooltip>
       <TooltipTrigger as-child>
         <Button
@@ -128,8 +130,8 @@ const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}
       </TooltipTrigger>
       <TooltipContent>{{ isLeftPanelOpen ? 'Hide' : 'Show' }} left panel</TooltipContent>
     </Tooltip>
-    <span class="px-2 text-sm font-semibold">Designo</span>
-    <Separator orientation="vertical" class="h-6!" />
+    <span class="px-2 text-sm font-semibold max-md:hidden">Designo</span>
+    <Separator orientation="vertical" class="h-6! max-md:hidden" />
     <ToggleGroup v-model="selectedTool" type="single" size="sm" aria-label="Tools">
       <Tooltip v-for="entry in moveTools" :key="entry.tool">
         <TooltipTrigger as-child>
@@ -233,7 +235,9 @@ const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}
     </Tooltip>
     <div class="ml-auto flex items-center gap-2">
       <span v-if="saveError" class="text-destructive" role="alert">{{ saveError }}</span>
-      <span v-else-if="isDemo" class="text-muted-foreground">Demo: edits stay in this tab</span>
+      <span v-else-if="isDemo" class="text-muted-foreground max-md:hidden"
+        >Demo: edits stay in this tab</span
+      >
       <Tooltip>
         <TooltipTrigger as-child>
           <Button variant="ghost" size="sm" aria-label="Zoom to fit" @click="editor.zoomToFit">
@@ -256,7 +260,7 @@ const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}
       <ThemeMenu />
       <Tooltip>
         <TooltipTrigger as-child>
-          <Button variant="ghost" size="icon-sm" as-child>
+          <Button variant="ghost" size="icon-sm" class="max-md:hidden" as-child>
             <a
               :href="REPOSITORY_URL"
               target="_blank"

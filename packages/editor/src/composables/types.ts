@@ -225,9 +225,22 @@ export interface CanvasInteraction {
   onPointerDown: (event: PointerEvent) => void
   onPointerMove: (event: PointerEvent) => void
   onPointerUp: (event: PointerEvent) => void
+  onPointerCancel: (event: PointerEvent) => void
   onPointerLeave: () => void
   onDoubleClick: (event: MouseEvent) => void
   onWheel: (event: WheelEvent) => void
+}
+
+export interface Pinch {
+  down: (event: PointerEvent) => boolean
+  move: (event: PointerEvent) => boolean
+  up: (event: PointerEvent) => boolean
+}
+
+export interface PinchGesture {
+  viewport: Viewport
+  ids: readonly [number, number]
+  points: readonly [Point, Point]
 }
 
 export interface ExportController {

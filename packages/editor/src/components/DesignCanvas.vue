@@ -215,6 +215,7 @@ watchEffect(drawMarks)
         @pointerdown="interaction.onPointerDown"
         @pointermove="onPointerMove"
         @pointerup="interaction.onPointerUp"
+        @pointercancel="interaction.onPointerCancel"
         @pointerleave="onPointerLeave"
         @dblclick="interaction.onDoubleClick"
       />
