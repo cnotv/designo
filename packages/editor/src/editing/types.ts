@@ -34,6 +34,7 @@ export type DrawingTool = 'frame' | 'rectangle' | 'ellipse' | 'text' | 'line'
 /** Tools that build a path point by point, with clicks, rather than by dragging out a box. */
 export type PathTool = 'pen' | 'polygon'
 
+/** `hand` moves the view and never touches the design. */
 export type Tool = 'select' | 'hand' | DrawingTool | PathTool
 
 /**
@@ -79,6 +80,13 @@ export type ResizeHandle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
 export type Interaction =
   | { kind: 'idle' }
   | { kind: 'panning'; startScreen: Point; startViewport: Viewport }
+  /** Two fingers on the canvas, which move and zoom the view together. */
+  | {
+      kind: 'pinching'
+      pointerIds: readonly [number, number]
+      startFingers: readonly [Point, Point]
+      startViewport: Viewport
+    }
   | { kind: 'moving'; nodeIds: readonly string[]; startWorld: Point; currentWorld: Point }
   | {
       kind: 'resizing'

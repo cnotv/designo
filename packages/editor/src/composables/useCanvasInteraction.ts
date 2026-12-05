@@ -40,9 +40,9 @@ import type {
 } from '../editing/types.ts'
 import { createNodeId } from '../lib/nodeIds.ts'
 import { panBy, screenToWorld, worldToScreen, zoomAt } from '../editing/viewport.ts'
+import { usePinch } from './usePinch.ts'
 import type { EditorStore } from '../stores/types.ts'
 import type { CanvasInteraction } from './types.ts'
-import { pointerOnCanvas, usePinch } from './usePinch.ts'
 
 // A pen point dragged less than this, in world units, stays a corner.
 const PEN_DRAG_THRESHOLD = 3
@@ -79,9 +79,16 @@ interface HandleHit {
   rotation: number
 }
 
-// Every drag but a pan follows the pointer in world units.
+const pointerOnCanvas = (event: MouseEvent): Point => {
+  const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  return { x: event.clientX - box.left, y: event.clientY - box.top }
+}
+
+// Every drag but a pan or a pinch follows the pointer in world units.
 const followPointer = (state: Interaction, world: Point): Interaction =>
-  state.kind === 'idle' || state.kind === 'panning' ? state : { ...state, currentWorld: world }
+  state.kind === 'idle' || state.kind === 'panning' || state.kind === 'pinching'
+    ? state
+    : { ...state, currentWorld: world }
 
 const difference = (from: Point, to: Point): Point => ({ x: to.x - from.x, y: to.y - from.y })
 
@@ -277,10 +284,10 @@ const startDrag = (
 ): Interaction => {
   const screen = pointerOnCanvas(event)
   const world = screenToWorld(editor.viewport, screen)
-  if (event.button === MIDDLE_BUTTON || spaceHeld || editor.tool === 'hand') {
+  const tool = editor.tool
+  if (event.button === MIDDLE_BUTTON || spaceHeld || tool === 'hand') {
     return { kind: 'panning', startScreen: screen, startViewport: editor.viewport }
   }
-  const tool = editor.tool
   if (tool === 'select') {
     return (
       startPathEditDrag(editor, world) ?? startSelectToolDrag(editor, document, index, event, world)
@@ -393,6 +400,7 @@ const doubleClickAt = (
   index: SpatialIndex | undefined,
   world: Point
 ): void => {
+  if (editor.tool === 'hand') return
   if (editor.pathDraft) {
     editor.finishPathDraft()
     return
@@ -411,31 +419,12 @@ const doubleClickAt = (
 
 const zoomOrPan = (editor: EditorStore, event: WheelEvent): void => {
   event.preventDefault()
-  if (event.ctrlKey || event.metaKey) {
+  if (event.ctrlKey || event.metaKey || editor.tool === 'hand') {
     const factor = Math.exp(-event.deltaY * WHEEL_ZOOM_SPEED)
     editor.setViewport(zoomAt(editor.viewport, pointerOnCanvas(event), factor))
     return
   }
   editor.setViewport(panBy(editor.viewport, -event.deltaX, -event.deltaY))
-}
-
-const useEditorPinch = (editor: EditorStore) =>
-  usePinch(
-    () => editor.viewport,
-    (viewport) => editor.setViewport(viewport)
-  )
-
-// A finished drag is one commit; a drawn node is then selected, and a text box opened to type in.
-const commitDrag = (
-  editor: EditorStore,
-  state: Interaction,
-  operations: DesignOperation[]
-): void => {
-  if (operations.length === 0 || !editor.commit(operations)) return
-  if (state.kind !== 'drawing') return
-  editor.select([state.nodeId])
-  editor.setTool('select')
-  if (state.tool === 'text') editor.startTextEdit(state.nodeId, true)
 }
 
 /**
@@ -460,7 +449,7 @@ export const useCanvasInteraction = (editor: EditorStore): CanvasInteraction => 
   )
 
   const hitIndex = useHitIndex(editor)
-  const pinch = useEditorPinch(editor)
+  const pinch = usePinch(editor, interaction)
 
   const worldAt = (event: MouseEvent): Point =>
     screenToWorld(editor.viewport, pointerOnCanvas(event))
@@ -471,7 +460,7 @@ export const useCanvasInteraction = (editor: EditorStore): CanvasInteraction => 
   }
 
   const onPointerMove = (event: PointerEvent): void => {
-    if (pinch.move(event)) return
+    if (pinch.move(event.pointerId, pointerOnCanvas(event))) return
     shiftHeld.value = event.shiftKey
     snapDisabled.value = event.ctrlKey || event.metaKey
     const state = interaction.value
@@ -497,17 +486,18 @@ export const useCanvasInteraction = (editor: EditorStore): CanvasInteraction => 
   }
 
   const onPointerUp = (event: PointerEvent): void => {
-    if (pinch.up(event)) return
+    if (pinch.lift(event.pointerId)) return
     const state = followPointer(interaction.value, worldAt(event))
     const document = editor.document
     interaction.value = { kind: 'idle' }
     if (!document) return
     snapDisabled.value = event.ctrlKey || event.metaKey
-    commitDrag(
-      editor,
-      state,
-      previewOperations(document, state, shiftHeld.value, snapThreshold.value)
-    )
+    const operations = previewOperations(document, state, shiftHeld.value, snapThreshold.value)
+    if (operations.length === 0 || !editor.commit(operations)) return
+    if (state.kind !== 'drawing') return
+    editor.select([state.nodeId])
+    editor.setTool('select')
+    if (state.tool === 'text') editor.startTextEdit(state.nodeId, true)
   }
 
   const onDoubleClick = (event: MouseEvent): void =>
@@ -533,20 +523,16 @@ export const useCanvasInteraction = (editor: EditorStore): CanvasInteraction => 
       const index = hitIndex.value
       if (!document || !index || event.button === SECONDARY_BUTTON) return
       ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
-      // A second finger turns the drag into a pan and zoom, dropping what the first one started.
-      // ponytail: a pen point or a selection the first finger made stays; delay the press if it annoys.
-      if (pinch.down(event)) {
-        interaction.value = { kind: 'idle' }
-        return
-      }
+      if (pinch.press(event.pointerId, pointerOnCanvas(event))) return
       shiftHeld.value = event.shiftKey
       snapDisabled.value = event.ctrlKey || event.metaKey
       interaction.value = startDrag(editor, document, index, event, spaceHeld.value)
     },
     onPointerMove,
     onPointerUp,
+    // The browser took the touch over, so the drag it was part of is dropped, not committed.
     onPointerCancel: (event: PointerEvent) => {
-      pinch.up(event)
+      pinch.lift(event.pointerId)
       interaction.value = { kind: 'idle' }
     },
     onDoubleClick,

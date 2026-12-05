@@ -12,7 +12,7 @@ import { fileLink, signInLink } from '../editing/fileLinks.ts'
 import { resolveSharedPageId, showPage } from '../editing/pages.ts'
 import { sharedPageFromSearch, sharedPageLink } from '../editing/shareLinks.ts'
 import { indexDocument } from '../editing/spatialIndex.ts'
-import type { Viewport } from '../editing/types.ts'
+import type { Interaction, Viewport } from '../editing/types.ts'
 import { fitViewportToContent, getContentBounds, panBy, zoomAt } from '../editing/viewport.ts'
 import { createCanvas2dRenderer } from '../rendering/canvas2dRenderer.ts'
 import { onImageLoaded } from '../rendering/imageCache.ts'
@@ -101,20 +101,32 @@ const onWheel = (event: WheelEvent): void => {
   const point = { x: event.offsetX, y: event.offsetY }
   viewport.value = zoomAt(viewport.value, point, Math.exp(-event.deltaY * WHEEL_ZOOM_SPEED))
 }
+// The editor's pinch, over a view that has nothing to select.
+const gesture = ref<Interaction>({ kind: 'idle' })
 const pinch = usePinch(
-  () => viewport.value,
-  (next) => {
-    viewport.value = next
-  }
+  {
+    selection: [],
+    select: () => {},
+    get viewport() {
+      return viewport.value
+    },
+    setViewport: (next) => {
+      viewport.value = next
+    }
+  },
+  gesture
 )
 const onPointerDown = (event: PointerEvent): void => {
   ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
-  pinch.down(event)
+  pinch.press(event.pointerId, { x: event.offsetX, y: event.offsetY })
 }
 const onPointerMove = (event: PointerEvent): void => {
-  if (pinch.move(event)) return
+  if (pinch.move(event.pointerId, { x: event.offsetX, y: event.offsetY })) return
   if (!(event.currentTarget as HTMLElement).hasPointerCapture(event.pointerId)) return
   viewport.value = panBy(viewport.value, event.movementX, event.movementY)
+}
+const onPointerEnd = (event: PointerEvent): void => {
+  pinch.lift(event.pointerId)
 }
 
 const textRuntime = getSharedTextRuntime()
@@ -205,8 +217,8 @@ watchEffect(() => {
         @wheel="onWheel"
         @pointerdown="onPointerDown"
         @pointermove="onPointerMove"
-        @pointerup="pinch.up"
-        @pointercancel="pinch.up"
+        @pointerup="onPointerEnd"
+        @pointercancel="onPointerEnd"
       />
     </div>
   </main>

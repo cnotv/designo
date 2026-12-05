@@ -99,6 +99,33 @@ export const panBy = (viewport: Viewport, deltaX: number, deltaY: number): Viewp
   offsetY: viewport.offsetY + deltaY
 })
 
+const middleOf = ([first, second]: readonly [Point, Point]): Point => ({
+  x: (first.x + second.x) / 2,
+  y: (first.y + second.y) / 2
+})
+
+const spreadOf = ([first, second]: readonly [Point, Point]): number =>
+  Math.hypot(first.x - second.x, first.y - second.y)
+
+/**
+ * Follows two fingers: their spread zooms, and the point between them stays under them.
+ * @param viewport - The view when the second finger landed.
+ * @param startFingers - Where the two fingers were then, in CSS pixels.
+ * @param fingers - Where they are now.
+ * @returns The new viewport.
+ */
+export const pinchViewport = (
+  viewport: Viewport,
+  startFingers: readonly [Point, Point],
+  fingers: readonly [Point, Point]
+): Viewport => {
+  const start = middleOf(startFingers)
+  const now = middleOf(fingers)
+  // Fingers on the very same pixel have no spread to compare against.
+  const factor = spreadOf(fingers) / (spreadOf(startFingers) || 1) || 1
+  return panBy(zoomAt(viewport, start, factor), now.x - start.x, now.y - start.y)
+}
+
 /**
  * Moves the view so the point at the middle of the canvas stays at the middle when the canvas
  * grows or shrinks, as when a side panel is hidden: the content stays in view instead of sliding

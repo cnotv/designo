@@ -161,7 +161,7 @@ files to switch between and delete; they come back when the page reloads.
 | Tool      | Key | Does                                              |
 | --------- | --- | ------------------------------------------------- |
 | Move      | V   | Select, move and resize                           |
-| Hand      | H   | Drag to pan the canvas                            |
+| Hand      | H   | Drag to move the canvas, scroll to zoom           |
 | Frame     | F   | Draw a frame; shapes drawn inside it belong to it |
 | Rectangle | R   | Draw a rectangle                                  |
 | Ellipse   | O   | Draw an ellipse                                   |
@@ -174,6 +174,9 @@ files to switch between and delete; they come back when the page reloads.
 The shape tools (Rectangle, Ellipse, Line, Pen and Polygon) share one toolbar button with a menu; the
 button shows the shape used last. Drag to draw; a click without a drag draws at a default size. Hold Shift for a square or a
 circle. After drawing, the editor returns to Move.
+
+The Hand never selects or changes anything. On a touch screen it moves the canvas with one finger,
+and with any tool two fingers pinch to zoom and move the view.
 
 ## Paths and boolean operations
 
@@ -595,6 +598,7 @@ same PDF through `export_pdf`, and the same code through `export_code`.
 | Scroll                   | Pan                                                |
 | Space-drag, middle-drag  | Pan                                                |
 | Ctrl/Cmd scroll, pinch   | Zoom at the pointer                                |
+| Scroll with the Hand     | Zoom at the pointer                                |
 | Shift 1                  | Zoom to fit                                        |
 | Shift 0                  | Zoom to 100%                                       |
 | Shift Ctrl/Cmd E         | Export again                                       |
