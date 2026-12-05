@@ -379,6 +379,15 @@ registration at `/register` (RFC 7591, public clients only), `/authorize`, `/tok
   more. The editor's dialog is `ConnectedAgentsDialog.vue`; what it does with the answers is pure,
   in `packages/editor/src/editing/connectedAgents.ts`.
 
+**View links.** `shares.json` in the data folder (mode 0600) maps a random 256-bit token to one
+account's file. The owner switches it with `GET`, `POST` and `DELETE` on `/api/files/<id>/share`
+(cookie and same-origin check). `GET /api/shared/<token>` needs no session and is the only thing
+open without one: the file without its comments and library records, and below it only the
+pictures and uploaded fonts that file names. Nothing under the route changes anything, and it has
+no live connection: the viewer (`ShareViewer.vue`, at `/?share=<token>`) polls. The owner's status
+is read on every request, so blocking an account closes its links. The routes are in
+`packages/editor/server/shareRoutes.ts`.
+
 The pieces: `packages/auth/src/oauth/` (store, authorization codes, PKCE, redirect URI rules,
 consent token, rate limiter) holds the logic without HTTP; `packages/editor/server/` has the
 routes (`oauthRoutes.ts`, `authorizeRoute.ts`, `tokenRoutes.ts`, `registrationRoute.ts`,

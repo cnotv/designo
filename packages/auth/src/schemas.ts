@@ -34,3 +34,10 @@ export const loginAttemptSchema = z.object({
   returnTo: z.string().optional(),
   expiresAt: z.number()
 })
+
+export const sharesFileSchema = z.object({
+  formatVersion: z.literal(1),
+  shares: z.array(
+    z.object({ token: z.string().min(1), accountId: accountIdSchema, fileId: z.string().min(1) })
+  )
+})

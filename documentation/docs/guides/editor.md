@@ -60,6 +60,22 @@ someone signed out comes back to the file after signing in. A link to a deleted 
 shows the first file. In the demo without a server, only the bundled samples have links that work
 elsewhere, since files made there live in one tab.
 
+## Sharing for viewing
+
+With sign-in on, **Share** in the toolbar creates a view link for the open file. Anyone with the
+link can look at that file without signing in: they pan, zoom and switch design pages, and see the
+owner's changes within a few seconds. They cannot edit, export or read comments. Component pages
+are not shown. The whole design is sent to the viewer, hidden layers and component pages
+included, so share only files that hold nothing private.
+
+Only the file's owner can edit it. The owner who opens their own link gets an **Edit** button, and
+a visitor who is not signed in gets **Sign in to edit**, which returns to the link.
+
+**Stop sharing** ends the link for good; creating one again makes a new link. A link also stops
+working when its file is deleted or its owner is blocked. Without sign-in there is no Share button,
+since everyone who reaches the server can already open every file. The static demo's Share button
+shows the viewer on a bundled sample.
+
 ## Deleting files
 
 Hover a file in the **Files** list to show its trash button. It asks for confirmation, then

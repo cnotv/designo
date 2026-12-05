@@ -11,8 +11,8 @@ import {
   type VerifiedIdentity
 } from '@designo/auth'
 import { createFakeIdentityProvider } from '@designo/auth/testing'
-import { createDocument } from '@designo/core'
-import { readDocument, writeDocument } from '@designo/storage'
+import { applyOperations, createDocument } from '@designo/core'
+import { readDocument, writeAsset, writeDocument } from '@designo/storage'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createProductionServer } from './createProductionServer.ts'
 
@@ -995,5 +995,122 @@ describe('what is never exposed', () => {
     const response = await request('/api/me', withCookie(cookie))
     expect(response.status).toBe(500)
     expect(await response.json()).toEqual({ error: 'Internal error' })
+  })
+})
+
+describe('view links', () => {
+  const createFile = async (cookie: string): Promise<string> => {
+    const response = await request('/api/files', {
+      method: 'POST',
+      ...withCookie(cookie, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ name: 'Shown' })
+    })
+    return (await response.json()).fileId
+  }
+
+  const share = async (cookie: string, fileId: string): Promise<string> => {
+    const response = await request(`/api/files/${fileId}/share`, {
+      method: 'POST',
+      ...withCookie(cookie)
+    })
+    return (await response.json()).token
+  }
+
+  it('are off until the owner switches them on, and owner only', async () => {
+    const owner = await signInAs('admin')
+    const other = await signInAs('friend')
+    const fileId = await createFile(owner)
+    const before = await request(`/api/files/${fileId}/share`, withCookie(owner))
+    expect(await before.json()).toEqual({ token: null })
+    expect((await request(`/api/files/${fileId}/share`, { method: 'POST' })).status).toBe(401)
+    const foreign = await request(`/api/files/${fileId}/share`, {
+      method: 'POST',
+      ...withCookie(other)
+    })
+    expect(foreign.status).toBe(404)
+  })
+
+  it('refuse a request another site makes', async () => {
+    const owner = await signInAs('admin')
+    const fileId = await createFile(owner)
+    const forged = await request(`/api/files/${fileId}/share`, {
+      method: 'POST',
+      ...withCookie(owner, { Origin: 'https://elsewhere.example.com' })
+    })
+    expect(forged.status).toBe(403)
+  })
+
+  it('show the file to a visitor without a session, and to nobody a way to change it', async () => {
+    const owner = await signInAs('admin')
+    const fileId = await createFile(owner)
+    const token = await share(owner, fileId)
+    const seen = await request(`/api/shared/${token}`)
+    expect(seen.status).toBe(200)
+    expect(await seen.json()).toMatchObject({
+      document: { id: fileId, name: 'Shown' },
+      viewer: { kind: 'signed-out' }
+    })
+    expect((await request(`/api/shared/${token}`, { method: 'POST' })).status).toBe(405)
+    expect((await request(`/api/shared/${token}/operations`, { method: 'POST' })).status).toBe(405)
+    expect((await request(`/api/files/${fileId}`)).status).toBe(401)
+  })
+
+  it('tell the owner which file to edit, and anyone else only that they are signed in', async () => {
+    const owner = await signInAs('admin')
+    const other = await signInAs('friend')
+    const fileId = await createFile(owner)
+    const token = await share(owner, fileId)
+    const asOwner = await request(`/api/shared/${token}`, withCookie(owner))
+    expect((await asOwner.json()).viewer).toEqual({ kind: 'owner', fileId })
+    const asOther = await request(`/api/shared/${token}`, withCookie(other))
+    expect((await asOther.json()).viewer).toEqual({ kind: 'signed-in' })
+  })
+
+  it('reach only the pictures the shared file uses', async () => {
+    const owner = await signInAs('admin')
+    const fileId = await createFile(owner)
+    const token = await share(owner, fileId)
+    const folder = accountDirectory(dataDirectory, await accountIdOf('admin@example.com'))
+    const png = Buffer.from(
+      '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489',
+      'hex'
+    )
+    const used = await writeAsset(folder, png)
+    const unused = await writeAsset(folder, Buffer.concat([png, Buffer.from([0])]))
+    const document = await readDocument(folder, fileId)
+    const pageId = Object.values(document.nodes).find((node) => node.type === 'page')?.id ?? ''
+    const applied = applyOperations(document, [
+      {
+        kind: 'create',
+        id: 'picture',
+        type: 'rectangle',
+        parentId: pageId,
+        properties: { imageAsset: used }
+      }
+    ])
+    if (!applied.ok) throw new Error(applied.error)
+    await writeDocument(folder, applied.document)
+    expect((await request(`/api/shared/${token}/assets/${used}`)).status).toBe(200)
+    expect((await request(`/api/shared/${token}/assets/${unused}`)).status).toBe(404)
+    expect(await (await request(`/api/shared/${token}/fonts`)).json()).toEqual([])
+  })
+
+  it('stop working when switched off, when the owner is blocked and when made up', async () => {
+    const owner = await signInAs('admin')
+    const friend = await signInAs('friend')
+    const friendToken = await share(friend, await createFile(friend))
+    await setStatusOnDisk('friend@team.example.com', 'blocked')
+    expect((await request(`/api/shared/${friendToken}`)).status).toBe(404)
+
+    const fileId = await createFile(owner)
+    const token = await share(owner, fileId)
+    await request(`/api/files/${fileId}/share`, { method: 'DELETE', ...withCookie(owner) })
+    expect((await request(`/api/shared/${token}`)).status).toBe(404)
+    expect((await request('/api/shared/made-up')).status).toBe(404)
+  })
+
+  it('do not exist with sign-in off', async () => {
+    const open = await startHarness('sign-in-off')
+    expect(await (await request('/api/shared/anything', {}, open)).text()).toBe('static editor')
   })
 })

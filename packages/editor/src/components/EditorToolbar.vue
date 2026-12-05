@@ -14,6 +14,7 @@ import {
   PanelLeft,
   PanelRight,
   Redo2,
+  Share2,
   Square,
   Type,
   Undo2
@@ -36,9 +37,11 @@ import { useFilesStore } from '../stores/files.ts'
 import { useImageInsertion } from '../composables/useImageInsertion.ts'
 import type { SignedInAccount, Tool } from '../editing/types.ts'
 import AccountMenu from './AccountMenu.vue'
+import ShareDialog from './ShareDialog.vue'
 import ThemeMenu from './ThemeMenu.vue'
 
 defineProps<{ account?: SignedInAccount }>()
+const isShareOpen = ref(false)
 const emit = defineEmits<{ signOut: []; accessRefused: [] }>()
 const isLeftPanelOpen = defineModel<boolean>('leftPanelOpen', { required: true })
 const isRightPanelOpen = defineModel<boolean>('rightPanelOpen', { required: true })
@@ -240,6 +243,16 @@ const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}
         </TooltipTrigger>
         <TooltipContent>Zoom to fit <Kbd>Shift 1</Kbd></TooltipContent>
       </Tooltip>
+      <!-- Without sign-in everything is already open, so only an account or the demo shares. -->
+      <template v-if="(account || isDemo) && files.selectedFileId">
+        <Button variant="outline" size="sm" @click="isShareOpen = true"><Share2 /> Share</Button>
+        <ShareDialog
+          v-model:open="isShareOpen"
+          :file-id="files.selectedFileId"
+          :is-demo="isDemo"
+          @access-refused="emit('accessRefused')"
+        />
+      </template>
       <ThemeMenu />
       <Tooltip>
         <TooltipTrigger as-child>
