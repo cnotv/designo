@@ -13,7 +13,7 @@ same way.
 ## Signing in and accounts
 
 On a server with [Sign in with Google](./self-hosting.md#sign-in-with-google) turned on, the editor
-opens on a sign-in page. A new account waits on a "Waiting for approval" screen until an admin
+opens on a sign-in page; only a [view link](#sharing-for-viewing) opens without it. A new account waits on a "Waiting for approval" screen until an admin
 approves it, and a blocked account sees "Access refused". Once approved, your name sits at the
 right of the toolbar: its menu shows who you are and has **Sign out**, which also ends the
 account's other sessions. Without sign-in, nothing of this appears.
@@ -49,32 +49,85 @@ The theme button in the top bar offers **Light**, **Dark** and **System**. Syste
 follows your operating system. The choice is remembered in this browser. Only the editor changes:
 designs and exports keep their own colours.
 
-## Sharing a file
+## Linking to a file
 
 The address bar names the open file, as in `/?file=file-8b41d07a`, and the browser's back and forward
 buttons move between the files you opened. Hover a file in the **Files** list and press the link
 button to copy its address. Whoever opens it lands on that file.
 
-A link gives no access of its own. On a server with sign-in, only an approved account can open it;
-someone signed out comes back to the file after signing in. A link to a deleted file says so and
+A file address gives no access of its own. On a server with sign-in, only an approved account can
+open it; someone signed out comes back to the file after signing in. To show a design to someone
+without an account, create a [view link](#sharing-for-viewing) instead. A link to a deleted file says so and
 shows the first file. In the demo without a server, only the bundled samples have links that work
 elsewhere, since files made there live in one tab.
 
 ## Sharing for viewing
 
-With sign-in on, **Share** in the toolbar creates a view link for the open file. Anyone with the
-link can look at that file without signing in: they pan, zoom and switch design pages, and see the
-owner's changes within a few seconds. They cannot edit, export or read comments. Component pages
-are not shown. The whole design is sent to the viewer, hidden layers and component pages
-included, so share only files that hold nothing private.
+A **view link** shows one design to anyone who has it, with no account and no sign-in. It needs a
+server with [Sign in with Google](./self-hosting.md#sign-in-with-google) turned on. Sharing is off
+for every file until its owner switches it on.
 
-Only the file's owner can edit it. The owner who opens their own link gets an **Edit** button, and
-a visitor who is not signed in gets **Sign in to edit**, which returns to the link.
+The two kinds of link are different:
 
-**Stop sharing** ends the link for good; creating one again makes a new link. A link also stops
-working when its file is deleted or its owner is blocked. Without sign-in there is no Share button,
-since everyone who reaches the server can already open every file. The static demo's Share button
-shows the viewer on a bundled sample.
+| Link         | Looks like        | Who can open it               | What they can do |
+| ------------ | ----------------- | ----------------------------- | ---------------- |
+| File address | `/?file=<id>`     | Only the account that owns it | Edit             |
+| View link    | `/?share=<token>` | Anyone who has the link       | Look             |
+
+### Creating and ending a link
+
+![The Share dialog with a view link, a Copy button, Open the viewer and Stop sharing](/img/share-dialog.png)
+
+1. Open the file and press **Share** in the toolbar.
+2. Press **Create view link**.
+3. Press **Copy** and send the link, or press **Open the viewer** to see what the other person sees.
+
+Opening the dialog again shows the same link: a file has at most one. **Stop sharing** ends it for
+good, and anyone who has it open loses the design within a few seconds. Creating a link again makes
+a new address, so the old one stays dead.
+
+A link also stops working when its file is deleted, and while its owner's account is blocked or
+waiting for approval. Approving the account again brings its links back.
+
+### What a visitor sees
+
+![The viewer: the file name marked View only, zoom buttons and the design](/img/share-viewer.png)
+
+| The visitor can                                     | The visitor cannot                       |
+| --------------------------------------------------- | ---------------------------------------- |
+| Pan by dragging or scrolling                        | Select, move or change anything          |
+| Zoom with Ctrl or Cmd and the wheel, or the buttons | See the layers or properties panels      |
+| Fit the design to the window                        | Export a picture, a PDF or code          |
+| Switch between design pages                         | Read or write comments                   |
+| Switch between light and dark                       | See who else is looking, or their cursor |
+
+The viewer picks up the owner's changes by asking the server every three seconds. On a touch
+screen, drag with one finger and zoom with the buttons; pinching does not zoom yet. Component pages
+are not offered in the page switcher.
+
+**The whole file is sent to the visitor's browser**, including hidden layers and component pages,
+and someone who knows how can read them there. Comments and the records of where library components
+came from are left out. Share only files that hold nothing private.
+
+### Editing from a view link
+
+Only the account that owns the file can edit it. The top bar of the viewer depends on who is
+looking:
+
+- Not signed in: **Sign in to edit**, which comes back to the same link after Google sign-in.
+- Signed in as the owner: **Edit**, which opens the file in the editor.
+- Signed in as anyone else: neither button. The design stays view only.
+
+Anyone who gets the link can pass it on. Treat it like a key, and press **Stop sharing** when it has
+gone further than you meant.
+
+### Without a server
+
+With sign-in off there is no **Share** button, since everyone who reaches the server can already
+open and edit every file. The static demo has the button so the viewer can be tried: its link,
+`/?share=sample`, shows a bundled sample and shares nothing.
+
+Agents cannot create or end view links: there is no MCP tool for it.
 
 ## Deleting files
 

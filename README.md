@@ -22,7 +22,10 @@ pnpm build && pnpm start     # http://127.0.0.1:3000
 
 Or with Docker: `docker compose up -d --build`, on port 3020.
 
-On a cloud server, put your reverse proxy in front of port 3020 with a login.
+On a cloud server, put your reverse proxy in front of port 3020 with a login, or turn on
+[Sign in with Google](https://cnotv.github.io/designo/guides/self-hosting#sign-in-with-google),
+which also lets you send [view links](https://cnotv.github.io/designo/guides/editor#sharing-for-viewing):
+anyone with one sees that design without an account, and only you can edit it.
 
 The [self-hosting guide](https://cnotv.github.io/designo/guides/self-hosting) covers Docker and
 connecting agents to it, locally or over SSH. For development, `pnpm dev` runs the
