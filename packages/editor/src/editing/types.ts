@@ -34,7 +34,7 @@ export type DrawingTool = 'frame' | 'rectangle' | 'ellipse' | 'text' | 'line'
 /** Tools that build a path point by point, with clicks, rather than by dragging out a box. */
 export type PathTool = 'pen' | 'polygon'
 
-export type Tool = 'select' | DrawingTool | PathTool
+export type Tool = 'select' | 'hand' | DrawingTool | PathTool
 
 /**
  * A point of a path being drawn, in world units. A pen point dragged out when it was placed has a

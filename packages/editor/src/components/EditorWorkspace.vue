@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { presenceColor } from '@designo/sync'
-import { useMediaQuery } from '@vueuse/core'
 import { computed, onBeforeUnmount, ref, toRef, watch } from 'vue'
 import { Separator } from '@/components/ui/separator'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -15,6 +14,7 @@ import StylesPanel from './StylesPanel.vue'
 import CommentsPanel from './CommentsPanel.vue'
 import PropertiesPanel from './PropertiesPanel.vue'
 import TextEditOverlay from './TextEditOverlay.vue'
+import { useIsNarrow } from '../composables/useIsNarrow.ts'
 import { useEditorShortcuts } from '../composables/useEditorShortcuts.ts'
 import { useCanvasInteractionStore } from '../stores/canvasInteraction.ts'
 import { useEditorStore } from '../stores/editor.ts'
@@ -48,7 +48,7 @@ watch(
 )
 
 // Below Tailwind's `md` the panels are drawers over the canvas, closed until asked for.
-const isNarrow = useMediaQuery('(max-width: 767px)')
+const isNarrow = useIsNarrow()
 const isLeftPanelOpen = ref(!isNarrow.value)
 const isRightPanelOpen = ref(!isNarrow.value)
 watch(isNarrow, (narrow) => {

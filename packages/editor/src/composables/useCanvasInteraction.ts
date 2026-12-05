@@ -277,7 +277,7 @@ const startDrag = (
 ): Interaction => {
   const screen = pointerOnCanvas(event)
   const world = screenToWorld(editor.viewport, screen)
-  if (event.button === MIDDLE_BUTTON || spaceHeld) {
+  if (event.button === MIDDLE_BUTTON || spaceHeld || editor.tool === 'hand') {
     return { kind: 'panning', startScreen: screen, startViewport: editor.viewport }
   }
   const tool = editor.tool
@@ -303,7 +303,7 @@ const pickCursor = (
   hoveredHandle: HandleTarget | undefined
 ): string => {
   if (state.kind === 'panning') return 'grabbing'
-  if (spaceHeld) return 'grab'
+  if (spaceHeld || editor.tool === 'hand') return 'grab'
   if (editor.tool !== 'select') return 'crosshair'
   if (state.kind === 'rotating') return ROTATE_CURSOR
   if (state.kind === 'resizing') return CURSOR_BY_HANDLE[state.handle]

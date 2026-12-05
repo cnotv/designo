@@ -48,7 +48,10 @@ server, new files and names live in this tab only.
 On a screen narrower than 768 px the canvas takes the whole width. The two panel buttons in the
 toolbar open the sidebars as drawers over it; touching the canvas closes them.
 
-- **Select, move, draw:** one finger, as the mouse does.
+- **Toolbar:** Move, Hand and Frame share one button, which shows the one used last. Undo and Redo
+  share another: it undoes while there is something to undo, then redoes. Press and hold it to
+  choose either.
+- **Select, move, draw:** one finger, as the mouse does. With **Hand**, one finger pans.
 - **Pan and zoom:** two fingers. Drag them to pan, spread or pinch them to zoom. A view link
   zooms the same way.
 - **Resize and rotate:** the handles take a larger touch than a mouse click.
@@ -158,6 +161,7 @@ files to switch between and delete; they come back when the page reloads.
 | Tool      | Key | Does                                              |
 | --------- | --- | ------------------------------------------------- |
 | Move      | V   | Select, move and resize                           |
+| Hand      | H   | Drag to pan the canvas                            |
 | Frame     | F   | Draw a frame; shapes drawn inside it belong to it |
 | Rectangle | R   | Draw a rectangle                                  |
 | Ellipse   | O   | Draw an ellipse                                   |

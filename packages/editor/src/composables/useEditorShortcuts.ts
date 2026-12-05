@@ -7,6 +7,7 @@ const LARGE_NUDGE_DISTANCE = 10
 
 const TOOL_BY_KEY: Record<string, Tool> = {
   v: 'select',
+  h: 'hand',
   f: 'frame',
   r: 'rectangle',
   o: 'ellipse',
