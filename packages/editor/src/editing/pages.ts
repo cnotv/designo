@@ -20,6 +20,20 @@ export const resolveActivePageId = (
   document.rootId
 
 /**
+ * Picks the page a view link shows: the one asked for when it is a design page, else the first.
+ * @param document - The document.
+ * @param chosenId - The page the address or the visitor named.
+ * @returns The id of the page to show.
+ */
+export const resolveSharedPageId = (
+  document: DesignDocument,
+  chosenId: string | undefined
+): string => {
+  const pages = getDesignPages(document)
+  return (pages.find((page) => page.id === chosenId) ?? pages[0])?.id ?? document.rootId
+}
+
+/**
  * The document as the editor sees it: the shown page is its root, so layers, selection, export
  * and the canvas read one page without each knowing about the others. Edits still apply to the
  * whole document.

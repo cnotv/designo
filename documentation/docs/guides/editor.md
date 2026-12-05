@@ -105,6 +105,11 @@ The viewer picks up the owner's changes by asking the server every three seconds
 screen, drag with one finger and zoom with the buttons; pinching does not zoom yet. Component pages
 are not offered in the page switcher.
 
+The address names the page being looked at, as `/?share=<token>&page=<page id>`. Switch page, then
+copy the address to send someone to that page; a reload and **Sign in to edit** come back to it too.
+A page that is gone opens the first one instead. The demo's `/?share=sample&page=notes` opens the
+sample's second page.
+
 **The whole file is sent to the visitor's browser**, including hidden layers and component pages,
 and someone who knows how can read them there. Comments and the records of where library components
 came from are left out. Share only files that hold nothing private.
