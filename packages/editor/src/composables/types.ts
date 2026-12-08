@@ -115,6 +115,9 @@ export interface Editor {
   pages: ComputedRef<DesignNode[]>
   activePageId: ComputedRef<string>
   showPage: (pageId: string) => void
+  /** Whether every page shows in a row; the view is read-only, and showing a page leaves it. */
+  isAllPages: Ref<boolean>
+  showAllPages: () => void
   /** Adds a page after the others and shows it. */
   addPage: () => void
   /** Adds a page laid out from a stationery template and shows it. */

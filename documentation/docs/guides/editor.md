@@ -309,9 +309,9 @@ shadow.
 ## Sidebars
 
 Every section of the two sidebars, such as Pages, Components, Layers or Export, folds and unfolds
-with a click on its title. The browser remembers which ones are folded. **Files**, **Styles** and
-**Comments** start folded and show how many entries they hold; the **Files** title also names the
-open file. A button beside a folded title unfolds its section. Where **Files** has something to
+with a click on its title. The browser remembers which ones are folded. Every title shows a count:
+files, pages, components, layers (the top level ones of the shown page), styles and comments.
+**Files**, **Styles** and **Comments** start folded; the **Files** title also names the open file. A button beside a folded title unfolds its section. Where **Files** has something to
 explain (the static demo, or no files yet), point at the icon beside its title.
 
 ## Components
@@ -409,6 +409,8 @@ A file can hold several pages, and the **Pages** list above the layers shows the
 canvas, the layers, selection and export all work on the page you pick; the others stay as they were.
 
 - **Switch:** click a page. The view fits the new page and the selection clears.
+- **See them all:** the **Show all pages** button lays the design pages out in a row on the
+  canvas. The view is read-only; pick a page to go back to editing it.
 - **Add:** the **Add page** button puts a new page after the others and shows it.
 - **From a template:** the **Add page from a template** button next to it lists stationery
   layouts: a letterhead on A4, a business card, a DL envelope and a postcard. Each adds a page

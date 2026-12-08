@@ -26,7 +26,7 @@ const onDesignPages = computed(() =>
 </script>
 
 <template>
-  <SidebarSection title="Components" class="max-h-56">
+  <SidebarSection title="Components" class="max-h-56" :count="editor.components.length">
     <template #actions>
       <Button
         variant="ghost"

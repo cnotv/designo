@@ -73,12 +73,14 @@ import {
   screenToWorld,
   zoomAt
 } from '../editing/viewport.ts'
+import { layoutAllPages } from '../editing/allPages.ts'
 import { createNodeId } from '../lib/nodeIds.ts'
 import type { FilesStore } from '../stores/types.ts'
 import type { PageActionState, DesignoFiles, Editor } from './types.ts'
 import { useTextEditing } from './useTextEditing.ts'
 
 const FIT_MARGIN = 64
+const ALL_PAGES_GAP = 80
 
 const useViewport = (document: Readonly<Ref<DesignDocument | undefined>>) => {
   const viewport = ref<Viewport>({ offsetX: 0, offsetY: 0, scale: 1 })
@@ -413,16 +415,35 @@ const resetOnFileChange = (
     chosenPageId: Ref<string | undefined>
     selection: Ref<string[]>
     history: Ref<HistoryState>
+    isAllPages: Ref<boolean>
   }
 ): void => {
   watch(
     () => files.selectedFileId,
     () => {
       state.chosenPageId.value = undefined
+      state.isAllPages.value = false
       state.selection.value = []
       state.history.value = EMPTY_HISTORY
     }
   )
+}
+
+// The rest of the editor reads the shown page as the document's root; edits go to the whole. The
+// all pages view is a read-only copy with the pages in a row, so edits are refused while it shows:
+// the coordinates in it are not the pages' own.
+const useShownDocument = (
+  wholeDocument: Readonly<Ref<DesignDocument | undefined>>,
+  activePageId: Readonly<Ref<string>>
+) => {
+  const isAllPages = ref(false)
+  const document = computed(() => {
+    if (!wholeDocument.value) return undefined
+    return isAllPages.value
+      ? layoutAllPages(wholeDocument.value, ALL_PAGES_GAP)
+      : showPage(wholeDocument.value, activePageId.value)
+  })
+  return { isAllPages, document }
 }
 
 /**
@@ -440,14 +461,13 @@ export const useEditor = (files: FilesStore, measureTextBox: TextBoxMeasurer): E
     wholeDocument.value ? resolveActivePageId(wholeDocument.value, chosenPageId.value) : ''
   )
   // The rest of the editor reads the shown page as the document's root; edits go to the whole.
-  const document = computed(() =>
-    wholeDocument.value ? showPage(wholeDocument.value, activePageId.value) : undefined
-  )
+  const { isAllPages, document } = useShownDocument(wholeDocument, activePageId)
   const pages = computed(() => (wholeDocument.value ? getPageNodes(wholeDocument.value) : []))
   const selection = ref<string[]>([])
   const tool = ref<Tool>('hand')
   const { viewport, canvasSize, zoomToFit, zoomTo } = useViewport(document)
-  const { history, commit, undo, redo } = useHistory(wholeDocument, files)
+  const { history, commit: commitToDocument, undo, redo } = useHistory(wholeDocument, files)
+  const commit: Editor['commit'] = (operations) => !isAllPages.value && commitToDocument(operations)
   const { editingText, startTextEdit, commitTextEdit } = useTextEditing(
     document,
     commit,
@@ -468,13 +488,21 @@ export const useEditor = (files: FilesStore, measureTextBox: TextBoxMeasurer): E
   }
 
   const showPageById = (pageId: string): void => {
-    if (pageId === activePageId.value) return
+    const wasAllPages = isAllPages.value
+    isAllPages.value = false
+    if (pageId === activePageId.value && !wasAllPages) return
     chosenPageId.value = pageId
     selection.value = []
     zoomToFit()
   }
 
-  resetOnFileChange(files, { chosenPageId, selection, history })
+  const showAllPages = (): void => {
+    isAllPages.value = true
+    selection.value = []
+    zoomToFit()
+  }
+
+  resetOnFileChange(files, { chosenPageId, selection, history, isAllPages })
 
   // Nodes an agent or an undo removed drop out of the selection.
   watch(document, (current) => {
@@ -517,6 +545,8 @@ export const useEditor = (files: FilesStore, measureTextBox: TextBoxMeasurer): E
         commit(createPropertyOperations(current, nodeId, patch, measureTextBox))
       ),
     showPage: showPageById,
+    isAllPages,
+    showAllPages,
     ...usePageActions({
       wholeDocument,
       activePageId,

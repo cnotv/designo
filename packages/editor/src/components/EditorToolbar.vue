@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { Separator } from '@/components/ui/separator'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { TOGGLED_ON } from '@/lib/utilities'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useEditorStore } from '../stores/editor.ts'
 import { useFilesStore } from '../stores/files.ts'
@@ -108,6 +109,7 @@ const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}
           variant="ghost"
           size="icon-sm"
           aria-label="Toggle left panel"
+          :class="TOGGLED_ON"
           :aria-pressed="isLeftPanelOpen"
           @click="isLeftPanelOpen = !isLeftPanelOpen"
         >
@@ -122,7 +124,7 @@ const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}
     <ToggleGroup v-else v-model="selectedTool" type="single" size="sm" aria-label="Tools">
       <Tooltip v-for="entry in moveTools" :key="entry.tool">
         <TooltipTrigger as-child>
-          <ToggleGroupItem :value="entry.tool" :aria-label="entry.label">
+          <ToggleGroupItem :value="entry.tool" :aria-label="entry.label" :class="TOGGLED_ON">
             <component :is="entry.icon" />
           </ToggleGroupItem>
         </TooltipTrigger>
@@ -135,7 +137,7 @@ const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}
     <ToggleGroup v-model="selectedTool" type="single" size="sm" aria-label="Text tool">
       <Tooltip v-for="entry in textTools" :key="entry.tool">
         <TooltipTrigger as-child>
-          <ToggleGroupItem :value="entry.tool" :aria-label="entry.label">
+          <ToggleGroupItem :value="entry.tool" :aria-label="entry.label" :class="TOGGLED_ON">
             <component :is="entry.icon" />
           </ToggleGroupItem>
         </TooltipTrigger>
@@ -256,6 +258,7 @@ const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}
             variant="ghost"
             size="icon-sm"
             aria-label="Toggle right panel"
+            :class="TOGGLED_ON"
             :aria-pressed="isRightPanelOpen"
             @click="isRightPanelOpen = !isRightPanelOpen"
           >
