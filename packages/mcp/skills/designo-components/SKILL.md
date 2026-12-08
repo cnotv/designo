@@ -1,9 +1,11 @@
 ---
 name: designo-components
 description: >-
-  Use when a Designo design repeats a part, such as a button, card, header or badge, or when asked
-  to design reusable components, build a component library in a file, or change every copy of a
-  part at once, or to reuse a component of another file.
+  Use whenever a Designo design holds the same part more than once, such as a tag, label, button,
+  card, header, badge, list row or sheet of identical tiles, and before building any page,
+  template or grid of similar items. Also for designing reusable components, a component library
+  in a file, changing every copy of a part at once, reusing a component of another file, and
+  keeping colours and text styles as variables instead of repeated values.
 ---
 
 # Designo Components
@@ -18,10 +20,52 @@ operations. Never delete a file, or make a new one in its place: its id, links a
 it. Edit the nodes that are there rather than removing and redrawing them. Delete only what the
 owner asks you to delete.
 
+## The rule: define once, place many
+
+Never draw the same thing twice. A part that appears a second time is a component with instances.
+A colour or text style used twice is a variable or a text style. The same logic as a web design
+system applies: one source of truth, many uses. Before the first `create`, list what repeats
+(the tiles on a sheet, the cards in a row, the footer on every page) and build each as one thing.
+
+A sheet of 18 gift tags that differ only by name is one `Tag` component, 18 `createInstance`
+operations at computed `x`, `y`, and one text override each. It is never 18 frames with 4 children
+each.
+
+| Web or app concept           | In Designo                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------------- |
+| Design token (colour)        | `setVariable`, then `bindings` on nodes, so one change reaches all                          |
+| Type scale, text style       | `setTextStyle`, then `textStyleId` on texts                                                 |
+| Spacing and size scale       | Pick a base unit (4 or 8 pt) and use only its multiples; write it on the style page         |
+| Component                    | A frame with `isComponent` on a component page                                              |
+| Instance with props          | `createInstance`, content in overrides (`<instance id>:<node id>`)                          |
+| Variant                      | A sibling component named `Tag / Birthday`, `Tag / Plain`; never a copied instance detached |
+| Atoms, molecules, organisms  | Components hold no components, so compose on the page: a layout frame filled with instances |
+| Flex row or column, gap      | A frame with `layoutMode`, gap and `fill` sizing instead of hand placed `x`, `y`            |
+| Grid                         | Rows of layout frames, or computed `x`, `y` from column and row index with one fixed gutter |
+| Layout template              | A master page (`isMaster`, `masterId`) for footer, folio and anything on every page         |
+| Content apart from structure | Names and text live in overrides or a list you loop over, never in a redrawn layout         |
+| Shared library               | `import_component` from another file; `setSharedLibrary` to publish (only when asked)       |
+| Style guide page             | One page naming the variables, text styles and components, so the next agent finds them     |
+
+## Repetition check
+
+Run it before a build, and again before you report done.
+
+1. Same name, same size and same child layers more than once, not as instances: it is a component.
+2. Same hex, font size or font in three or more places, not bound: it is a variable or a text style.
+3. Same footer, header, page number or rule on several pages: a master page.
+4. Same offset between neighbours typed by hand: a layout frame, or one computed gutter.
+5. A part that differs in one thing: an override. Differs in structure: a variant component.
+6. A detached instance is a repeat in disguise. Use `detachInstance` only for a true one off.
+
+In a file that already holds copies, do not delete them to tidy up: that breaks the rule below.
+Report each repeat to the owner, offer the component, and replace the copies only on their yes.
+
 ## 1. Look first
 
 `get_document_tree` shows the pages. A page with `isComponentPage` holds components, and a node with
-`isComponent` is one, wherever it sits. Reuse a component that fits before designing another.
+`isComponent` is one, wherever it sits. Also read the variables and text styles. Reuse a component,
+variable or style that fits before making another, then `list_libraries` for other files.
 
 ## 2. Design
 

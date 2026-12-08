@@ -248,7 +248,9 @@ The server carries its own skills, so an agent needs no outside skill pack to bu
 one of the references it lists. The server instructions tell the agent to load the matching skill
 before it builds. There are two: `designo-template`, for artist and stationery templates (a
 picture book, zine, card, poster series or letterhead set), and `designo-components`, for designing
-parts once and reusing them.
+parts once and reusing them. Its repetition check tells an agent to build a repeated part as a
+component, a repeated colour as a variable and a repeated footer as a master page, as a web design
+system does, and it maps those web concepts to Designo's operations.
 
 The built-in skill covers a short style brief, so it works alone. For deeper design craft (style
 directions, layout, colour, review), add a design skill pack next to it; the
