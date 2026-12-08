@@ -185,3 +185,5 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
 - [ ] A new MCP tool is registered in `packages/mcp/src/server.ts`, tested, and listed in
       `documentation/docs/guides/mcp.md`
 - [ ] A new package is in `documentation/docs/architecture.md`
+- [ ] A new package has a page in `documentation/docs/packages/` (what it does, how it works, the
+      libraries it uses, how to use it on its own, where it is used, known limits)

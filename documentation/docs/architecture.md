@@ -34,6 +34,9 @@ agent (Claude) ──stdio──▶ @designo/mcp ──▶ @designo/storage ─�
 | `@designo/parity`                               | built   | Draws effect cases with WebGL, resvg and the PDF writer in CI, and fails on pixel drift                                                                                                                                            |
 | `renderer`                                      | partial | WebGL2 shapes (#9) and HarfBuzz text from a glyph atlas (#10); hit testing (#11)                                                                                                                                                   |
 
+Each package has a page of its own in [Packages](packages/core.md): what it does, how it works, the
+libraries it uses, how to use it on its own, where it is used and its known limits.
+
 ## Document model
 
 A document is a flat map of nodes keyed by id. Each node has a `parentId` and an `order`
