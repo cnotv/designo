@@ -7,6 +7,7 @@ import {
   checkCreateInstance,
   checkMakeComponent,
   checkNotInsideInstance,
+  checkRepeat,
   checkNotInstancePart,
   createInstanceNode,
   getSubtreeNodes,
@@ -277,11 +278,11 @@ const applyUpdate = (
   if (libraryProblem) return failure(libraryProblem)
   const patch = withPathScaledToSize(node, operation.patch)
   const updated = { ...node, ...clampSpansToText(patch, node) }
-  const componentProblem =
-    operation.patch.isComponent && !node.isComponent
+  const problem =
+    (operation.patch.isComponent && !node.isComponent
       ? checkMakeComponent(document, updated)
-      : undefined
-  if (componentProblem) return failure(componentProblem)
+      : undefined) ?? checkRepeat(document, updated)
+  if (problem) return failure(problem)
   const withOverrides = withOverridesAfterPatch(document, updated, operation.patch)
   return withValidNode(document, withStyleLinksAfterPatch(withOverrides, node, operation.patch))
 }

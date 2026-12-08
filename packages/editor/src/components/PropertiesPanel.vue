@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DesignNodePatch } from '@designo/core'
+import { MAX_REPEAT_COUNT, type DesignNodePatch } from '@designo/core'
 import {
   AlignCenter,
   AlignJustify,
@@ -253,6 +253,12 @@ const updateNumber = (key: NumberKey, event: Event, minimum = Number.NEGATIVE_IN
     update({ [key]: Math.max(minimum, value) })
 }
 
+const updateRepeatCount = (event: Event): void => {
+  const count = Math.round(Number(inputValue(event)))
+  if (inputValue(event).trim() !== '' && Number.isFinite(count))
+    update({ repeatCount: Math.min(MAX_REPEAT_COUNT, Math.max(1, count)) })
+}
+
 const updateTextAlign = (raw: unknown): void => {
   const textAlign = readTextAlign(raw)
   if (textAlign) update({ textAlign })
@@ -447,6 +453,23 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
           </div>
         </div>
       </SidebarSection>
+      <template v-if="node.repeatOf !== undefined">
+        <Separator />
+        <SidebarSection is-inset title="Repeat">
+          <div class="flex flex-col gap-1.5 pb-1">
+            <Label for="property-repeat-count">Copies</Label>
+            <Input
+              id="property-repeat-count"
+              type="number"
+              min="1"
+              :max="MAX_REPEAT_COUNT"
+              :model-value="node.repeatCount ?? 1"
+              class="h-7 text-xs tabular-nums"
+              @change="updateRepeatCount"
+            />
+          </div>
+        </SidebarSection>
+      </template>
       <template v-if="node.type === 'frame' || (parentNode && parentNode.layoutMode !== 'none')">
         <Separator />
         <SidebarSection is-inset title="Auto layout">

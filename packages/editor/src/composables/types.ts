@@ -135,6 +135,8 @@ export interface Editor {
   componentPageHint: (pageId: string) => string | undefined
   /** Places an instance of a component in the middle of the shown page. */
   insertComponent: (componentId: string) => void
+  /** Places a repeat of a component, a frame holding a few copies in a row, in the middle of the shown page. */
+  insertRepeat: (componentId: string) => void
   /** Copies a component of another file in, unless it is already, and places an instance of it. */
   insertLibraryComponent: (component: LibraryComponent) => void
   /** Shows the page a node is on and selects it. */

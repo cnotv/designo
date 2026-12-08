@@ -337,6 +337,13 @@ A component is a part designed once and used on any page; each use is an instanc
    section, Remove component. It becomes an ordinary frame or group again, and its instances are
    detached: they keep their look as plain layers. Undo brings both back.
 
+7. **Repeat.** The repeat button beside a component places a frame with an auto layout that holds a
+   few instances in a row, as one layer. Set **Copies** in its Repeat section, from 1 to 100; the
+   copies follow the component like any instance, and the layout frame sets the direction and gap.
+
+Components, repeats and instances are folded in **Layers** until opened, so the copies and mirrored
+layers inside them do not bury the layers drawn by hand. Opening one is kept per browser.
+
 Component pages are never printed to PDF or read by the ATS check. A file always keeps one design
 page.
 
@@ -344,8 +351,8 @@ page.
 
 A component or an instance has its own mark in **Layers** and in the Components section, and the
 properties panel names it and says where it comes from: **Component**, **Instance**, **Library
-component** (a read only copy of another file's component) or **Library instance**, with the name of
-that file.
+component** (a read only copy of another file's component), **Library instance**, with the name of
+that file, or **Repeat**.
 
 ### Components from other files
 

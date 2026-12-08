@@ -613,6 +613,24 @@ const componentLibraryOperations = (): DesignOperation[] => [
     id: 'order-button:library-button-label',
     patch: { text: 'Order prints' }
   },
+  // A repeat: one layer holding three copies of the button, folded in Layers until opened.
+  {
+    kind: 'create',
+    id: 'button-row',
+    type: 'frame',
+    parentId: 'page',
+    properties: {
+      name: 'Button repeat',
+      x: 40,
+      y: -160,
+      fill: null,
+      layoutMode: 'horizontal',
+      layoutGap: 16,
+      widthSizing: 'hug',
+      heightSizing: 'hug'
+    }
+  },
+  { kind: 'update', id: 'button-row', patch: { repeatOf: 'library-button', repeatCount: 3 } },
   // A component page holding only loose layers, so the section says how to make a component of them.
   { kind: 'createPage', id: 'drafts', properties: { name: 'Drafts', isComponentPage: true } },
   {

@@ -24,6 +24,7 @@ import {
 import {
   createDetachOperations,
   createInsertInstanceOperations,
+  createInsertRepeatOperations,
   createInsertLibraryOperations,
   createInstanceOperations,
   createRemoveComponentOperations,
@@ -305,6 +306,7 @@ type PageActions = Pick<
   | 'addComponentPage'
   | 'nodeRole'
   | 'insertComponent'
+  | 'insertRepeat'
   | 'insertLibraryComponent'
   | 'showNode'
   | 'goToComponent'
@@ -364,6 +366,16 @@ const usePageActions = (state: PageActionState): PageActions => {
           pageId: state.activePageId.value,
           center: getCanvasCenter(),
           instanceId: createNodeId('instance')
+        })
+        if (state.commit(change.operations)) selection.value = change.selection
+      }),
+    insertRepeat: (componentId: string) =>
+      withWholeDocument((current) => {
+        const change = createInsertRepeatOperations(current, {
+          componentId,
+          pageId: state.activePageId.value,
+          center: getCanvasCenter(),
+          instanceId: createNodeId('repeat')
         })
         if (state.commit(change.operations)) selection.value = change.selection
       }),

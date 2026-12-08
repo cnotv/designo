@@ -12,6 +12,7 @@ import {
   LAYOUT_MODES,
   LAYOUT_SIZINGS,
   LIST_STYLES,
+  MAX_REPEAT_COUNT,
   MAX_LIST_INDENT,
   MAX_FONT_WEIGHT,
   MAX_LETTER_SPACING,
@@ -318,7 +319,9 @@ const componentLinksSchema = z.object({
   isComponent: z.boolean().optional(),
   isComponentPage: z.boolean().optional(),
   sourceId: nodeIdSchema.optional(),
-  overrides: z.array(z.string()).optional()
+  overrides: z.array(z.string()).optional(),
+  repeatOf: nodeIdSchema.optional(),
+  repeatCount: z.number().int().min(1).max(MAX_REPEAT_COUNT).optional()
 })
 
 /** How a frame takes part in master pages: a master holds what pages share, a page names its master. */
@@ -366,6 +369,20 @@ export const styledNodePatchSchema = nodePatchSchema.extend(styleLinksSchema.sha
 /** A patch that may also make a frame or group a component, or a frame a master, or use one. */
 const nodeUpdateSchema = nodePatchSchema
   .extend({ isComponent: z.boolean().optional() })
+  .extend({
+    repeatOf: nodeIdSchema
+      .optional()
+      .describe(
+        'Frames only: the id of a component; the frame then holds repeatCount instances of it and nothing else. Give the frame a layoutMode so the copies sit in a row or column.'
+      ),
+    repeatCount: z
+      .number()
+      .int()
+      .min(1)
+      .max(MAX_REPEAT_COUNT)
+      .optional()
+      .describe('How many copies a repeat holds; 1 when left out.')
+  })
   .extend(masterLinksSchema.shape)
   .extend(styleLinksSchema.shape)
 

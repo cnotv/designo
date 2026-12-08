@@ -11,7 +11,8 @@ const TITLE_BY_KIND: Record<NodeRole['kind'], string> = {
   component: 'Component',
   libraryComponent: 'Library component',
   instance: 'Instance',
-  libraryInstance: 'Library instance'
+  libraryInstance: 'Library instance',
+  repeat: 'Repeat'
 }
 
 const editor = useEditorStore()

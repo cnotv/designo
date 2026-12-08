@@ -237,3 +237,57 @@ describe('undo', () => {
     )
   })
 })
+
+describe('repeat', () => {
+  const withRepeat = unwrap(
+    applyOperations(withComponent, [
+      {
+        kind: 'create',
+        id: 'row',
+        type: 'frame',
+        parentId: 'page-1',
+        properties: { layoutMode: 'horizontal', layoutGap: 10 }
+      },
+      { kind: 'update', id: 'row', patch: { repeatOf: 'card', repeatCount: 3 } }
+    ])
+  )
+  const copiesOf = (document: DesignDocument) => getChildren(document, 'row').map((node) => node.id)
+
+  it('holds one instance of the component for each count, laid out by the frame', () => {
+    expect(copiesOf(withRepeat)).toEqual(['row:1', 'row:2', 'row:3'])
+    expect(withRepeat.nodes['row:2:title']).toMatchObject({ text: 'Title', sourceId: 'title' })
+    expect(withRepeat.nodes['row:2']?.x).toBeGreaterThan(withRepeat.nodes['row:1']?.x ?? 0)
+  })
+
+  it('adds and removes copies when the count changes', () => {
+    const more = unwrap(
+      applyOperation(withRepeat, { kind: 'update', id: 'row', patch: { repeatCount: 5 } })
+    )
+    expect(copiesOf(more)).toHaveLength(5)
+    const fewer = unwrap(
+      applyOperation(more, { kind: 'update', id: 'row', patch: { repeatCount: 1 } })
+    )
+    expect(copiesOf(fewer)).toEqual(['row:1'])
+    expect(fewer.nodes['row:3:title']).toBeUndefined()
+  })
+
+  it('follows the component', () => {
+    const edited = unwrap(
+      applyOperation(withRepeat, { kind: 'update', id: 'title', patch: { text: 'New' } })
+    )
+    expect(edited.nodes['row:3:title']?.text).toBe('New')
+  })
+
+  it('refuses a source that is not a component, a count out of range or a non frame', () => {
+    const update = (id: string, patch: object) =>
+      applyOperation(withComponent, { kind: 'update', id, patch } as DesignOperation)
+    expect(update('card', { repeatOf: 'title' }).ok).toBe(false)
+    expect(update('title', { repeatOf: 'card', repeatCount: 2 }).ok).toBe(false)
+    expect(
+      applyOperation(withRepeat, { kind: 'update', id: 'row', patch: { repeatCount: 0 } }).ok
+    ).toBe(false)
+    expect(
+      applyOperation(withRepeat, { kind: 'update', id: 'row', patch: { repeatCount: 1000 } }).ok
+    ).toBe(false)
+  })
+})

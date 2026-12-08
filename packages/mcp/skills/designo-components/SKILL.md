@@ -38,6 +38,7 @@ each.
 | Spacing and size scale       | Pick a base unit (4 or 8 pt) and use only its multiples; write it on the style page         |
 | Component                    | A frame with `isComponent` on a component page                                              |
 | Instance with props          | `createInstance`, content in overrides (`<instance id>:<node id>`)                          |
+| Many of the same part        | A layout frame with `repeatOf` and `repeatCount`: one layer, not N `createInstance` calls   |
 | Variant                      | A sibling component named `Tag / Birthday`, `Tag / Plain`; never a copied instance detached |
 | Atoms, molecules, organisms  | Components hold no components, so compose on the page: a layout frame filled with instances |
 | Flex row or column, gap      | A frame with `layoutMode`, gap and `fill` sizing instead of hand placed `x`, `y`            |

@@ -200,6 +200,51 @@ export const createInsertInstanceOperations = (
   return { operations: [operation], selection: [instanceId] }
 }
 
+// A new repeat shows a few copies in a row, which is what most repeats are.
+const NEW_REPEAT_COUNT = 3
+const NEW_REPEAT_GAP = 16
+
+/**
+ * Places a repeat of a component on a page, centred on a point, and selects it. The repeat is a
+ * frame with an auto layout, so its copies sit in a row without a layer each in the way.
+ * @param document - The whole document.
+ * @param request - The component, the page, the point and the new id.
+ * @returns The operations and the repeat as the new selection; nothing without that component.
+ */
+export const createInsertRepeatOperations = (
+  document: DesignDocument,
+  { componentId, pageId, center, instanceId }: InsertRequest
+): SelectionChange => {
+  const component = document.nodes[componentId]
+  if (!component?.isComponent) return NO_CHANGE
+  return {
+    operations: [
+      {
+        kind: 'create',
+        id: instanceId,
+        type: 'frame',
+        parentId: pageId,
+        properties: {
+          name: `${component.name} repeat`,
+          x: Math.round(center.x - component.width / 2),
+          y: Math.round(center.y - component.height / 2),
+          fill: null,
+          layoutMode: 'horizontal',
+          layoutGap: NEW_REPEAT_GAP,
+          widthSizing: 'hug',
+          heightSizing: 'hug'
+        }
+      },
+      {
+        kind: 'update',
+        id: instanceId,
+        patch: { repeatOf: componentId, repeatCount: NEW_REPEAT_COUNT }
+      }
+    ],
+    selection: [instanceId]
+  }
+}
+
 /**
  * Places an instance of another file's component, copying the component in first unless the file
  * has it already; a copy that is there is left alone, since only accepting an update changes it.
