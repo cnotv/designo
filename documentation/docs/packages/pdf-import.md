@@ -58,7 +58,7 @@ The parts, in `packages/pdf-import/src/`:
 | `pairTextFills.ts`         | Gives each text piece the colour it was drawn in, by lining up visible characters, since pdf.js's text content has no colours                                    |
 | `fontFace.ts`              | Reads a PDF font name such as `ABCDEF+Helvetica-BoldOblique` into a family, a weight and a style                                                                 |
 | `matchFontFamily.ts`       | Matches that family with the families the font API serves                                                                                                        |
-| `groupTextRuns.ts`         | Joins the pieces on a line that share a font, size and colour, and keeps columns apart                                                                           |
+| `groupTextRuns.ts`         | Joins the pieces on a line into one text, a piece in another family, size, weight, style or colour a span; keeps columns apart                                   |
 | `shapeFromCommands.ts`     | Turns a painted path into a rectangle, or into SVG path data in the space of its own box                                                                         |
 | `buildImportOperations.ts` | Pure: turns the raw pages into operations and the report                                                                                                         |
 | `png.ts`                   | `@designo/pdf-import/png`: writes RGBA pixels as a PNG with `node:zlib`, for callers that store pictures on a server                                             |

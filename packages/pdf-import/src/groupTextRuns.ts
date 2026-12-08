@@ -5,14 +5,10 @@ const JOIN_GAP = 0.6
 const SPACE_GAP = 0.15
 const SAME_SIZE = 0.5
 
-const sameFace = (first: RawTextItem, second: RawTextItem): boolean =>
-  first.fontFamily === second.fontFamily && Math.abs(first.fontSize - second.fontSize) <= SAME_SIZE
-
 const gapBetween = (left: RawTextItem, right: RawTextItem): number =>
   right.x - (left.x + left.width)
 
 const canJoin = (left: RawTextItem, right: RawTextItem): boolean =>
-  sameFace(left, right) &&
   gapBetween(left, right) <= JOIN_GAP * left.fontSize &&
   gapBetween(left, right) >= -SAME_SIZE * left.fontSize
 
@@ -22,13 +18,15 @@ const needsSpace = (left: RawTextItem, right: RawTextItem): boolean =>
   !/^\s/.test(right.text)
 
 const differences = (item: RawTextItem, base: RawTextItem): Omit<RunSpan, 'start' | 'end'> => ({
+  ...(item.fontFamily === base.fontFamily ? {} : { fontFamily: item.fontFamily }),
+  ...(Math.abs(item.fontSize - base.fontSize) <= SAME_SIZE ? {} : { fontSize: item.fontSize }),
   ...(item.fontWeight === base.fontWeight ? {} : { fontWeight: item.fontWeight }),
   ...(item.fontStyle === base.fontStyle ? {} : { fontStyle: item.fontStyle }),
   ...(item.fill === base.fill ? {} : { fill: item.fill })
 })
 
 // The pieces of one line become one text. The style most of it has is the run's own, and a piece in
-// another weight, style or colour becomes a span, so a bold label stays part of its sentence.
+// another family, size, weight, style or colour becomes a span, so a bold label stays part of its sentence.
 const buildRun = (pieces: readonly RawTextItem[]): TextRun => {
   const [first, ...rest] = pieces
   if (!first) throw new Error('A run needs at least one piece')
@@ -95,7 +93,7 @@ const splitLines = (items: readonly RawTextItem[]): RawTextItem[][] =>
 
 /**
  * Joins the pieces pdf.js reports into runs a person would edit as one text: neighbours on a
- * line that share a font family and size; a piece in another weight, style or colour becomes a span. A gap wider than a word starts a new run, so the
+ * line; a piece in another family, size, weight, style or colour becomes a span. A gap wider than a word starts a new run, so the
  * columns of a page stay apart. Empty pieces are dropped.
  * @param items - The text pieces of one page.
  * @returns The runs, top line first and left to right within a line.

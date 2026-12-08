@@ -43,12 +43,18 @@ describe('groupTextRuns', () => {
     })
   })
 
-  it('splits a line where the family changes', () => {
+  it('keeps a piece in another family and size in its line as a span', () => {
     const runs = groupTextRuns([
-      item('Name:', 40, 60, { fontFamily: 'Georgia, serif' }),
-      item('Jane', 80, 60)
+      item('Name:', 40, 60, { fontFamily: 'Georgia, serif', fontSize: 20, width: 40 }),
+      item('Jane Doe is here', 84, 60)
     ])
-    expect(runs).toHaveLength(2)
+    expect(runs).toHaveLength(1)
+    expect(runs[0]).toMatchObject({
+      text: 'Name: Jane Doe is here',
+      fontFamily: 'Inter, sans-serif',
+      fontSize: 12,
+      spans: [{ start: 0, end: 5, fontFamily: 'Georgia, serif', fontSize: 20 }]
+    })
   })
 
   it('orders lines from the top and drops empty pieces', () => {
