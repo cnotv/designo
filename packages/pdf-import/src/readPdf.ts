@@ -5,6 +5,7 @@ import { chooseChunk } from './importLimits.ts'
 import type { ImportLimits } from './importLimits.ts'
 import { readPageDrawing } from './pageDrawing.ts'
 import type { DrawingCodes, TextDraw } from './pageDrawing.ts'
+import { withoutTextOutlines } from './outlinedText.ts'
 import { pairTextFills } from './pairTextFills.ts'
 import type { PicturePixels, RawPage, RawPdf, RawTextItem } from './types.ts'
 
@@ -14,6 +15,9 @@ const CODES: DrawingCodes = {
   transform: OPS.transform,
   paintFormXObjectBegin: OPS.paintFormXObjectBegin,
   paintFormXObjectEnd: OPS.paintFormXObjectEnd,
+  beginGroup: OPS.beginGroup,
+  endGroup: OPS.endGroup,
+  setGState: OPS.setGState,
   setFillRGBColor: OPS.setFillRGBColor,
   setStrokeRGBColor: OPS.setStrokeRGBColor,
   setLineWidth: OPS.setLineWidth,
@@ -158,11 +162,12 @@ const readPage = async (page: PDFPageProxy): Promise<RawPage> => {
       pixels: await readPictureObject(page, objectId)
     }))
   )
+  const texts = await textItems(page, height, drawing.textDraws)
   return {
     width,
     height,
-    texts: await textItems(page, height, drawing.textDraws),
-    shapes: drawing.shapes,
+    texts,
+    shapes: withoutTextOutlines(drawing.shapes, texts),
     pictures,
     notImported: drawing.notImported
   }

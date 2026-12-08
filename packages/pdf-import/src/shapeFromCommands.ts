@@ -136,3 +136,16 @@ export const shapeFromCommands = (shape: RawShape): ImportedShape | undefined =>
     strokeWidth: shape.strokeWidth
   }
 }
+
+/**
+ * The box of a path in page space and how many segments draw it.
+ * @param commands - The path's command stream.
+ * @returns The box and segment count, or undefined for a path with no points.
+ */
+export const measureCommands = (
+  commands: readonly number[]
+): { box: Box; segments: number } | undefined => {
+  const segments = readSegments(commands)
+  const points = pointsOf(segments)
+  return points.length === 0 ? undefined : { box: boxOf(points), segments: segments.length }
+}

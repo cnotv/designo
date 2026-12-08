@@ -8,6 +8,9 @@ const CODES: DrawingCodes = {
   transform: 3,
   paintFormXObjectBegin: 4,
   paintFormXObjectEnd: 5,
+  beginGroup: 14,
+  endGroup: 15,
+  setGState: 16,
   setFillRGBColor: 6,
   setStrokeRGBColor: 7,
   setLineWidth: 8,
@@ -28,6 +31,29 @@ const read = (steps: readonly [number, unknown][]) =>
   )
 
 describe('readPageDrawing', () => {
+  it('leaves out what is drawn into a soft mask, which only shapes the mask', () => {
+    const { shapes } = read([
+      [9, [22, [[0, 0, 0]], []]],
+      [14, null],
+      [6, ['#000000']],
+      [9, [22, [[0, 0, 0, 1, 90, 90]], []]],
+      [15, null],
+      [16, [[['SMask', true]]]],
+      [9, [22, [[0, 5, 5]], []]]
+    ])
+    expect(shapes.map((shape) => shape.commands[1])).toEqual([0, 5])
+  })
+
+  it('keeps a group that no soft mask follows', () => {
+    const { shapes } = read([
+      [14, null],
+      [9, [22, [[0, 1, 1]], []]],
+      [15, null],
+      [16, [[['SMask', false]]]]
+    ])
+    expect(shapes).toHaveLength(1)
+  })
+
   it('reads a path of hundreds of thousands of segments without overflowing the stack', () => {
     const segments = 200_000
     const data = Array.from({ length: segments }, () => [1, 5, 5]).flat()
