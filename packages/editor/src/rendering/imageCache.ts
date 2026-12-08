@@ -1,4 +1,5 @@
 import { filesRoute } from '../lib/filesRoute.ts'
+import { getLocalPicture } from './localPictures.ts'
 
 /**
  * Says where a stored picture is served from.
@@ -13,10 +14,10 @@ const pictures = new Map<string, ImageBitmap | undefined>()
 const listeners = new Set<() => void>()
 
 const loadPicture = async (assetId: string): Promise<void> => {
-  const response = await fetch(imageAssetUrl(assetId)).catch(() => undefined)
-  const bitmap = response?.ok
-    ? await createImageBitmap(await response.blob()).catch(() => undefined)
-    : undefined
+  const local = getLocalPicture(assetId)
+  const response = local ? undefined : await fetch(imageAssetUrl(assetId)).catch(() => undefined)
+  const blob = local ?? (response?.ok ? await response.blob() : undefined)
+  const bitmap = blob ? await createImageBitmap(blob).catch(() => undefined) : undefined
   pictures.set(assetId, bitmap)
   if (bitmap) listeners.forEach((listener) => listener())
 }
