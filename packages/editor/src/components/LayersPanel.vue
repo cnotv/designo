@@ -119,6 +119,7 @@ const selectLayer = (nodeId: string, event: MouseEvent): void => {
 <template>
   <SidebarSection
     title="Layers"
+    :count="rows.filter((row) => row.depth === 0).length"
     class="min-h-0 data-[state=open]:flex-1 [&>[data-slot=collapsible-content]]:flex-1"
   >
     <ScrollArea class="min-h-0 flex-1">

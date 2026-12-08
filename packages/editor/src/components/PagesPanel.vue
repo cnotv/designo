@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { STATIONERY_TEMPLATES } from '@designo/core'
-import { FilePlus, LayoutTemplate } from 'lucide-vue-next'
+import { Columns3, FilePlus, LayoutTemplate } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { Button } from '@/components/ui/button'
+import { TOGGLED_ON } from '@/lib/utilities'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,9 +19,20 @@ const designPages = computed(() => editor.pages.filter((page) => !page.isCompone
 </script>
 
 <template>
-  <SidebarSection title="Pages" class="max-h-48">
+  <SidebarSection title="Pages" class="max-h-48" :count="designPages.length">
     <template #actions>
       <div class="flex items-center">
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label="Show all pages"
+          title="Show all pages side by side"
+          :class="TOGGLED_ON"
+          :aria-pressed="editor.isAllPages"
+          @click="editor.showAllPages()"
+        >
+          <Columns3 />
+        </Button>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
             <Button variant="ghost" size="icon-xs" aria-label="Add page from a template">

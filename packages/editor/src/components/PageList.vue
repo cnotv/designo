@@ -57,10 +57,12 @@ const finishRename = (): void => {
           :class="
             cn(
               'h-7 flex-1 justify-start font-normal',
-              page.id === editor.activePageId && 'bg-primary/15 hover:bg-primary/20'
+              page.id === editor.activePageId &&
+                !editor.isAllPages &&
+                'bg-primary/15 hover:bg-primary/20'
             )
           "
-          :aria-current="page.id === editor.activePageId ? 'page' : undefined"
+          :aria-current="page.id === editor.activePageId && !editor.isAllPages ? 'page' : undefined"
           @click="editor.showPage(page.id)"
           @dblclick="startRename(page.id, page.name)"
         >

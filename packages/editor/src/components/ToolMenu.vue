@@ -9,6 +9,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { TOGGLED_ON } from '@/lib/utilities'
 import { useEditorStore } from '../stores/editor.ts'
 import type { ToolEntry } from './types.ts'
 
@@ -36,7 +37,7 @@ watch(
         class="gap-0.5 px-1.5 max-md:gap-0 max-md:px-1"
         :aria-label="label"
         :aria-pressed="activeEntry !== undefined"
-        :class="{ 'bg-accent': activeEntry }"
+        :class="TOGGLED_ON"
       >
         <component :is="lastEntry?.icon" />
         <ChevronDown class="size-3" />

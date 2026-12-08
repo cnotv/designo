@@ -7,7 +7,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { cn } from '@/lib/utilities'
 
 // `isInset` is for a section inside a padded sidebar, whose title then lines up with the content.
-// `count` shows on the header while the section is closed, `detail` always.
+// `count` and `detail` show on the header, open or closed.
 const props = defineProps<{
   title: string
   isInset?: boolean
@@ -44,7 +44,7 @@ const isOpen = useLocalStorage(
           >
             <ChevronRight class="transition-transform group-data-[state=open]/section:rotate-90" />
             {{ title }}
-            <Badge v-if="!isOpen && count !== undefined" variant="secondary">{{ count }}</Badge>
+            <Badge v-if="count !== undefined" variant="secondary">{{ count }}</Badge>
             <span v-if="detail" class="text-foreground truncate font-normal">{{ detail }}</span>
           </Button>
         </CollapsibleTrigger>
