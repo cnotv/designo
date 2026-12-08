@@ -101,7 +101,7 @@ describe('files store', () => {
 
   it('opens the bundled samples when no server answers', async () => {
     const files = await openDemo()
-    expect(files.documentSummaries).toHaveLength(4)
+    expect(files.documentSummaries).toHaveLength(10)
     expect(files.activeDocument?.id).toBe(files.selectedFileId)
   })
 
@@ -249,9 +249,12 @@ describe('uploaded fonts store', () => {
   })
 })
 
+const COMPONENTS_FILE_ID = 'file-b6f2c801'
+
 describe('libraries store', () => {
   it('accepts the update of the sample copy as one step that undo takes back', async () => {
     const files = await openDemo()
+    files.selectFile(COMPONENTS_FILE_ID)
     const editor = useEditorStore()
     const libraries = useLibrariesStore()
     const copyLabel = () => files.activeDocument?.nodes['brand-tag']?.fill
@@ -267,6 +270,7 @@ describe('libraries store', () => {
 
   it('opens the source file at the original component', async () => {
     const files = await openDemo()
+    files.selectFile(COMPONENTS_FILE_ID)
     const editor = useEditorStore()
     const libraries = useLibrariesStore()
     const [componentId = ''] = Object.keys(files.activeDocument?.libraries ?? {})

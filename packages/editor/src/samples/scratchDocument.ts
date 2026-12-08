@@ -1,4 +1,5 @@
 import { applyOperations, createDocument, type DesignDocument } from '@designo/core'
+import { createBackgroundOperation } from './background.ts'
 
 /**
  * Builds the second sample file, there so the demo can show deleting a file from the list.
@@ -6,6 +7,7 @@ import { applyOperations, createDocument, type DesignDocument } from '@designo/c
  */
 export const createScratchDocument = (): DesignDocument => {
   const result = applyOperations(createDocument('file-c52e96f4', 'Sample: scratch', 'page'), [
+    createBackgroundOperation('page', '#f1f1f1'),
     {
       kind: 'create',
       id: 'note',

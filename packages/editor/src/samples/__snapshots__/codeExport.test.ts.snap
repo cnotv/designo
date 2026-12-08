@@ -550,12 +550,6 @@ exports[`code export of the sample > writes the palette frame, placed absolutely
       <p class="text-6">#d8f3dc</p>
       <div class="rectangle-5"></div>
       <p class="text-7">#f4a261</p>
-      <div class="rectangle-6"></div>
-      <div class="ellipse"></div>
-      <div class="ellipse-2"></div>
-      <div class="rectangle-7"></div>
-      <div class="ellipse-3"></div>
-      <div class="ellipse-4"></div>
     </div>
   </body>
 </html>
@@ -708,70 +702,6 @@ exports[`code export of the sample > writes the palette frame, placed absolutely
   line-height: 1.2;
   white-space: pre;
 }
-
-.rectangle-6 {
-  position: absolute;
-  left: 32px;
-  top: 270px;
-  width: 120px;
-  height: 80px;
-  background: linear-gradient(120deg, #ff5a36 0%, #ffd23f 50%, #3b82f6 100%);
-  border-radius: 12px;
-}
-
-.ellipse {
-  position: absolute;
-  left: 168px;
-  top: 270px;
-  width: 120px;
-  height: 80px;
-  background: radial-gradient(closest-side, #ff5a36 0%, #ffd23f 50%, #3b82f6 100%);
-  border-radius: 50%;
-}
-
-.ellipse-2 {
-  position: absolute;
-  left: 304px;
-  top: 270px;
-  width: 110px;
-  height: 80px;
-  background-color: #2563eb;
-  border-radius: 50%;
-  filter: blur(8px);
-}
-
-.rectangle-7 {
-  position: absolute;
-  left: 436px;
-  top: 272px;
-  width: 80px;
-  height: 70px;
-  background-color: #ffffff;
-  border-radius: 10px;
-  box-shadow: 6px 8px 12px #000000a0;
-}
-
-.ellipse-3 {
-  position: absolute;
-  left: 530px;
-  top: 268px;
-  width: 70px;
-  height: 70px;
-  background-color: #ef4444;
-  border-radius: 50%;
-  mix-blend-mode: multiply;
-}
-
-.ellipse-4 {
-  position: absolute;
-  left: 566px;
-  top: 296px;
-  width: 60px;
-  height: 60px;
-  background-color: #3b82f6;
-  border-radius: 50%;
-  mix-blend-mode: multiply;
-}
 ",
     "path": "styles.css",
   },
@@ -836,24 +766,6 @@ export const createFrame = () => {
   element12.setAttribute('class', 'text-7')
   element12.append('#f4a261')
   element0.append(element12)
-  const element13 = document.createElement('div')
-  element13.setAttribute('class', 'rectangle-6')
-  element0.append(element13)
-  const element14 = document.createElement('div')
-  element14.setAttribute('class', 'ellipse')
-  element0.append(element14)
-  const element15 = document.createElement('div')
-  element15.setAttribute('class', 'ellipse-2')
-  element0.append(element15)
-  const element16 = document.createElement('div')
-  element16.setAttribute('class', 'rectangle-7')
-  element0.append(element16)
-  const element17 = document.createElement('div')
-  element17.setAttribute('class', 'ellipse-3')
-  element0.append(element17)
-  const element18 = document.createElement('div')
-  element18.setAttribute('class', 'ellipse-4')
-  element0.append(element18)
   return element0
 }
 ",
@@ -1005,70 +917,6 @@ export const createFrame = () => {
   line-height: 1.2;
   white-space: pre;
 }
-
-.rectangle-6 {
-  position: absolute;
-  left: 32px;
-  top: 270px;
-  width: 120px;
-  height: 80px;
-  background: linear-gradient(120deg, #ff5a36 0%, #ffd23f 50%, #3b82f6 100%);
-  border-radius: 12px;
-}
-
-.ellipse {
-  position: absolute;
-  left: 168px;
-  top: 270px;
-  width: 120px;
-  height: 80px;
-  background: radial-gradient(closest-side, #ff5a36 0%, #ffd23f 50%, #3b82f6 100%);
-  border-radius: 50%;
-}
-
-.ellipse-2 {
-  position: absolute;
-  left: 304px;
-  top: 270px;
-  width: 110px;
-  height: 80px;
-  background-color: #2563eb;
-  border-radius: 50%;
-  filter: blur(8px);
-}
-
-.rectangle-7 {
-  position: absolute;
-  left: 436px;
-  top: 272px;
-  width: 80px;
-  height: 70px;
-  background-color: #ffffff;
-  border-radius: 10px;
-  box-shadow: 6px 8px 12px #000000a0;
-}
-
-.ellipse-3 {
-  position: absolute;
-  left: 530px;
-  top: 268px;
-  width: 70px;
-  height: 70px;
-  background-color: #ef4444;
-  border-radius: 50%;
-  mix-blend-mode: multiply;
-}
-
-.ellipse-4 {
-  position: absolute;
-  left: 566px;
-  top: 296px;
-  width: 60px;
-  height: 60px;
-  background-color: #3b82f6;
-  border-radius: 50%;
-  mix-blend-mode: multiply;
-}
 ",
     "path": "Frame.css",
   },
@@ -1095,12 +943,6 @@ export default function Frame() {
       <p className="text-6">#d8f3dc</p>
       <div className="rectangle-5"></div>
       <p className="text-7">#f4a261</p>
-      <div className="rectangle-6"></div>
-      <div className="ellipse"></div>
-      <div className="ellipse-2"></div>
-      <div className="rectangle-7"></div>
-      <div className="ellipse-3"></div>
-      <div className="ellipse-4"></div>
     </div>
   )
 }
@@ -1253,70 +1095,6 @@ export default function Frame() {
   line-height: 1.2;
   white-space: pre;
 }
-
-.rectangle-6 {
-  position: absolute;
-  left: 32px;
-  top: 270px;
-  width: 120px;
-  height: 80px;
-  background: linear-gradient(120deg, #ff5a36 0%, #ffd23f 50%, #3b82f6 100%);
-  border-radius: 12px;
-}
-
-.ellipse {
-  position: absolute;
-  left: 168px;
-  top: 270px;
-  width: 120px;
-  height: 80px;
-  background: radial-gradient(closest-side, #ff5a36 0%, #ffd23f 50%, #3b82f6 100%);
-  border-radius: 50%;
-}
-
-.ellipse-2 {
-  position: absolute;
-  left: 304px;
-  top: 270px;
-  width: 110px;
-  height: 80px;
-  background-color: #2563eb;
-  border-radius: 50%;
-  filter: blur(8px);
-}
-
-.rectangle-7 {
-  position: absolute;
-  left: 436px;
-  top: 272px;
-  width: 80px;
-  height: 70px;
-  background-color: #ffffff;
-  border-radius: 10px;
-  box-shadow: 6px 8px 12px #000000a0;
-}
-
-.ellipse-3 {
-  position: absolute;
-  left: 530px;
-  top: 268px;
-  width: 70px;
-  height: 70px;
-  background-color: #ef4444;
-  border-radius: 50%;
-  mix-blend-mode: multiply;
-}
-
-.ellipse-4 {
-  position: absolute;
-  left: 566px;
-  top: 296px;
-  width: 60px;
-  height: 60px;
-  background-color: #3b82f6;
-  border-radius: 50%;
-  mix-blend-mode: multiply;
-}
 ",
     "path": "Frame.css",
   },
@@ -1340,12 +1118,6 @@ exports[`code export of the sample > writes the palette frame, placed absolutely
     <p class="text-6">#d8f3dc</p>
     <div class="rectangle-5"></div>
     <p class="text-7">#f4a261</p>
-    <div class="rectangle-6"></div>
-    <div class="ellipse"></div>
-    <div class="ellipse-2"></div>
-    <div class="rectangle-7"></div>
-    <div class="ellipse-3"></div>
-    <div class="ellipse-4"></div>
   </div>
 </template>
 
@@ -1494,70 +1266,6 @@ exports[`code export of the sample > writes the palette frame, placed absolutely
   font-size: 14px;
   line-height: 1.2;
   white-space: pre;
-}
-
-.rectangle-6 {
-  position: absolute;
-  left: 32px;
-  top: 270px;
-  width: 120px;
-  height: 80px;
-  background: linear-gradient(120deg, #ff5a36 0%, #ffd23f 50%, #3b82f6 100%);
-  border-radius: 12px;
-}
-
-.ellipse {
-  position: absolute;
-  left: 168px;
-  top: 270px;
-  width: 120px;
-  height: 80px;
-  background: radial-gradient(closest-side, #ff5a36 0%, #ffd23f 50%, #3b82f6 100%);
-  border-radius: 50%;
-}
-
-.ellipse-2 {
-  position: absolute;
-  left: 304px;
-  top: 270px;
-  width: 110px;
-  height: 80px;
-  background-color: #2563eb;
-  border-radius: 50%;
-  filter: blur(8px);
-}
-
-.rectangle-7 {
-  position: absolute;
-  left: 436px;
-  top: 272px;
-  width: 80px;
-  height: 70px;
-  background-color: #ffffff;
-  border-radius: 10px;
-  box-shadow: 6px 8px 12px #000000a0;
-}
-
-.ellipse-3 {
-  position: absolute;
-  left: 530px;
-  top: 268px;
-  width: 70px;
-  height: 70px;
-  background-color: #ef4444;
-  border-radius: 50%;
-  mix-blend-mode: multiply;
-}
-
-.ellipse-4 {
-  position: absolute;
-  left: 566px;
-  top: 296px;
-  width: 60px;
-  height: 60px;
-  background-color: #3b82f6;
-  border-radius: 50%;
-  mix-blend-mode: multiply;
 }
 </style>
 ",

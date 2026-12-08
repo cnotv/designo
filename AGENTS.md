@@ -128,11 +128,12 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
   `documentation/docs/guides/mcp.md`.
 - **Relative imports carry the `.ts` extension**, because Vite loads its config through Node,
   which runs workspace TypeScript sources without resolving extensionless paths.
-- **Every feature and every bug fix adds a case to the default view.** The default view is the
-  bundled sample in `packages/editor/src/samples/paletteDocument.ts`, which the static demo and an
-  empty data directory show. Add a node that shows the new behaviour, or the input that used to
-  break, so it is tried in the running editor. A change with nothing visible says so in the pull
-  request instead.
+- **Every feature and every bug fix adds a case to the demo samples.** The samples are the
+  bundled files in `packages/editor/src/samples/`, one file per feature, listed in
+  `sampleDocuments.ts`; the static demo and an empty data directory show them. Add a node to the
+  feature's file, or a new file when the feature has none, so it is tried in the running editor.
+  A variation goes on its own design page, and a page that needs several layouts side by side uses
+  one frame per layout. A change with nothing visible says so in the pull request instead.
 - **One open pull request at a time.** While one is open, every further request, fix or follow-up
   goes on its branch and into it. Open another branch, pull request or side session only when the
   owner asks for it or allows it after being asked.
@@ -180,7 +181,7 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
 
 ### Done checklist
 
-- [ ] The default sample has a case for the feature or the fix
+- [ ] The feature's sample file has a case for the feature or the fix
 - [ ] A change to editing or shortcuts is reflected in `documentation/docs/guides/editor.md`
 - [ ] A new MCP tool is registered in `packages/mcp/src/server.ts`, tested, and listed in
       `documentation/docs/guides/mcp.md`

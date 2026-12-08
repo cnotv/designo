@@ -80,6 +80,11 @@ without an account, create a [view link](#sharing-for-viewing) instead. A link t
 shows the first file. In the demo without a server, only the bundled samples have links that work
 elsewhere, since files made there live in one tab.
 
+The demo's Files list holds one sample per feature: palette (the file it opens, with its effects on a
+second page), PDF print, code export, shapes, components, comments, view link, CV, scratch and
+brand. Open the one for the feature you want to try or test; a variation is a design page, and a
+page with several layouts has one frame for each.
+
 ## Sharing for viewing
 
 A **view link** shows one design to anyone who has it, with no account and no sign-in. It needs a

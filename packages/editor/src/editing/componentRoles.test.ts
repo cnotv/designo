@@ -1,9 +1,9 @@
 import { applyOperations, createDocument } from '@designo/core'
 import { describe, expect, it } from 'vitest'
-import { createPaletteDocument } from '../samples/paletteDocument.ts'
+import { createComponentsDocument } from '../samples/componentsDocument.ts'
 import { getNodeRole } from './componentRoles.ts'
 
-const document = createPaletteDocument()
+const document = createComponentsDocument()
 const libraryComponentId = Object.keys(document.libraries ?? {})[0] ?? ''
 const libraryInstance = Object.values(document.nodes).find(
   (node) => node.sourceId === libraryComponentId
@@ -21,7 +21,7 @@ describe('what a layer is, as far as components go', () => {
       libraryInstance?.id ?? '',
       { kind: 'libraryInstance', label: 'Instance of Tag, from Sample: brand' }
     ],
-    ['frame', undefined],
+    ['page', undefined],
     ['order-button:library-button-label', undefined]
   ])('%s', (nodeId, role) => {
     expect(getNodeRole(document, nodeId)).toEqual(role)
