@@ -9,7 +9,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   'Sample: components': ['library-button', 'order-button', 'brand-tag', 'button-grid'],
   'Sample: comments': ['comment-title-text', 'comment-box'],
   'Sample: scratch': ['note', 'page-background'],
-  'Sample: brand': ['tag', 'page-background', 'tags-background'],
+  'Sample: brand': ['tag'],
   'Sample: view link': [
     'notes-link',
     'art-direction-title',
