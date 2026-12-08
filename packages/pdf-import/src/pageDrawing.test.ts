@@ -28,6 +28,13 @@ const read = (steps: readonly [number, unknown][]) =>
   )
 
 describe('readPageDrawing', () => {
+  it('reads a path of hundreds of thousands of segments without overflowing the stack', () => {
+    const segments = 200_000
+    const data = Array.from({ length: segments }, () => [1, 5, 5]).flat()
+    const { shapes } = read([[9, [22, [data], []]]])
+    expect(shapes[0]?.commands).toHaveLength(segments * 3)
+  })
+
   it('measures a filled path from the top of the page, with the colour in force', () => {
     const { shapes } = read([
       [6, ['#ff0000']],

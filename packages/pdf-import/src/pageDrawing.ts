@@ -86,16 +86,21 @@ const transformCommands = (
   matrix: Matrix,
   pageHeight: number
 ): number[] => {
-  const walk = (index: number, out: number[]): number[] => {
-    const code = data[index]
-    if (code === undefined) return out
+  // A big drawing holds hundreds of thousands of commands, so this runs flat: recursion overflowed
+  // the stack and spreading into a growing array was quadratic.
+  let argumentsLeft = 0
+  return data.flatMap((code, index) => {
+    if (argumentsLeft > 0) {
+      argumentsLeft -= 1
+      return []
+    }
     const count = ARGUMENT_COUNT[code] ?? 0
+    argumentsLeft = count
     const points = Array.from({ length: count / 2 }, (_unused, pair) =>
       toPage(matrix, pageHeight, data[index + 1 + pair * 2] ?? 0, data[index + 2 + pair * 2] ?? 0)
     ).flat()
-    return walk(index + 1 + count, [...out, code, ...points])
-  }
-  return walk(0, [])
+    return [code, ...points]
+  })
 }
 
 const pictureBox = (matrix: Matrix, pageHeight: number, objectId: string): DrawnPicture => {
