@@ -8,7 +8,15 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   'Sample: shapes': ['path-star', 'path-leaf', 'path-union', 'path-subtract'],
   'Sample: components': ['library-button', 'order-button', 'brand-tag', 'button-grid'],
   'Sample: comments': ['comment-title-text', 'comment-box'],
-  'Sample: view link': ['notes-link', 'art-direction-title']
+  'Sample: scratch': ['note', 'page-background'],
+  'Sample: brand': ['tag', 'page-background', 'tags-background'],
+  'Sample: view link': [
+    'notes-link',
+    'art-direction-title',
+    'page-background',
+    'notes-background',
+    'printing-background'
+  ]
 }
 
 describe('the bundled sample files', () => {

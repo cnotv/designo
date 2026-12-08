@@ -6,6 +6,7 @@ import {
   type DesignDocument,
   type DesignOperation
 } from '@designo/core'
+import { createBackgroundOperation } from './background.ts'
 
 const BRAND_FILE_ID = 'file-a7d4e2b9'
 
@@ -50,7 +51,22 @@ const tagOperations = (accent: string, label: string): DesignOperation[] => [
 
 const buildBrandDocument = (accent: string, label: string): DesignDocument => {
   const result = applyOperations(createDocument(BRAND_FILE_ID, 'Sample: brand', 'page'), [
+    createBackgroundOperation('page', '#f3e8fb'),
+    {
+      kind: 'create',
+      id: 'brand-title',
+      type: 'text',
+      parentId: 'page',
+      properties: {
+        x: 40,
+        y: 40,
+        text: 'Brand library: the Tags page holds the tag',
+        fontSize: 18,
+        fill: '#111111'
+      }
+    },
     { kind: 'createPage', id: 'tags', properties: { name: 'Tags', isComponentPage: true } },
+    createBackgroundOperation('tags', '#f3e8fb'),
     ...tagOperations(accent, label),
     { kind: 'setSharedLibrary', shared: true }
   ])
