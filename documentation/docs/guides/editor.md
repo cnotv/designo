@@ -263,12 +263,11 @@ shadow.
   and the lines hung past it, all in one text layer (the indent is `listIndent`, 1.5 times the font
   size by default). Spans, a stretch of the text with its own
   font family, size, weight, italic or colour, are set in the in-place editor: select some words
-  and use the toolbar above the text (font, size, bold, italic, colour); only the selection
+  and use the toolbar above the text (font, size, bold, italic, colour), or press Cmd or Ctrl with B for bold and I for italic; only the selection
   changes, and the canvas, SVG, PDF and code export draw each span in its own style. A line is as
   tall as the largest text on it. Typing keeps each span on its characters, and text typed at the
   end of a span joins it. Spans can also be set through the MCP server. The Canvas 2D fallback
-  draws a list and its spans with the node's style until the fonts have loaded, and while you
-  edit, the caret of a line with larger text can sit slightly off its words.
+  draws a list and its spans with the node's style until the fonts have loaded.
 - **Font:** with a text layer selected, the **Font** field in the properties panel opens a search
   of every Google font family (from the [Fontsource](https://fontsource.org) API, loaded the first
   time you open it). Type to filter, pick one, and the layer's font family is set to it, with a
