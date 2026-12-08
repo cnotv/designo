@@ -23,6 +23,22 @@ export interface ImportPdfOptions {
   lastPage?: number
 }
 
+// Only pdf.js's own file errors mean a damaged or protected file; anything else is a page the
+// reader could not handle, and saying "damaged" about it sends the user the wrong way.
+const FILE_ERROR_NAMES = [
+  'InvalidPDFException',
+  'PasswordException',
+  'FormatError',
+  'MissingPDFException'
+]
+
+const describeReadFailure = (cause: unknown): string => {
+  const name = cause instanceof Error ? cause.name : ''
+  if (FILE_ERROR_NAMES.includes(name) || !(cause instanceof Error))
+    return 'The file could not be read as a PDF; it may be damaged or protected.'
+  return `The PDF opened but a page could not be imported: ${cause.message}`
+}
+
 /**
  * Reads a PDF and makes the operations that rebuild it as design pages, each with a frame holding its text, shapes, paths and pictures.
  * A big PDF comes in chunks: one import takes as many pages as free memory allows, and the report
@@ -43,8 +59,8 @@ export const importPdf = async (
     ...(options.workerSource ? { workerSource: options.workerSource } : {}),
     ...(options.firstPage === undefined ? {} : { firstPage: options.firstPage }),
     ...(options.lastPage === undefined ? {} : { lastPage: options.lastPage })
-  }).catch(() => {
-    throw new Error('The file could not be read as a PDF; it may be damaged or protected.')
+  }).catch((cause: unknown) => {
+    throw new Error(describeReadFailure(cause), { cause })
   })
   const pictureAssetIds = await Promise.all(
     raw.pages.map((page) =>

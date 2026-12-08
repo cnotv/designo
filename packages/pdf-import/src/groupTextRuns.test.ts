@@ -30,12 +30,25 @@ describe('groupTextRuns', () => {
     expect(runs.map((run) => run.text)).toEqual(['Skills', 'Experience'])
   })
 
-  it('splits a line where the font changes', () => {
+  it('keeps a bold label in its line and marks it as a span', () => {
     const runs = groupTextRuns([
       item('Name:', 40, 60, { fontKey: 'f2', fontWeight: 700 }),
+      item('Jane Doe is here', 76, 60)
+    ])
+    expect(runs).toHaveLength(1)
+    expect(runs[0]).toMatchObject({
+      text: 'Name: Jane Doe is here',
+      fontWeight: 400,
+      spans: [{ start: 0, end: 5, fontWeight: 700 }]
+    })
+  })
+
+  it('splits a line where the family changes', () => {
+    const runs = groupTextRuns([
+      item('Name:', 40, 60, { fontFamily: 'Georgia, serif' }),
       item('Jane', 80, 60)
     ])
-    expect(runs.map((run) => run.fontWeight)).toEqual([700, 400])
+    expect(runs).toHaveLength(2)
   })
 
   it('orders lines from the top and drops empty pieces', () => {

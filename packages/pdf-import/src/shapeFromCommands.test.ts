@@ -4,6 +4,20 @@ import { shapeFromCommands } from './shapeFromCommands.ts'
 const paint = { fill: '#ff0000', stroke: null, strokeWidth: 0 }
 
 describe('shapeFromCommands', () => {
+  it('reads a path of half a million segments without overflowing the stack', () => {
+    const segments = 500_000
+    const commands = [
+      0,
+      0,
+      0,
+      ...Array.from({ length: segments }, (_unused, index) => [1, index, 5]).flat()
+    ]
+    expect(shapeFromCommands({ ...paint, commands })).toMatchObject({
+      type: 'path',
+      width: segments - 1
+    })
+  })
+
   it('reads an axis aligned four sided path as a rectangle', () => {
     const shape = shapeFromCommands({
       ...paint,

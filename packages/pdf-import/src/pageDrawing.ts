@@ -1,3 +1,4 @@
+import { maxOf, minOf } from './extent.ts'
 import type { RawShape } from './types.ts'
 
 type Matrix = readonly [number, number, number, number, number, number]
@@ -15,6 +16,10 @@ export interface DrawingCodes {
   transform: number
   paintFormXObjectBegin: number
   paintFormXObjectEnd: number
+  /** A group is drawn into its own layer; before an SMask it is the mask, which paints nothing itself. */
+  beginGroup: number
+  endGroup: number
+  setGState: number
   setFillRGBColor: number
   setStrokeRGBColor: number
   setLineWidth: number
@@ -50,6 +55,12 @@ interface Paint {
   lineWidth: number
 }
 
+interface GroupStart {
+  shapes: number
+  pictures: number
+  textDraws: number
+}
+
 interface DrawingState extends Paint {
   saved: readonly Paint[]
   shapes: readonly RawShape[]
@@ -57,6 +68,10 @@ interface DrawingState extends Paint {
   textDraws: readonly TextDraw[]
   /** True between a clip operator and the path it clips to, which pdf.js lists after it. */
   isClipPending: boolean
+  /** What each open group started with, so a group that turns out to be a soft mask can be taken back. */
+  groupStarts: readonly GroupStart[]
+  /** The group that just closed; if an SMask follows it at once, the group was the mask. */
+  closedGroup: GroupStart | undefined
   unsupportedCounts: ReadonlyMap<string, number>
 }
 
@@ -86,16 +101,21 @@ const transformCommands = (
   matrix: Matrix,
   pageHeight: number
 ): number[] => {
-  const walk = (index: number, out: number[]): number[] => {
-    const code = data[index]
-    if (code === undefined) return out
+  // A big drawing holds hundreds of thousands of commands, so this runs flat: recursion overflowed
+  // the stack and spreading into a growing array was quadratic.
+  let argumentsLeft = 0
+  return data.flatMap((code, index) => {
+    if (argumentsLeft > 0) {
+      argumentsLeft -= 1
+      return []
+    }
     const count = ARGUMENT_COUNT[code] ?? 0
+    argumentsLeft = count
     const points = Array.from({ length: count / 2 }, (_unused, pair) =>
       toPage(matrix, pageHeight, data[index + 1 + pair * 2] ?? 0, data[index + 2 + pair * 2] ?? 0)
     ).flat()
-    return walk(index + 1 + count, [...out, code, ...points])
-  }
-  return walk(0, [])
+    return [code, ...points]
+  })
 }
 
 const pictureBox = (matrix: Matrix, pageHeight: number, objectId: string): DrawnPicture => {
@@ -184,8 +204,8 @@ const coversPage = (
   const ys = commands.filter((_value, index) => index % 3 === 2)
   return (
     xs.length > 0 &&
-    Math.max(...xs) - Math.min(...xs) >= page.width * COVERS_PAGE &&
-    Math.max(...ys) - Math.min(...ys) >= page.height * COVERS_PAGE
+    maxOf(xs) - minOf(xs) >= page.width * COVERS_PAGE &&
+    maxOf(ys) - minOf(ys) >= page.height * COVERS_PAGE
   )
 }
 
@@ -261,6 +281,49 @@ const stepContent = (
   return unsupported ? countUnsupported(state, unsupported) : state
 }
 
+const startOf = (state: DrawingState): GroupStart => ({
+  shapes: state.shapes.length,
+  pictures: state.pictures.length,
+  textDraws: state.textDraws.length
+})
+
+const hasSoftMask = (args: unknown): boolean => {
+  const settings = firstArgument(args)
+  return (
+    Array.isArray(settings) &&
+    settings.some((entry) => Array.isArray(entry) && entry[0] === 'SMask' && entry[1] === true)
+  )
+}
+
+// pdf.js draws a soft mask's own content as a group right before the SMask is switched on. That
+// content only shapes the mask, so it is not part of the page.
+const stepGroups = (
+  state: DrawingState,
+  code: number,
+  args: unknown,
+  codes: DrawingCodes
+): DrawingState | undefined => {
+  if (code === codes.beginGroup)
+    return { ...state, closedGroup: undefined, groupStarts: [...state.groupStarts, startOf(state)] }
+  if (code === codes.endGroup)
+    return {
+      ...state,
+      closedGroup: state.groupStarts.at(-1),
+      groupStarts: state.groupStarts.slice(0, -1)
+    }
+  if (code === codes.setGState && state.closedGroup && hasSoftMask(args)) {
+    const { closedGroup } = state
+    return {
+      ...state,
+      closedGroup: undefined,
+      shapes: state.shapes.slice(0, closedGroup.shapes),
+      pictures: state.pictures.slice(0, closedGroup.pictures),
+      textDraws: state.textDraws.slice(0, closedGroup.textDraws)
+    }
+  }
+  return undefined
+}
+
 const step = (
   state: DrawingState,
   code: number,
@@ -268,6 +331,9 @@ const step = (
   codes: DrawingCodes,
   page: { width: number; height: number }
 ): DrawingState => {
+  const grouped = stepGroups(state, code, args, codes)
+  if (grouped) return grouped
+  if (state.closedGroup) return step({ ...state, closedGroup: undefined }, code, args, codes, page)
   if (code === codes.save) return enter(state, undefined)
   if (code === codes.paintFormXObjectBegin) return enter(state, firstArgument(args))
   if (code === codes.restore || code === codes.paintFormXObjectEnd) return leave(state)
@@ -307,6 +373,8 @@ export const readPageDrawing = (
     pictures: [],
     textDraws: [],
     isClipPending: false,
+    groupStarts: [],
+    closedGroup: undefined,
     unsupportedCounts: new Map()
   }
   const end = operators.fnArray.reduce<DrawingState>(
