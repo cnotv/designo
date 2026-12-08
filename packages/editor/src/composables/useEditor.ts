@@ -33,10 +33,13 @@ import {
   getComponentList,
   getComponentPageHint,
   createMakeComponentOperations,
+  createRepeatSelectionOperations,
+  getRepeatBlocker,
   createResetOverridesOperations
 } from '../editing/components.ts'
 import { getNodeRole } from '../editing/componentRoles.ts'
 import { createGroupOperations, createUngroupOperations } from '../editing/grouping.ts'
+import { createLayerDropOperations } from '../editing/layers.ts'
 import {
   createAddComponentPageOperations,
   createAddPageOperations,
@@ -273,7 +276,9 @@ const useSelectionActions = (
       }),
     makeComponent: () =>
       withDocument((current) =>
-        commitAndSelect(createMakeComponentOperations(current, selection.value))
+        commitAndSelect(
+          createMakeComponentOperations(current, selection.value, createNodeId('group'))
+        )
       ),
     createInstance: () =>
       withDocument((current) =>
@@ -296,26 +301,59 @@ const useSelectionActions = (
   }
 }
 
-type PageActions = Pick<
+type PageActions = RepeatActions &
+  Pick<
+    Editor,
+    | 'components'
+    | 'componentBlocker'
+    | 'canRemoveComponent'
+    | 'removeComponent'
+    | 'componentPageHint'
+    | 'addComponentPage'
+    | 'nodeRole'
+    | 'insertComponent'
+    | 'insertRepeat'
+    | 'insertLibraryComponent'
+    | 'showNode'
+    | 'goToComponent'
+    | 'addPage'
+    | 'addPageFromTemplate'
+    | 'renamePage'
+    | 'movePage'
+    | 'deletePage'
+  >
+
+type RepeatActions = Pick<
   Editor,
-  | 'components'
-  | 'componentBlocker'
-  | 'canRemoveComponent'
-  | 'removeComponent'
-  | 'componentPageHint'
-  | 'addComponentPage'
-  | 'nodeRole'
-  | 'insertComponent'
-  | 'insertRepeat'
-  | 'insertLibraryComponent'
-  | 'showNode'
-  | 'goToComponent'
-  | 'addPage'
-  | 'addPageFromTemplate'
-  | 'renamePage'
-  | 'movePage'
-  | 'deletePage'
+  'repeatSelection' | 'repeatBlocker' | 'repeatFocusRequest' | 'moveLayers'
 >
+
+// Repeating the selection, which makes a component of it first when it is not one.
+const useRepeatActions = (state: PageActionState): RepeatActions => {
+  const { wholeDocument, selection } = state
+  // Counts the repeats made from a selection, so the properties panel focuses its Copies field.
+  const repeatFocusRequest = ref(0)
+  return {
+    moveLayers: (draggedIds, targetId, position) => {
+      if (wholeDocument.value)
+        state.commit(createLayerDropOperations(wholeDocument.value, draggedIds, targetId, position))
+    },
+    repeatSelection: () =>
+      (wholeDocument.value ? [wholeDocument.value] : []).forEach((current) => {
+        const change = createRepeatSelectionOperations(current, selection.value, {
+          groupId: createNodeId('group'),
+          repeatId: createNodeId('repeat')
+        })
+        if (!state.commit(change.operations)) return
+        selection.value = change.selection
+        repeatFocusRequest.value += 1
+      }),
+    repeatBlocker: computed(
+      () => wholeDocument.value && getRepeatBlocker(wholeDocument.value, selection.value)
+    ),
+    repeatFocusRequest
+  }
+}
 
 // What the pages and components sections do: manage pages, and use what is designed on them.
 const usePageActions = (state: PageActionState): PageActions => {
@@ -337,6 +375,7 @@ const usePageActions = (state: PageActionState): PageActions => {
     })
 
   return {
+    ...useRepeatActions(state),
     components: computed(() => (wholeDocument.value ? getComponentList(wholeDocument.value) : [])),
     nodeRole: (nodeId: string) => wholeDocument.value && getNodeRole(wholeDocument.value, nodeId),
     componentBlocker: computed(

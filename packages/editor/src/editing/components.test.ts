@@ -15,6 +15,7 @@ import {
   createMakeComponentOperations,
   createResetOverridesOperations,
   createRemoveComponentOperations,
+  createRepeatSelectionOperations,
   getComponentBlocker,
   getComponentPageHint
 } from './components.ts'
@@ -41,13 +42,12 @@ const withFrame = apply(base, {
     { kind: 'create', id: 'rect', type: 'rectangle', parentId: 'page' }
   ]
 })
-const withComponent = apply(withFrame, createMakeComponentOperations(withFrame, ['card']))
+const withComponent = apply(withFrame, createMakeComponentOperations(withFrame, ['card'], 'wrap'))
 
 describe('component actions', () => {
   it('makes a component once, from one selected node', () => {
-    expect(createMakeComponentOperations(withFrame, ['card']).operations).toHaveLength(1)
-    expect(createMakeComponentOperations(withComponent, ['card']).operations).toEqual([])
-    expect(createMakeComponentOperations(withFrame, ['card', 'rect']).operations).toEqual([])
+    expect(createMakeComponentOperations(withFrame, ['card'], 'wrap').operations).toHaveLength(1)
+    expect(createMakeComponentOperations(withComponent, ['card'], 'wrap').operations).toEqual([])
   })
 
   it('places an instance beside the component and selects it', () => {
@@ -159,8 +159,8 @@ const withInnerGroup = apply(withComponent, {
 describe('why a component cannot be made', () => {
   it.each([
     ['a frame on a page', withFrame, ['card'], undefined],
-    ['a shape', withFrame, ['rect'], 'Group it first'],
-    ['several layers', withFrame, ['card', 'rect'], 'Group them first'],
+    ['a shape', withFrame, ['rect'], undefined],
+    ['several layers', withFrame, ['card', 'rect'], undefined],
     ['a component', withComponent, ['card'], 'Already one'],
     ['a group inside a component', withInnerGroup, ['inner'], 'Inside a component'],
     [
@@ -204,5 +204,43 @@ describe('a component page without a component', () => {
       ]
     })
     expect(getComponentPageHint(framed, 'parts')).toBeUndefined()
+  })
+})
+
+describe('any layer as a component or a repeat', () => {
+  it('groups a shape and makes the group the component', () => {
+    const change = createMakeComponentOperations(withFrame, ['rect'], 'wrap')
+    const result = apply(withFrame, change)
+    expect(change.selection).toEqual(['wrap'])
+    expect(result.nodes['wrap']).toMatchObject({ type: 'group', isComponent: true })
+    expect(result.nodes['rect']?.parentId).toBe('wrap')
+  })
+
+  it('groups several layers into one component', () => {
+    const result = apply(
+      withFrame,
+      createMakeComponentOperations(withFrame, ['card', 'rect'], 'wrap')
+    )
+    expect(result.nodes['wrap']?.isComponent).toBe(true)
+  })
+
+  it('repeats a shape through a component and selects the repeat', () => {
+    const change = createRepeatSelectionOperations(withFrame, ['rect'], {
+      groupId: 'wrap',
+      repeatId: 'again'
+    })
+    const result = apply(withFrame, change)
+    expect(change.selection).toEqual(['again'])
+    expect(result.nodes['again']).toMatchObject({ repeatOf: 'wrap', repeatCount: 3 })
+    expect(Object.keys(result.nodes).filter((id) => id.startsWith('again:'))).toHaveLength(6)
+  })
+
+  it('repeats a component as it is', () => {
+    const change = createRepeatSelectionOperations(withComponent, ['card'], {
+      groupId: 'wrap',
+      repeatId: 'again'
+    })
+    expect(apply(withComponent, change).nodes['again']?.repeatOf).toBe('card')
+    expect(apply(withComponent, change).nodes['wrap']).toBeUndefined()
   })
 })

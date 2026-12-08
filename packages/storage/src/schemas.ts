@@ -321,7 +321,8 @@ const componentLinksSchema = z.object({
   sourceId: nodeIdSchema.optional(),
   overrides: z.array(z.string()).optional(),
   repeatOf: nodeIdSchema.optional(),
-  repeatCount: z.number().int().min(1).max(MAX_REPEAT_COUNT).optional()
+  repeatCount: z.number().int().min(1).max(MAX_REPEAT_COUNT).optional(),
+  repeatColumns: z.number().int().min(1).max(MAX_REPEAT_COUNT).optional()
 })
 
 /** How a frame takes part in master pages: a master holds what pages share, a page names its master. */
@@ -381,7 +382,16 @@ const nodeUpdateSchema = nodePatchSchema
       .min(1)
       .max(MAX_REPEAT_COUNT)
       .optional()
-      .describe('How many copies a repeat holds; 1 when left out.')
+      .describe('How many copies a repeat holds; 1 when left out.'),
+    repeatColumns: z
+      .number()
+      .int()
+      .min(1)
+      .max(MAX_REPEAT_COUNT)
+      .optional()
+      .describe(
+        'How many copies sit in a row; more than 1 lays a repeat out as a grid, ignoring its layoutMode direction.'
+      )
   })
   .extend(masterLinksSchema.shape)
   .extend(styleLinksSchema.shape)

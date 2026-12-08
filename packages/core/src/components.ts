@@ -18,7 +18,8 @@ const NOT_MIRRORED: readonly string[] = [
   'sourceId',
   'overrides',
   'repeatOf',
-  'repeatCount'
+  'repeatCount',
+  'repeatColumns'
 ]
 
 /**
@@ -86,8 +87,13 @@ const checkRepeatOf = (
   if (!document.nodes[componentId]?.isComponent) return `Node ${componentId} is not a component`
   if (node.isComponent || node.sourceId !== undefined || hasComponentAbove(document, node.id))
     return `Node ${node.id} is part of a component, which cannot hold a repeat`
-  return checkRepeatCount(node.repeatCount ?? 1)
+  return checkRepeatCount(node.repeatCount ?? 1) ?? checkRepeatColumns(node.repeatColumns ?? 1)
 }
+
+const checkRepeatColumns = (columns: number): string | undefined =>
+  Number.isInteger(columns) && columns >= 1 && columns <= MAX_REPEAT_COUNT
+    ? undefined
+    : `A repeat has from 1 to ${MAX_REPEAT_COUNT} columns, not ${columns}`
 
 const checkRepeatCount = (count: number): string | undefined =>
   Number.isInteger(count) && count >= 1 && count <= MAX_REPEAT_COUNT

@@ -202,6 +202,9 @@ export interface SelectionChange {
   selection: string[]
 }
 
+/** Where a dragged layer lands against the layer it is dropped on: in front of it, behind it, or inside it. */
+export type LayerDropPosition = 'before' | 'after' | 'inside'
+
 export type LayerOrderMode = 'forward' | 'backward' | 'front' | 'back'
 
 export type NodeIdFactory = (prefix: string) => string

@@ -1,5 +1,13 @@
-import { getChildren, isInstanceRoot, type DesignDocument, type DesignNode } from '@designo/core'
-import type { LayerRow } from './types.ts'
+import {
+  getChildren,
+  getSubtreeIds,
+  isInstanceRoot,
+  type DesignDocument,
+  type DesignNode,
+  type DesignOperation
+} from '@designo/core'
+import { getTopmostIds } from './selection.ts'
+import type { LayerDropPosition, LayerRow } from './types.ts'
 
 /**
  * Whether a layer starts folded: components, repeats and instances hold copies and mirrors of
@@ -59,4 +67,54 @@ export const getAncestorIds = (document: DesignDocument, nodeId: string): string
   return parentId && parentId !== document.rootId
     ? [parentId, ...getAncestorIds(document, parentId)]
     : []
+}
+
+// The stacking orders a drop spreads the dragged layers over: between the target and its nearest
+// neighbour on that side, so no other layer's order changes.
+const getDropInterval = (
+  document: DesignDocument,
+  target: DesignNode,
+  position: 'before' | 'after',
+  dragged: ReadonlySet<string>
+): { low: number; high: number } => {
+  const siblings = getChildren(document, target.parentId ?? '').filter(
+    (sibling) => !dragged.has(sibling.id)
+  )
+  const above = siblings.find((sibling) => sibling.order > target.order)
+  const below = siblings.findLast((sibling) => sibling.order < target.order)
+  return position === 'before'
+    ? { low: target.order, high: above?.order ?? target.order + 1 }
+    : { low: below?.order ?? target.order - 1, high: target.order }
+}
+
+/**
+ * Builds the moves of layers dragged in the layers panel. The panel lists the front layer first, so
+ * dropping before a layer puts the dragged ones in front of it.
+ * @param document - The document.
+ * @param draggedIds - The layers being dragged.
+ * @param targetId - The layer they are dropped on.
+ * @param position - In front of the target, behind it, or inside it as its last, front child.
+ * @returns One move per dragged layer, in stacking order; none when the drop would put a layer inside itself.
+ */
+export const createLayerDropOperations = (
+  document: DesignDocument,
+  draggedIds: readonly string[],
+  targetId: string,
+  position: LayerDropPosition
+): DesignOperation[] => {
+  const target = document.nodes[targetId]
+  const moved = getTopmostIds(document, draggedIds)
+    .flatMap((id) => document.nodes[id] ?? [])
+    .toSorted((first, second) => first.order - second.order)
+  const isOwnContent = moved.some((node) => getSubtreeIds(document, node.id).includes(targetId))
+  if (!target?.parentId || moved.length === 0 || isOwnContent) return []
+  if (position === 'inside')
+    return moved.map((node) => ({ kind: 'move', id: node.id, parentId: target.id }))
+  const { low, high } = getDropInterval(document, target, position, new Set(draggedIds))
+  return moved.map((node, index) => ({
+    kind: 'move',
+    id: node.id,
+    parentId: target.parentId ?? document.rootId,
+    order: low + ((high - low) * (index + 1)) / (moved.length + 1)
+  }))
 }

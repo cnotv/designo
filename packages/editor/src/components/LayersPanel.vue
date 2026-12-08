@@ -13,7 +13,7 @@ import {
   Square,
   Type
 } from 'lucide-vue-next'
-import { computed, watch, type Component } from 'vue'
+import { computed, ref, watch, type Component } from 'vue'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utilities'
@@ -22,6 +22,7 @@ import NodeRoleIcon from './NodeRoleIcon.vue'
 import { useEditorStore } from '../stores/editor.ts'
 import { getAncestorIds, getLayerRows, isLayerCollapsed } from '../editing/layers.ts'
 import { toggleInSelection } from '../editing/selection.ts'
+import type { LayerDropPosition } from '../editing/types.ts'
 import SidebarSection from './SidebarSection.vue'
 
 const editor = useEditorStore()
@@ -69,6 +70,42 @@ const rows = computed(() =>
   }))
 )
 
+// Dragging a layer moves it, with the selection when it is part of it. The row's top quarter drops
+// in front of it, the bottom quarter behind it, and the middle of a frame or group drops inside.
+const EDGE_SHARE = 0.25
+const draggedIds = ref<string[]>([])
+const dropTarget = ref<{ id: string; position: LayerDropPosition }>()
+
+const startDrag = (nodeId: string, event: DragEvent): void => {
+  draggedIds.value = editor.selection.includes(nodeId) ? [...editor.selection] : [nodeId]
+  if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
+}
+
+const getDropPosition = (isContainer: boolean, event: DragEvent): LayerDropPosition => {
+  const row = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  const share = (event.clientY - row.top) / row.height
+  if (isContainer && share >= EDGE_SHARE && share <= 1 - EDGE_SHARE) return 'inside'
+  return share < 0.5 ? 'before' : 'after'
+}
+
+const overRow = (nodeId: string, isContainer: boolean, event: DragEvent): void => {
+  if (draggedIds.value.length === 0) return
+  event.preventDefault()
+  dropTarget.value = { id: nodeId, position: getDropPosition(isContainer, event) }
+}
+
+const endDrag = (): void => {
+  draggedIds.value = []
+  dropTarget.value = undefined
+}
+
+const dropOnRow = (event: DragEvent): void => {
+  event.preventDefault()
+  const target = dropTarget.value
+  if (target) editor.moveLayers(draggedIds.value, target.id, target.position)
+  endDrag()
+}
+
 // A right-click acts on the layer under it, unless it is already part of the selection.
 const selectForMenu = (nodeId: string): void => {
   if (!editor.selection.includes(nodeId)) editor.select([nodeId])
@@ -95,8 +132,22 @@ const selectLayer = (nodeId: string, event: MouseEvent): void => {
         >
           <li
             class="group flex items-center"
+            :class="[
+              dropTarget?.id === node.id &&
+                dropTarget.position === 'before' &&
+                'shadow-[0_-2px_0_0_var(--color-primary)]',
+              dropTarget?.id === node.id &&
+                dropTarget.position === 'after' &&
+                'shadow-[0_2px_0_0_var(--color-primary)]',
+              dropTarget?.id === node.id && dropTarget.position === 'inside' && 'bg-primary/10'
+            ]"
             :style="{ paddingLeft: `${depth * INDENT_PIXELS}px` }"
+            :draggable="node.sourceId === undefined || role !== undefined"
             @contextmenu="selectForMenu(node.id)"
+            @dragstart="startDrag(node.id, $event)"
+            @dragover="overRow(node.id, node.type === 'frame' || node.type === 'group', $event)"
+            @drop="dropOnRow"
+            @dragend="endDrag"
           >
             <Button
               v-if="hasChildren"

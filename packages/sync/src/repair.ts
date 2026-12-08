@@ -27,5 +27,5 @@ export const repairDocument = (document: DesignDocument): DesignDocument => {
     (first, second) => first.order - second.order
   )[0]
   const rootId = nodes[document.rootId] ? document.rootId : (firstPage?.id ?? document.rootId)
-  return layoutDocument(syncInstances({ ...document, rootId, nodes }))
+  return syncInstances(layoutDocument(syncInstances({ ...document, rootId, nodes })))
 }

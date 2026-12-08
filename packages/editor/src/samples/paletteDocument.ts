@@ -562,6 +562,50 @@ const combineOperations = (document: DesignDocument): DesignOperation[] => [
 ]
 
 // Two open comments and a resolved one, so the pins and the Comments panel show in the demo.
+// Repeats of the button: a row of three and a grid of six, each one folded layer in Layers.
+const repeatOperations = (): DesignOperation[] => [
+  // A repeat: one layer holding three copies of the button, folded in Layers until opened.
+  {
+    kind: 'create',
+    id: 'button-row',
+    type: 'frame',
+    parentId: 'page',
+    properties: {
+      name: 'Button repeat',
+      x: 40,
+      y: -160,
+      fill: null,
+      layoutMode: 'horizontal',
+      layoutGap: 16,
+      widthSizing: 'hug',
+      heightSizing: 'hug'
+    }
+  },
+  { kind: 'update', id: 'button-row', patch: { repeatOf: 'library-button', repeatCount: 3 } },
+  // The same repeat as a grid: six copies in three columns.
+  {
+    kind: 'create',
+    id: 'button-grid',
+    type: 'frame',
+    parentId: 'page',
+    properties: {
+      name: 'Button grid',
+      x: 40,
+      y: -320,
+      fill: null,
+      layoutMode: 'horizontal',
+      layoutGap: 16,
+      widthSizing: 'hug',
+      heightSizing: 'hug'
+    }
+  },
+  {
+    kind: 'update',
+    id: 'button-grid',
+    patch: { repeatOf: 'library-button', repeatCount: 6, repeatColumns: 3 }
+  }
+]
+
 // A button designed on a component page, with one instance on the default page that keeps its own
 // label. It sits right of the page frames, clear of everything else.
 const componentLibraryOperations = (): DesignOperation[] => [
@@ -613,24 +657,7 @@ const componentLibraryOperations = (): DesignOperation[] => [
     id: 'order-button:library-button-label',
     patch: { text: 'Order prints' }
   },
-  // A repeat: one layer holding three copies of the button, folded in Layers until opened.
-  {
-    kind: 'create',
-    id: 'button-row',
-    type: 'frame',
-    parentId: 'page',
-    properties: {
-      name: 'Button repeat',
-      x: 40,
-      y: -160,
-      fill: null,
-      layoutMode: 'horizontal',
-      layoutGap: 16,
-      widthSizing: 'hug',
-      heightSizing: 'hug'
-    }
-  },
-  { kind: 'update', id: 'button-row', patch: { repeatOf: 'library-button', repeatCount: 3 } },
+  ...repeatOperations(),
   // A component page holding only loose layers, so the section says how to make a component of them.
   { kind: 'createPage', id: 'drafts', properties: { name: 'Drafts', isComponentPage: true } },
   {

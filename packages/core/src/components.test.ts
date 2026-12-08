@@ -264,11 +264,23 @@ describe('repeat', () => {
       applyOperation(withRepeat, { kind: 'update', id: 'row', patch: { repeatCount: 5 } })
     )
     expect(copiesOf(more)).toHaveLength(5)
+    expect(more.nodes['row:5:title']).toMatchObject({ text: 'Title', parentId: 'row:5' })
     const fewer = unwrap(
       applyOperation(more, { kind: 'update', id: 'row', patch: { repeatCount: 1 } })
     )
     expect(copiesOf(fewer)).toEqual(['row:1'])
     expect(fewer.nodes['row:3:title']).toBeUndefined()
+  })
+
+  it('carries the contents of a copy to where the layout puts it', () => {
+    const more = unwrap(
+      applyOperation(withRepeat, { kind: 'update', id: 'row', patch: { repeatCount: 5 } })
+    )
+    const placed = more.nodes['row:5']?.x ?? 0
+    expect(placed).toBeGreaterThan(more.nodes['row:1']?.x ?? 0)
+    expect(more.nodes['row:5:title']?.x).toBe(
+      placed + (more.nodes['title']?.x ?? 0) - (more.nodes['card']?.x ?? 0)
+    )
   })
 
   it('follows the component', () => {
@@ -289,5 +301,38 @@ describe('repeat', () => {
     expect(
       applyOperation(withRepeat, { kind: 'update', id: 'row', patch: { repeatCount: 1000 } }).ok
     ).toBe(false)
+  })
+})
+
+describe('repeat as a grid', () => {
+  it('lays the copies out in rows of repeatColumns', () => {
+    const sized = unwrap(
+      applyOperations(withComponent, [
+        { kind: 'update', id: 'card', patch: { width: 100, height: 50 } },
+        {
+          kind: 'create',
+          id: 'grid',
+          type: 'frame',
+          parentId: 'page-1',
+          properties: {
+            layoutMode: 'horizontal',
+            layoutGap: 10,
+            widthSizing: 'hug',
+            heightSizing: 'hug'
+          }
+        },
+        {
+          kind: 'update',
+          id: 'grid',
+          patch: { repeatOf: 'card', repeatCount: 5, repeatColumns: 2 }
+        }
+      ])
+    )
+    const at = (id: string) => [sized.nodes[id]?.x, sized.nodes[id]?.y]
+    expect(at('grid:1')).toEqual([0, 0])
+    expect(at('grid:2')).toEqual([110, 0])
+    expect(at('grid:3')).toEqual([0, 60])
+    expect(at('grid:5')).toEqual([0, 120])
+    expect([sized.nodes['grid']?.width, sized.nodes['grid']?.height]).toEqual([210, 170])
   })
 })

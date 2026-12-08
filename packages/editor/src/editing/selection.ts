@@ -77,8 +77,10 @@ export const findContainerAtPoint = (
   index: SpatialIndex,
   point: Point
 ): string =>
-  nodesShownAtPoint(document, index, point).findLast((node) => node.type === 'frame')?.id ??
-  document.rootId
+  // Nothing is drawn into an instance or a repeat: it keeps only what its component and count say.
+  nodesShownAtPoint(document, index, point).findLast(
+    (node) => node.type === 'frame' && node.sourceId === undefined && node.repeatOf === undefined
+  )?.id ?? document.rootId
 
 /**
  * Drops every id whose ancestor is also in the list, so an action on a frame is not applied

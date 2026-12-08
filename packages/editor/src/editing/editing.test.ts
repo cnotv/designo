@@ -10,7 +10,7 @@ import {
 import { describe, expect, it, vi } from 'vitest'
 import { createInsertRepeatOperations } from './components.ts'
 import { estimateTextBox, estimateTextSize, resizeBounds } from './geometry.ts'
-import { getAncestorIds, getLayerRows } from './layers.ts'
+import { createLayerDropOperations, getAncestorIds, getLayerRows } from './layers.ts'
 import { EMPTY_HISTORY, recordHistoryEntry, takeRedo, takeUndo } from './history.ts'
 import {
   createDeleteOperations,
@@ -522,5 +522,86 @@ describe('insert a repeat', () => {
     const result = unwrap(applyOperations(base, change.operations))
     expect(change.selection).toEqual(['repeat-1'])
     expect(getChildren(result, 'repeat-1')).toHaveLength(3)
+  })
+})
+
+describe('dropping layers in the layers panel', () => {
+  const stacked = unwrap(
+    applyOperations(createDocument('file-1', 'Drop', 'page'), [
+      { kind: 'create', id: 'a', type: 'rectangle', parentId: 'page' },
+      { kind: 'create', id: 'b', type: 'rectangle', parentId: 'page' },
+      { kind: 'create', id: 'c', type: 'rectangle', parentId: 'page' },
+      { kind: 'create', id: 'box', type: 'frame', parentId: 'page' }
+    ])
+  )
+  const stackOf = (result: DesignDocument, parentId = 'page') =>
+    getChildren(result, parentId).map((node) => node.id)
+
+  it('puts a layer in front of the one it is dropped before', () => {
+    const result = unwrap(
+      applyOperations(stacked, createLayerDropOperations(stacked, ['c'], 'a', 'before'))
+    )
+    expect(stackOf(result)).toEqual(['a', 'c', 'b', 'box'])
+  })
+
+  it('puts a layer behind the one it is dropped after', () => {
+    const result = unwrap(
+      applyOperations(stacked, createLayerDropOperations(stacked, ['b'], 'c', 'after'))
+    )
+    expect(stackOf(result)).toEqual(['a', 'b', 'c', 'box'])
+    const behind = unwrap(
+      applyOperations(stacked, createLayerDropOperations(stacked, ['box'], 'a', 'after'))
+    )
+    expect(stackOf(behind)).toEqual(['box', 'a', 'b', 'c'])
+  })
+
+  it('keeps several dragged layers in their order', () => {
+    const result = unwrap(
+      applyOperations(stacked, createLayerDropOperations(stacked, ['c', 'a'], 'box', 'after'))
+    )
+    expect(stackOf(result)).toEqual(['b', 'a', 'c', 'box'])
+  })
+
+  it('moves a layer into a frame, and refuses to move one into itself', () => {
+    const result = unwrap(
+      applyOperations(stacked, createLayerDropOperations(stacked, ['a'], 'box', 'inside'))
+    )
+    expect(stackOf(result, 'box')).toEqual(['a'])
+    expect(createLayerDropOperations(stacked, ['box'], 'box', 'inside')).toEqual([])
+  })
+})
+
+describe('drawing over an instance or a repeat', () => {
+  const withCopies = unwrap(
+    applyOperations(createDocument('file-1', 'Copies', 'page'), [
+      {
+        kind: 'create',
+        id: 'card',
+        type: 'frame',
+        parentId: 'page',
+        properties: { x: 0, y: 0, width: 100, height: 50 }
+      },
+      { kind: 'update', id: 'card', patch: { isComponent: true } },
+      {
+        kind: 'create',
+        id: 'row',
+        type: 'frame',
+        parentId: 'page',
+        properties: {
+          x: 200,
+          y: 0,
+          layoutMode: 'horizontal',
+          widthSizing: 'hug',
+          heightSizing: 'hug'
+        }
+      },
+      { kind: 'update', id: 'row', patch: { repeatOf: 'card', repeatCount: 2 } }
+    ])
+  )
+
+  it('draws onto the page, not into a copy or the repeat, which would refuse it', () => {
+    const index = indexDocument(withCopies)
+    expect(findContainerAtPoint(withCopies, index, { x: 250, y: 25 })).toBe('page')
+    expect(findContainerAtPoint(withCopies, index, { x: 50, y: 25 })).toBe('card')
   })
 })

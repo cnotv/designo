@@ -12,7 +12,8 @@ import {
   Plus,
   Trash2
 } from 'lucide-vue-next'
-import { computed, ref, useTemplateRef, watch, type Component } from 'vue'
+import { useLocalStorage } from '@vueuse/core'
+import { computed, nextTick, ref, useTemplateRef, watch, type Component } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -253,11 +254,25 @@ const updateNumber = (key: NumberKey, event: Event, minimum = Number.NEGATIVE_IN
     update({ [key]: Math.max(minimum, value) })
 }
 
-const updateRepeatCount = (event: Event): void => {
-  const count = Math.round(Number(inputValue(event)))
-  if (inputValue(event).trim() !== '' && Number.isFinite(count))
-    update({ repeatCount: Math.min(MAX_REPEAT_COUNT, Math.max(1, count)) })
+const updateRepeatNumber = (key: 'repeatCount' | 'repeatColumns', event: Event): void => {
+  const value = Math.round(Number(inputValue(event)))
+  if (inputValue(event).trim() !== '' && Number.isFinite(value))
+    update({ [key]: Math.min(MAX_REPEAT_COUNT, Math.max(1, value)) })
 }
+
+// Repeating the selection opens the Repeat section, under the key SidebarSection keeps it by, and
+// puts the cursor in Copies, so the next thing typed is the count.
+const repeatSectionOpen = useLocalStorage('designo.sidebar-section.Repeat', true)
+watch(
+  () => editor.repeatFocusRequest,
+  async () => {
+    repeatSectionOpen.value = true
+    await nextTick()
+    const field = window.document.getElementById('property-repeat-count') as HTMLInputElement | null
+    field?.focus()
+    field?.select()
+  }
+)
 
 const updateTextAlign = (raw: unknown): void => {
   const textAlign = readTextAlign(raw)
@@ -456,17 +471,31 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
       <template v-if="node.repeatOf !== undefined">
         <Separator />
         <SidebarSection is-inset title="Repeat">
-          <div class="flex flex-col gap-1.5 pb-1">
-            <Label for="property-repeat-count">Copies</Label>
-            <Input
-              id="property-repeat-count"
-              type="number"
-              min="1"
-              :max="MAX_REPEAT_COUNT"
-              :model-value="node.repeatCount ?? 1"
-              class="h-7 text-xs tabular-nums"
-              @change="updateRepeatCount"
-            />
+          <div class="grid grid-cols-2 gap-2 pb-1">
+            <div class="flex flex-col gap-1.5">
+              <Label for="property-repeat-count">Copies</Label>
+              <Input
+                id="property-repeat-count"
+                type="number"
+                min="1"
+                :max="MAX_REPEAT_COUNT"
+                :model-value="node.repeatCount ?? 1"
+                class="h-7 text-xs tabular-nums"
+                @change="updateRepeatNumber('repeatCount', $event)"
+              />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <Label for="property-repeat-columns">Columns</Label>
+              <Input
+                id="property-repeat-columns"
+                type="number"
+                min="1"
+                :max="MAX_REPEAT_COUNT"
+                :model-value="node.repeatColumns ?? 1"
+                class="h-7 text-xs tabular-nums"
+                @change="updateRepeatNumber('repeatColumns', $event)"
+              />
+            </div>
           </div>
         </SidebarSection>
       </template>

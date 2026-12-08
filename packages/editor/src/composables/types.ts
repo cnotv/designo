@@ -23,6 +23,7 @@ import type {
   ExportSettings,
   GateScreen,
   HistoryState,
+  LayerDropPosition,
   LayerOrderMode,
   NodeLocation,
   NodeRole,
@@ -202,6 +203,14 @@ export interface Editor {
   /** Replaces the selected shapes with one path: their union, subtraction, intersection or exclusion. */
   combineSelection: (operation: BooleanOperation) => void
   makeComponent: () => void
+  /** Repeats the selection as one layer, making a component of it first, and focuses its Copies field. */
+  repeatSelection: () => void
+  /** Why the selection cannot be repeated, in a few words; nothing when it can. */
+  repeatBlocker: Readonly<Ref<string | undefined>>
+  /** Moves layers dragged in the layers panel in front of, behind or inside another layer. */
+  moveLayers: (draggedIds: readonly string[], targetId: string, position: LayerDropPosition) => void
+  /** Rises each time a repeat is made from the selection. */
+  repeatFocusRequest: Readonly<Ref<number>>
   createInstance: () => void
   detachInstance: () => void
   resetOverrides: () => void

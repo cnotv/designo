@@ -265,6 +265,8 @@ export interface DesignNodeComponentLinks {
    */
   repeatOf?: string
   repeatCount?: number
+  /** A repeat only: how many copies sit in a row; more than 1 lays them out as a grid. */
+  repeatColumns?: number
 }
 
 /**

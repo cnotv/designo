@@ -337,12 +337,20 @@ A component is a part designed once and used on any page; each use is an instanc
    section, Remove component. It becomes an ordinary frame or group again, and its instances are
    detached: they keep their look as plain layers. Undo brings both back.
 
-7. **Repeat.** The repeat button beside a component places a frame with an auto layout that holds a
-   few instances in a row, as one layer. Set **Copies** in its Repeat section, from 1 to 100; the
-   copies follow the component like any instance, and the layout frame sets the direction and gap.
+7. **Repeat.** Select anything and right-click, Repeat. A component or an instance is repeated as it
+   is; any other layer, or several layers of one frame, are grouped and made a component first, so
+   there is no step before it. The repeat lands below the original, holding three copies as one
+   layer, and the cursor is in **Copies** in its Repeat section. The repeat button beside a
+   component in the Components section does the same from there. Copies runs from 1 to 100;
+   **Columns** above 1 lays them out as a grid of that many columns, with the gap of the auto
+   layout. The copies follow the component like any instance.
+8. **Make a component of anything.** Create component works on any layer or on several layers of
+   one frame: it groups them and makes the group the component.
 
 Components, repeats and instances are folded in **Layers** until opened, so the copies and mirrored
-layers inside them do not bury the layers drawn by hand. Opening one is kept per browser.
+layers inside them do not bury the layers drawn by hand. Opening one is kept per browser. Drag a
+layer in **Layers** to reorder it: the top quarter of a row drops in front of that layer, the bottom
+quarter behind it, and the middle of a frame or group drops inside it.
 
 Component pages are never printed to PDF or read by the ATS check. A file always keeps one design
 page.
