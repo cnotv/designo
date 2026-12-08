@@ -298,6 +298,18 @@ describe('operations', () => {
       )
     })
 
+    it('starts a newly drawn text node empty, with no placeholder words', () => {
+      const operation = createDrawOperation({
+        tool: 'text',
+        nodeId: 'new',
+        parentId: 'page',
+        start: { x: 0, y: 0 },
+        current: { x: 0, y: 0 },
+        keepSquare: false
+      })
+      expect(operation.kind === 'create' && operation.properties?.text).toBe('')
+    })
+
     it('resizes the height when the line height changes', () => {
       const state = withLabel({ text: 'one\ntwo', fontSize: 10, width: 30, height: 24 })
       expect(patchOf(state, { lineHeight: 2 })).toMatchObject({ lineHeight: 2, height: 40 })
