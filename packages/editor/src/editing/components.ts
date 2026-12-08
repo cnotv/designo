@@ -3,6 +3,7 @@ import {
   checkMakeComponent,
   createImportOperation,
   getChildren,
+  getPageNodes,
   getPage,
   getSubtreeIds,
   isInstanceRoot,
@@ -12,6 +13,7 @@ import {
   type LibraryComponent
 } from '@designo/core'
 import { createGroupOperations } from './grouping.ts'
+import { createAddComponentPageOperations } from './pages.ts'
 import { getTopmostIds } from './selection.ts'
 import type { ComponentEntry, InsertRequest, NodeLocation, SelectionChange } from './types.ts'
 
@@ -240,25 +242,29 @@ export const createInsertRepeatOperations = (
   const component = document.nodes[componentId]
   if (!component?.isComponent) return NO_CHANGE
   return {
-    operations: getRepeatOperations(component, instanceId, pageId, {
-      x: Math.round(center.x - component.width / 2),
-      y: Math.round(center.y - component.height / 2)
-    }),
+    operations: getRepeatOperations(
+      component,
+      { id: instanceId, parentId: pageId, count: NEW_REPEAT_COUNT },
+      {
+        x: Math.round(center.x - component.width / 2),
+        y: Math.round(center.y - component.height / 2)
+      }
+    ),
     selection: [instanceId]
   }
 }
 
 const getRepeatOperations = (
   component: DesignNode,
-  repeatId: string,
-  parentId: string,
+  repeat: { id: string; parentId: string; order?: number; count: number },
   position: { x: number; y: number }
 ): DesignOperation[] => [
   {
     kind: 'create',
-    id: repeatId,
+    id: repeat.id,
     type: 'frame',
-    parentId,
+    parentId: repeat.parentId,
+    ...(repeat.order === undefined ? {} : { order: repeat.order }),
     properties: {
       name: `${component.name} repeat`,
       ...position,
@@ -271,8 +277,8 @@ const getRepeatOperations = (
   },
   {
     kind: 'update',
-    id: repeatId,
-    patch: { repeatOf: component.id, repeatCount: NEW_REPEAT_COUNT, repeatColumns: 1 }
+    id: repeat.id,
+    patch: { repeatOf: component.id, repeatCount: repeat.count, repeatColumns: 1 }
   }
 ]
 
@@ -293,49 +299,76 @@ export const getRepeatBlocker = (
 }
 
 /**
- * Repeats whatever is selected: a component or an instance is repeated as it is, any other layers
- * are grouped and made a component first. The repeat is placed beside the original and selected.
+ * Turns whatever is selected into a repeat of one copy, in its place. A component gets its repeat
+ * beside it. An instance is swapped for a repeat of its component. Any other layers are grouped, the
+ * group is made a component and moved to a component page, and the repeat takes the layers' place.
  * @param document - The document.
  * @param nodeIds - The selection.
- * @param ids - The ids for the group the layers may need and for the repeat.
+ * @param ids - The ids for the group, the repeat and a component page, each used only when needed.
  * @returns The operations, and the repeat as the new selection; nothing when it cannot be done.
  */
 export const createRepeatSelectionOperations = (
   document: DesignDocument,
   nodeIds: readonly string[],
-  ids: { groupId: string; repeatId: string }
+  ids: { groupId: string; repeatId: string; pageId: string }
 ): SelectionChange => {
   if (getRepeatBlocker(document, nodeIds) !== undefined) return NO_CHANGE
-  const source = getRepeatedComponent(document, nodeIds, ids.groupId)
-  const beside = source.shown
-  if (!source.component?.isComponent || !beside?.parentId) return NO_CHANGE
-  return {
-    operations: [
-      ...source.operations,
-      ...getRepeatOperations(source.component, ids.repeatId, beside.parentId, {
-        x: beside.x,
-        y: beside.y + beside.height + INSTANCE_OFFSET
-      })
-    ],
-    selection: [ids.repeatId]
-  }
-}
-
-// What the selection is repeated through: the component an instance copies, the component itself,
-// or a group made of the layers. `shown` is the layer the repeat is placed beside.
-const getRepeatedComponent = (
-  document: DesignDocument,
-  nodeIds: readonly string[],
-  groupId: string
-): { component?: DesignNode; shown?: DesignNode; operations: DesignOperation[] } => {
   const node = onlySelected(document, nodeIds)
   const copied = node?.sourceId === undefined ? undefined : document.nodes[node.sourceId]
-  if (copied?.isComponent) return { component: copied, shown: node, operations: [] }
-  if (node?.isComponent) return { component: node, shown: node, operations: [] }
-  const made = createMakeComponentOperations(document, nodeIds, groupId)
+  const operations = node?.isComponent
+    ? getRepeatBesideOperations(node, ids.repeatId)
+    : copied?.isComponent && node
+      ? getRepeatInPlaceOperations(copied, node, ids.repeatId, [{ kind: 'delete', id: node.id }])
+      : getRepeatOfLayersOperations(document, nodeIds, ids)
+  return operations.length === 0 ? NO_CHANGE : { operations, selection: [ids.repeatId] }
+}
+
+const getRepeatBesideOperations = (component: DesignNode, repeatId: string): DesignOperation[] =>
+  component.parentId === null
+    ? []
+    : getRepeatOperations(
+        component,
+        { id: repeatId, parentId: component.parentId, count: 1 },
+        { x: component.x, y: component.y + component.height + INSTANCE_OFFSET }
+      )
+
+const getRepeatInPlaceOperations = (
+  component: DesignNode,
+  shown: DesignNode,
+  repeatId: string,
+  before: DesignOperation[]
+): DesignOperation[] =>
+  shown.parentId === null
+    ? []
+    : [
+        ...before,
+        ...getRepeatOperations(
+          component,
+          { id: repeatId, parentId: shown.parentId, order: shown.order, count: 1 },
+          { x: shown.x, y: shown.y }
+        )
+      ]
+
+// The layers become a component on a component page, and one copy of it stands where they were.
+const getRepeatOfLayersOperations = (
+  document: DesignDocument,
+  nodeIds: readonly string[],
+  ids: { groupId: string; repeatId: string; pageId: string }
+): DesignOperation[] => {
+  const made = createMakeComponentOperations(document, nodeIds, ids.groupId)
   const prepared = applyOperations(document, made.operations)
   const component = prepared.ok ? prepared.document.nodes[made.selection[0] ?? ''] : undefined
-  return { component, shown: component, operations: made.operations }
+  if (!component) return []
+  const existingPage = getPageNodes(document).find((page) => page.isComponentPage)
+  const toComponentPage: DesignOperation[] = [
+    ...(existingPage ? [] : createAddComponentPageOperations(document, ids.pageId)),
+    { kind: 'move', id: component.id, parentId: existingPage?.id ?? ids.pageId }
+  ]
+  return [
+    ...made.operations,
+    ...toComponentPage,
+    ...getRepeatInPlaceOperations(component, component, ids.repeatId, [])
+  ]
 }
 
 /**

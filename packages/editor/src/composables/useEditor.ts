@@ -342,7 +342,8 @@ const useRepeatActions = (state: PageActionState): RepeatActions => {
       (wholeDocument.value ? [wholeDocument.value] : []).forEach((current) => {
         const change = createRepeatSelectionOperations(current, selection.value, {
           groupId: createNodeId('group'),
-          repeatId: createNodeId('repeat')
+          repeatId: createNodeId('repeat'),
+          pageId: createNodeId('page')
         })
         if (!state.commit(change.operations)) return
         selection.value = change.selection

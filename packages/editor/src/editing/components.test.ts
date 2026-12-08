@@ -1,6 +1,7 @@
 import {
   applyOperations,
   createDocument,
+  getChildren,
   invertOperations,
   type DesignDocument
 } from '@designo/core'
@@ -224,23 +225,45 @@ describe('any layer as a component or a repeat', () => {
     expect(result.nodes['wrap']?.isComponent).toBe(true)
   })
 
-  it('repeats a shape through a component and selects the repeat', () => {
-    const change = createRepeatSelectionOperations(withFrame, ['rect'], {
-      groupId: 'wrap',
-      repeatId: 'again'
-    })
+  const ids = { groupId: 'wrap', repeatId: 'again', pageId: 'parts' }
+
+  it('turns a shape into a repeat of one copy where it stood', () => {
+    const before = withFrame.nodes['rect']
+    const change = createRepeatSelectionOperations(withFrame, ['rect'], ids)
     const result = apply(withFrame, change)
     expect(change.selection).toEqual(['again'])
-    expect(result.nodes['again']).toMatchObject({ repeatOf: 'wrap', repeatCount: 3 })
-    expect(Object.keys(result.nodes).filter((id) => id.startsWith('again:'))).toHaveLength(6)
+    expect(result.nodes['again']).toMatchObject({
+      repeatOf: 'wrap',
+      repeatCount: 1,
+      parentId: before?.parentId,
+      x: before?.x,
+      y: before?.y
+    })
+    expect(Object.keys(result.nodes).filter((id) => id.startsWith('again:'))).toHaveLength(2)
   })
 
-  it('repeats a component as it is', () => {
-    const change = createRepeatSelectionOperations(withComponent, ['card'], {
-      groupId: 'wrap',
-      repeatId: 'again'
-    })
-    expect(apply(withComponent, change).nodes['again']?.repeatOf).toBe('card')
-    expect(apply(withComponent, change).nodes['wrap']).toBeUndefined()
+  it('moves the new component to a component page, leaving nothing else behind', () => {
+    const result = apply(withFrame, createRepeatSelectionOperations(withFrame, ['rect'], ids))
+    expect(result.nodes['parts']?.isComponentPage).toBe(true)
+    expect(result.nodes['wrap']).toMatchObject({ parentId: 'parts', isComponent: true })
+    expect(
+      getChildren(result, result.nodes['again']?.parentId ?? '').map((n) => n.id)
+    ).not.toContain('wrap')
+  })
+
+  it('swaps an instance for a repeat of its component', () => {
+    const withCopy = apply(withComponent, createInstanceOperations(withComponent, ['card'], 'copy'))
+    const result = apply(withCopy, createRepeatSelectionOperations(withCopy, ['copy'], ids))
+    expect(result.nodes['copy']).toBeUndefined()
+    expect(result.nodes['again']).toMatchObject({ repeatOf: 'card', repeatCount: 1 })
+  })
+
+  it('puts the repeat of a component beside it', () => {
+    const result = apply(
+      withComponent,
+      createRepeatSelectionOperations(withComponent, ['card'], ids)
+    )
+    expect(result.nodes['again']?.repeatOf).toBe('card')
+    expect(result.nodes['wrap']).toBeUndefined()
   })
 })

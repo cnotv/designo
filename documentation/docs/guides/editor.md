@@ -337,13 +337,14 @@ A component is a part designed once and used on any page; each use is an instanc
    section, Remove component. It becomes an ordinary frame or group again, and its instances are
    detached: they keep their look as plain layers. Undo brings both back.
 
-7. **Repeat.** Select anything and right-click, Repeat. A component or an instance is repeated as it
-   is; any other layer, or several layers of one frame, are grouped and made a component first, so
-   there is no step before it. The repeat lands below the original, holding three copies as one
-   layer, and the cursor is in **Copies** in its Repeat section. The repeat button beside a
-   component in the Components section does the same from there. Copies runs from 1 to 100;
-   **Columns** above 1 lays them out as a grid of that many columns, with the gap of the auto
-   layout. The copies follow the component like any instance.
+7. **Repeat.** Select anything and right-click, Repeat. The layer is converted in place into a
+   repeat of one copy, and the cursor is in **Copies** in its Repeat section, so the next number
+   typed is the count. Layers that are not a component are grouped and made a component first, and
+   the component moves to a component page, so no step comes before it and nothing is left beside
+   the repeat. An instance is swapped for a repeat of its component. A component gets its repeat
+   beside it. The repeat button beside a component in the Components section places one with three
+   copies. Copies runs from 1 to 100; **Columns** above 1 lays them out as a grid of that many
+   columns, with the gap of the auto layout. The copies follow the component like any instance.
 8. **Make a component of anything.** Create component works on any layer or on several layers of
    one frame: it groups them and makes the group the component.
 
