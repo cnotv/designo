@@ -1,9 +1,10 @@
 import type { DesignNodePatch, DesignOperation } from '@designo/core'
+import { groupParagraphs } from './groupParagraphs.ts'
 import { groupTextRuns } from './groupTextRuns.ts'
 import { matchFontFamily } from './matchFontFamily.ts'
 import { shapeFromCommands } from './shapeFromCommands.ts'
 import type { ImportedShape } from './shapeFromCommands.ts'
-import type { PdfImportReport, RawPage, RawPdf, RawTextItem } from './types.ts'
+import type { PdfImportReport, RawPage, RawPdf, TextRun } from './types.ts'
 
 const WHOLE_PAGE = 0.98
 const FALLBACK_ASCENT = 0.9
@@ -41,25 +42,31 @@ const shapeProperties = (shape: ImportedShape): DesignNodePatch => ({
 
 // The box's top is where the first line starts, which sits half the line's spare room above the
 // font's ascent; a font whose metrics are unknown gets a typical ascent.
-const textTop = (run: RawTextItem): number =>
+const textTop = (run: TextRun, lineHeight: number): number =>
   run.baselineY -
-  run.fontSize * (FALLBACK_ASCENT + (LINE_HEIGHT - (FALLBACK_ASCENT + NOT_COVERED_BY_DESCENT)) / 2)
+  run.fontSize * (FALLBACK_ASCENT + (lineHeight - (FALLBACK_ASCENT + NOT_COVERED_BY_DESCENT)) / 2)
 
-const textProperties = (run: RawTextItem, fontFamily: string): DesignNodePatch => ({
-  name: run.text.slice(0, 40),
-  x: run.x,
-  y: textTop(run),
-  width: Math.max(run.width, 1),
-  height: run.fontSize * LINE_HEIGHT,
-  text: run.text,
-  fontSize: run.fontSize,
-  fontFamily,
-  fontWeight: run.fontWeight,
-  fontStyle: run.fontStyle,
-  fill: run.fill,
-  textWrap: false,
-  lineHeight: LINE_HEIGHT
-})
+const textProperties = (run: TextRun, fontFamily: string): DesignNodePatch => {
+  const lineHeight =
+    run.lineCount > 1 ? Math.round((run.lineStep / run.fontSize) * 100) / 100 : LINE_HEIGHT
+  return {
+    name: run.text.slice(0, 40),
+    x: run.x,
+    y: textTop(run, lineHeight),
+    width: Math.max(run.width, 1),
+    height: run.fontSize * lineHeight * run.lineCount,
+    text: run.text,
+    fontSize: run.fontSize,
+    fontFamily,
+    fontWeight: run.fontWeight,
+    fontStyle: run.fontStyle,
+    fill: run.fill,
+    // A paragraph wraps inside its width so editing it reflows; a line stays one line.
+    textWrap: run.lineCount > 1,
+    lineHeight,
+    ...(run.spans.length > 0 ? { spans: run.spans } : {})
+  }
+}
 
 const notFoundFamily = (fontFamily: string, available: readonly string[] | undefined): string[] =>
   matchFontFamily(fontFamily, available).status === 'not-found'
@@ -90,7 +97,7 @@ const buildPage = (
     const assetId = pictureIds[pictureIndex]
     return assetId ? [{ picture, assetId }] : []
   })
-  const runs = groupTextRuns(page.texts.filter((item) => !item.isRotated))
+  const runs = groupParagraphs(groupTextRuns(page.texts.filter((item) => !item.isRotated)))
   const rotated = page.texts.filter((item) => item.isRotated && item.text.trim() !== '').length
   const pageNumber = firstPage + index
   const label = `Page ${pageNumber}`

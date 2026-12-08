@@ -82,3 +82,23 @@ export interface PdfImportReport {
   /** Fonts of the PDF that no loadable family matches, drawn in a fallback; empty when the font list was not available. */
   fontsNotFound: readonly string[]
 }
+
+/** A stretch of a run's text drawn in a weight, style or colour other than the run's own. */
+export interface RunSpan {
+  start: number
+  end: number
+  fontWeight?: number
+  fontStyle?: 'normal' | 'italic'
+  fill?: string
+}
+
+/**
+ * What a person edits as one text: a line, or a paragraph of wrapped lines, in the style most of
+ * it has, with the stretches that differ listed as spans.
+ */
+export interface TextRun extends RawTextItem {
+  spans: readonly RunSpan[]
+  lineCount: number
+  /** The distance between the baselines of a paragraph's lines; 0 for a single line. */
+  lineStep: number
+}
