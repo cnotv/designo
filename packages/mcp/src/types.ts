@@ -100,6 +100,10 @@ export interface SelectionReport {
 export interface DesignoToolContext {
   dataDirectory: string
   generateId: GenerateId
+  /** The font families the font API serves, so an imported PDF's fonts can be matched; the default asks the API. Tests replace it. */
+  loadFontFamilies?: () => Promise<readonly string[]>
+  /** Memory an import may count on, in bytes; the default is what the machine has free. Tests replace it. */
+  getFreeMemoryBytes?: () => number
   /** Draws SVG to PNG; the default runs resvg in a child process. Tests and hosts replace it. */
   rasterize?: Rasterize
   /** Finds the fonts a screenshot needs; the default asks the Fontsource API. Tests replace it. */

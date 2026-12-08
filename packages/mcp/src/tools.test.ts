@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createDocument } from '@designo/core'
+import { createDocument, getPageNodes } from '@designo/core'
 import { readDocument } from '@designo/storage'
 import {
   FIXTURE_FONT_CATALOG,
@@ -23,6 +23,7 @@ import {
 } from './libraryTools.ts'
 import { addCommentTool, getCommentsTool, getSelectionTool } from './liveTools.ts'
 import { createDesignoServer } from './server.ts'
+import { importPdfTool } from './importPdfTool.ts'
 import {
   applyOperationsTool,
   checkAtsTool,
@@ -553,6 +554,91 @@ describe('export tools', () => {
     )
     await expect(
       checkAtsTool(context, { pdfBase64: Buffer.from('hello').toString('base64') })
+    ).rejects.toThrow('not a PDF')
+  })
+
+  it('import_pdf rebuilds a PDF as a new file, and adds its pages after those of an existing file', async () => {
+    const withFonts = { ...context, getFontBytes: (fontId: string) => fixtureFontBytes.get(fontId) }
+    const { fileId, pageId } = await createFileTool(withFonts, { name: 'Source' })
+    await applyOperationsTool(withFonts, {
+      fileId,
+      operations: [
+        {
+          kind: 'create',
+          id: 'sheet',
+          type: 'frame',
+          parentId: pageId,
+          properties: { width: 300, height: 200, pdfPage: 1 }
+        },
+        {
+          kind: 'create',
+          type: 'rectangle',
+          parentId: 'sheet',
+          properties: { x: 10, y: 10, width: 100, height: 30, fill: '#ff0000' }
+        },
+        {
+          kind: 'create',
+          type: 'text',
+          parentId: 'sheet',
+          properties: { x: 20, y: 100, width: 200, height: 20, text: 'Jane Doe' }
+        }
+      ]
+    })
+    const { data } = await exportPdfTool(withFonts, { fileId })
+    const made = await importPdfTool(
+      { ...withFonts, loadFontFamilies: async () => ['Noto Sans'] },
+      { pdfBase64: data, name: 'Copy' }
+    )
+    expect(made.report.fontsNotFound).toEqual([])
+    expect(made.report).toMatchObject({ pages: 1, texts: 1, shapes: 1, pictures: 0 })
+    expect(made.report.notImported).toEqual([])
+    const tree = await getDocumentTreeTool(withFonts, { fileId: made.fileId })
+    expect(JSON.stringify(tree)).toContain('Jane Doe')
+    const added = await importPdfTool(withFonts, { pdfBase64: data, fileId: made.fileId })
+    expect(added.pageIds).toHaveLength(1)
+    const pages = getPageNodes(await readDocument(withFonts.dataDirectory, made.fileId))
+    expect(pages.map((designPage) => designPage.name)).toEqual(['Page 1', 'Page 1'])
+    expect(pages).toHaveLength(2)
+  })
+
+  it('import_pdf refuses a PDF the free memory cannot hold, and reports the chunk it read', async () => {
+    const withFonts = { ...context, getFontBytes: (fontId: string) => fixtureFontBytes.get(fontId) }
+    const { fileId, pageId } = await createFileTool(withFonts, { name: 'Source' })
+    await applyOperationsTool(withFonts, {
+      fileId,
+      operations: [
+        {
+          kind: 'create',
+          type: 'frame',
+          parentId: pageId,
+          properties: { width: 100, height: 100, pdfPage: 1 }
+        },
+        {
+          kind: 'create',
+          type: 'frame',
+          parentId: pageId,
+          properties: { x: 200, width: 100, height: 100, pdfPage: 2 }
+        }
+      ]
+    })
+    const { data } = await exportPdfTool(withFonts, { fileId })
+    await expect(
+      importPdfTool({ ...withFonts, getFreeMemoryBytes: () => 1_000 }, { pdfBase64: data })
+    ).rejects.toThrow('free memory')
+    const first = await importPdfTool(withFonts, { pdfBase64: data, name: 'Chunk', lastPage: 1 })
+    expect(first.report).toMatchObject({ firstPage: 1, lastPage: 1, totalPages: 2, nextPage: 2 })
+    const second = await importPdfTool(withFonts, {
+      pdfBase64: data,
+      fileId: first.fileId,
+      firstPage: first.report.nextPage
+    })
+    expect(second.report).toMatchObject({ firstPage: 2, lastPage: 2, totalPages: 2 })
+    expect(second.report.nextPage).toBeUndefined()
+  })
+
+  it('import_pdf refuses what is not a PDF', async () => {
+    await expect(
+      importPdfTool(context, { pdfBase64: Buffer.from('hello').toString('base64') })
     ).rejects.toThrow('not a PDF')
   })
 

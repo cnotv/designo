@@ -570,6 +570,18 @@ The Export section sits at the bottom of the properties panel.
   in the header or footer strip, text over a picture, icons, metadata and links. Only what needs the
   design (which texts were flattened to images) is listed as **not checked**, never as passed. It
   works with no file open.
+  **Import a PDF file** reads a PDF from disk, in the browser and with no upload of the PDF, and
+  adds it to the file as a design page for each PDF page (the open page takes the first one when it is
+  empty), each holding a frame the size of the PDF page, numbered as that page. Text
+  becomes text nodes (one for each run of words in one font, size and colour), rectangles and other
+  filled or stroked paths become rectangle and path nodes, and pictures are stored and placed as
+  images. The whole import is one undo step. What it leaves out (gradients, image masks, clipping,
+  rotated text, pictures it could not decode) is listed under the button, never dropped silently.
+  Shapes come first, then pictures, then text on top, so the stacking between kinds is not kept; a
+  scan comes in as one picture, not as text.
+  A big PDF comes in chunks. One import takes as many pages as the browser's memory allows (at most 50) and refuses a file larger than that memory can hold (at most 21 MB). The line under the
+  button says which pages came in and how many the file has, and **Import the next pages** brings
+  the following chunk from the same file. Pages and frames keep their page number from the PDF.
 - **Code:** **HTML and CSS**, **Vue**, **React** and **JavaScript** download each selected layer, or
   the page, as code: `index.html` and `styles.css`, a `.vue` component, a `.jsx` component and its
   CSS, or a `create<Name>.js` function and its CSS. Auto-layout frames become flex boxes. The

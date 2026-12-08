@@ -3,6 +3,7 @@ import { exportNodeToCode, exportNodeToSvg, type CodeFile } from '@designo/expor
 import { loadTextLayout, toTextLayoutRequest } from '@designo/text'
 import { ref, watch } from 'vue'
 import type { AtsReport, PdfFacts } from '@designo/ats'
+import { usePdfImport } from './usePdfImport.ts'
 import {
   buildExportFileName,
   getCodeMediaType,
@@ -118,6 +119,23 @@ type AtsModule = typeof import('@designo/ats') & {
   extractPdfFacts: (bytes: Uint8Array) => Promise<PdfFacts>
 }
 
+const exportNode = async (
+  settings: ExportSettings,
+  exportedDocument: NonNullable<EditorStore['document']>,
+  nodeId: string
+): Promise<void> => {
+  const node = exportedDocument.nodes[nodeId]
+  if (!node) return
+  const { format } = settings
+  if (isCodeFormat(format)) {
+    await downloadCodeFiles(exportNodeToCode(exportedDocument, nodeId, format))
+    return
+  }
+  const svg = exportNodeToSvg(exportedDocument, nodeId)
+  const blob = await renderExport(svg, settings)
+  downloadBlob(blob, buildExportFileName(node.name, settings.format, settings.scale))
+}
+
 /**
  * Exports the selected layers, or the page when none is selected, as downloads; a PDF is always
  * the whole document, a page for each of its pages.
@@ -130,6 +148,7 @@ export const useExport = (editor: EditorStore): ExportController => {
   const error = ref<string | undefined>()
   const atsReport = ref<AtsReport | undefined>()
   const isCheckingAts = ref(false)
+  const pdfImport = usePdfImport(editor, error)
 
   // A report on the open document is retired by an edit; one on a file from disk has no document
   // to go stale against.
@@ -190,22 +209,6 @@ export const useExport = (editor: EditorStore): ExportController => {
       }
     }, true)
 
-  const exportNode = async (
-    exportedDocument: NonNullable<EditorStore['document']>,
-    nodeId: string
-  ): Promise<void> => {
-    const node = exportedDocument.nodes[nodeId]
-    if (!node) return
-    const { format } = settings.value
-    if (isCodeFormat(format)) {
-      await downloadCodeFiles(exportNodeToCode(exportedDocument, nodeId, format))
-      return
-    }
-    const svg = exportNodeToSvg(exportedDocument, nodeId)
-    const blob = await renderExport(svg, settings.value)
-    downloadBlob(blob, buildExportFileName(node.name, settings.value.format, settings.value.scale))
-  }
-
   const run = async (): Promise<void> => {
     const storedDocument = editor.document
     if (!storedDocument || isExporting.value) return
@@ -222,7 +225,8 @@ export const useExport = (editor: EditorStore): ExportController => {
       }
       // One after another, because browsers drop downloads started in the same instant.
       await getExportTargetIds(currentDocument, editor.selection).reduce(
-        (previous, nodeId) => previous.then(() => exportNode(currentDocument, nodeId)),
+        (previous, nodeId) =>
+          previous.then(() => exportNode(settings.value, currentDocument, nodeId)),
         Promise.resolve()
       )
     } catch (caught) {
@@ -232,5 +236,15 @@ export const useExport = (editor: EditorStore): ExportController => {
     }
   }
 
-  return { settings, isExporting, error, run, atsReport, isCheckingAts, checkAts, checkPdfFile }
+  return {
+    settings,
+    isExporting,
+    error,
+    run,
+    atsReport,
+    isCheckingAts,
+    checkAts,
+    checkPdfFile,
+    ...pdfImport
+  }
 }

@@ -22,6 +22,7 @@
     "@designo/core": "workspace:*",
     "@designo/exporter": "workspace:*",
     "@designo/fonts": "workspace:*",
+    "@designo/pdf-import": "workspace:*",
     "@designo/storage": "workspace:*",
     "@designo/sync": "workspace:*",
     "@designo/text": "workspace:*",

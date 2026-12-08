@@ -631,6 +631,37 @@ const componentLibraryOperations = (): DesignOperation[] => [
   }
 ]
 
+// A page with a coloured band, a heading and three lines, so no sample page opens empty.
+const notePageOperations = (
+  id: string,
+  name: string,
+  bandColor: string,
+  lines: readonly string[]
+): DesignOperation[] => [
+  { kind: 'createPage', id, properties: { name } },
+  {
+    kind: 'create',
+    id: `${id}-band`,
+    type: 'rectangle',
+    parentId: id,
+    properties: { x: 40, y: 40, width: 560, height: 12, fill: bandColor, cornerRadius: 6 }
+  },
+  {
+    kind: 'create',
+    id: `${id}-title`,
+    type: 'text',
+    parentId: id,
+    properties: { x: 40, y: 72, text: name, fontSize: 28, fontWeight: 700, fill: '#111111' }
+  },
+  ...lines.map((text, index): DesignOperation => ({
+    kind: 'create',
+    id: `${id}-line-${index}`,
+    type: 'text',
+    parentId: id,
+    properties: { x: 40, y: 124 + index * 32, text, fontSize: 16, fill: '#333333' }
+  }))
+]
+
 // A second design page, so the view link has a page switcher and a page its address can name.
 const sharedPageOperations = (): DesignOperation[] => [
   { kind: 'createPage', id: 'notes', properties: { name: 'Notes' } },
@@ -647,9 +678,21 @@ const sharedPageOperations = (): DesignOperation[] => [
     }
   },
   // Enough long names that the viewer's page list overflows a phone and has to scroll.
-  { kind: 'createPage', id: 'art-direction', properties: { name: 'Art direction' } },
-  { kind: 'createPage', id: 'character-sheet', properties: { name: 'Character sheet' } },
-  { kind: 'createPage', id: 'printing', properties: { name: 'Printing notes' } }
+  ...notePageOperations('art-direction', 'Art direction', '#2f6b3c', [
+    'Mood: deep forest, mist and warm lamplight.',
+    'Light comes from low and to the left.',
+    'Keep shapes soft and let colour carry the scene.'
+  ]),
+  ...notePageOperations('character-sheet', 'Character sheet', '#8a5a2b', [
+    'Name: Wren, a lantern keeper.',
+    'Palette: moss green, bark brown, ember orange.',
+    'Silhouette: round hood, long scarf, small boots.'
+  ]),
+  ...notePageOperations('printing', 'Printing notes', '#3d4f7a', [
+    'Print at A4 with 3 mm bleed.',
+    'Export the PDF in CMYK for the print shop.',
+    'Check the proof against the screen colours.'
+  ])
 ]
 
 const commentOperations = (): DesignOperation[] => [

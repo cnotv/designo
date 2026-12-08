@@ -9,6 +9,7 @@ import type {
   StationeryTemplate
 } from '@designo/core'
 import type { AtsReport } from '@designo/ats'
+import type { PdfImportReport } from '@designo/pdf-import'
 import type { DocumentSummary, LibraryFile, LibraryLinks, LibraryStatus } from '@designo/storage'
 import type { LiveApplyResult, PresenceEntry, PresenceState, PresenceUser } from '@designo/sync'
 import type { ComputedRef, Ref } from 'vue'
@@ -251,6 +252,13 @@ export interface ExportController {
   checkAts: () => Promise<void>
   /** Reads a PDF from disk in the browser and checks it on its own, with no open document. */
   checkPdfFile: (file: File) => Promise<void>
+  isImportingPdf: Ref<boolean>
+  /** What the last import brought in and left out; undefined before one runs. */
+  importReport: Ref<PdfImportReport | undefined>
+  /** Reads a PDF from disk in the browser and adds its pages to the file, one design page for each, with the text, shapes and pictures. */
+  importPdfFile: (file: File, firstPage?: number) => Promise<void>
+  /** Imports the pages after the last chunk, from the same file. */
+  importNextPdfPages: () => Promise<void>
 }
 
 export interface AccessGate {
