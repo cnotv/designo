@@ -1,12 +1,15 @@
-import type { DesignNode } from '@designo/core'
+import { DEFAULT_NODE_PROPERTIES, type DesignNode } from '@designo/core'
 import { describe, expect, it, vi } from 'vitest'
 import { createGlyphAtlas } from '../text/glyphAtlas.ts'
 import type { AtlasGlyph, GlyphKey, TextLayout } from '@designo/text'
 import type { SceneItem, TextDrawList } from '../types.ts'
 import { GLYPH_BYTES, buildTextDrawList } from './glyphDrawList.ts'
 
-const baseNode = {
+const baseNode: DesignNode = {
+  ...DEFAULT_NODE_PROPERTIES,
   id: 'a',
+  parentId: 'page',
+  order: 0,
   type: 'text',
   x: 100,
   y: 50,
@@ -16,7 +19,7 @@ const baseNode = {
   opacity: 1,
   fill: '#ff0000',
   fontSize: 16
-} as DesignNode
+}
 
 const item = (overrides: Partial<DesignNode> = {}): SceneItem => ({
   node: { ...baseNode, ...overrides },
@@ -30,6 +33,7 @@ const glyph = (glyphId: number, x: number, y = 12, fill?: string) => ({
   y,
   cluster: 0,
   scale: 0.01,
+  fontSize: 16,
   ...(fill === undefined ? {} : { fill })
 })
 

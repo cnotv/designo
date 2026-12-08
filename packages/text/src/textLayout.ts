@@ -285,6 +285,7 @@ const placeRunGlyphs = (
       y: baselineY - glyph.yOffset * scale,
       cluster: clusterBase + glyph.cluster,
       scale,
+      fontSize,
       ...(fill === undefined ? {} : { fill })
     })
     const justifyExtra = spacing.isSpace(clusterBase + glyph.cluster) ? spacing.perSpace : 0

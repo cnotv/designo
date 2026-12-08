@@ -194,6 +194,8 @@ export interface PlacedGlyph {
   cluster: number
   /** World units per font unit, to scale the glyph's outline. */
   scale: number
+  /** The font size the glyph is drawn at: the node's, or its span's. */
+  fontSize: number
   /** The colour of the span the glyph is in; undefined follows the node's fill. */
   fill?: string
   /** Set on the glyphs of a list marker, which stand for no character of the text: the one they draw. */
