@@ -237,3 +237,102 @@ describe('undo', () => {
     )
   })
 })
+
+describe('repeat', () => {
+  const withRepeat = unwrap(
+    applyOperations(withComponent, [
+      {
+        kind: 'create',
+        id: 'row',
+        type: 'frame',
+        parentId: 'page-1',
+        properties: { layoutMode: 'horizontal', layoutGap: 10 }
+      },
+      { kind: 'update', id: 'row', patch: { repeatOf: 'card', repeatCount: 3, repeatColumns: 3 } }
+    ])
+  )
+  const copiesOf = (document: DesignDocument) => getChildren(document, 'row').map((node) => node.id)
+
+  it('holds one instance of the component for each count, laid out by the frame', () => {
+    expect(copiesOf(withRepeat)).toEqual(['row:1', 'row:2', 'row:3'])
+    expect(withRepeat.nodes['row:2:title']).toMatchObject({ text: 'Title', sourceId: 'title' })
+    expect(withRepeat.nodes['row:2']?.x).toBeGreaterThan(withRepeat.nodes['row:1']?.x ?? 0)
+  })
+
+  it('adds and removes copies when the count changes', () => {
+    const more = unwrap(
+      applyOperation(withRepeat, { kind: 'update', id: 'row', patch: { repeatCount: 5 } })
+    )
+    expect(copiesOf(more)).toHaveLength(5)
+    expect(more.nodes['row:5:title']).toMatchObject({ text: 'Title', parentId: 'row:5' })
+    const fewer = unwrap(
+      applyOperation(more, { kind: 'update', id: 'row', patch: { repeatCount: 1 } })
+    )
+    expect(copiesOf(fewer)).toEqual(['row:1'])
+    expect(fewer.nodes['row:3:title']).toBeUndefined()
+  })
+
+  it('carries the contents of a copy to where the layout puts it', () => {
+    const more = unwrap(
+      applyOperation(withRepeat, { kind: 'update', id: 'row', patch: { repeatCount: 5 } })
+    )
+    const placed = more.nodes['row:5']?.x ?? 0
+    expect(placed).toBeGreaterThan(more.nodes['row:1']?.x ?? 0)
+    expect(more.nodes['row:5:title']?.x).toBe(
+      placed + (more.nodes['title']?.x ?? 0) - (more.nodes['card']?.x ?? 0)
+    )
+  })
+
+  it('follows the component', () => {
+    const edited = unwrap(
+      applyOperation(withRepeat, { kind: 'update', id: 'title', patch: { text: 'New' } })
+    )
+    expect(edited.nodes['row:3:title']?.text).toBe('New')
+  })
+
+  it('refuses a source that is not a component, a count out of range or a non frame', () => {
+    const update = (id: string, patch: object) =>
+      applyOperation(withComponent, { kind: 'update', id, patch } as DesignOperation)
+    expect(update('card', { repeatOf: 'title' }).ok).toBe(false)
+    expect(update('title', { repeatOf: 'card', repeatCount: 2 }).ok).toBe(false)
+    expect(
+      applyOperation(withRepeat, { kind: 'update', id: 'row', patch: { repeatCount: 0 } }).ok
+    ).toBe(false)
+    expect(
+      applyOperation(withRepeat, { kind: 'update', id: 'row', patch: { repeatCount: 1000 } }).ok
+    ).toBe(false)
+  })
+})
+
+describe('repeat as a grid', () => {
+  it('lays the copies out in rows of repeatColumns', () => {
+    const sized = unwrap(
+      applyOperations(withComponent, [
+        { kind: 'update', id: 'card', patch: { width: 100, height: 50 } },
+        {
+          kind: 'create',
+          id: 'grid',
+          type: 'frame',
+          parentId: 'page-1',
+          properties: {
+            layoutMode: 'horizontal',
+            layoutGap: 10,
+            widthSizing: 'hug',
+            heightSizing: 'hug'
+          }
+        },
+        {
+          kind: 'update',
+          id: 'grid',
+          patch: { repeatOf: 'card', repeatCount: 5, repeatColumns: 2 }
+        }
+      ])
+    )
+    const at = (id: string) => [sized.nodes[id]?.x, sized.nodes[id]?.y]
+    expect(at('grid:1')).toEqual([0, 0])
+    expect(at('grid:2')).toEqual([110, 0])
+    expect(at('grid:3')).toEqual([0, 60])
+    expect(at('grid:5')).toEqual([0, 120])
+    expect([sized.nodes['grid']?.width, sized.nodes['grid']?.height]).toEqual([210, 170])
+  })
+})

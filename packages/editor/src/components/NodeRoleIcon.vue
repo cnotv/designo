@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { Component as ComponentIcon, Diamond, LibraryBig, SquareLibrary } from 'lucide-vue-next'
+import {
+  Component as ComponentIcon,
+  Diamond,
+  LibraryBig,
+  Repeat,
+  SquareLibrary
+} from 'lucide-vue-next'
 import type { Component } from 'vue'
 import type { NodeRole } from '../editing/types.ts'
 
@@ -9,7 +15,8 @@ const ICON_BY_KIND: Record<NodeRole['kind'], Component> = {
   component: ComponentIcon,
   libraryComponent: LibraryBig,
   instance: Diamond,
-  libraryInstance: SquareLibrary
+  libraryInstance: SquareLibrary,
+  repeat: Repeat
 }
 </script>
 

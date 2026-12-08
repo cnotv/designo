@@ -7,6 +7,7 @@ import {
   checkCreateInstance,
   checkMakeComponent,
   checkNotInsideInstance,
+  checkRepeat,
   checkNotInstancePart,
   createInstanceNode,
   getSubtreeNodes,
@@ -277,11 +278,11 @@ const applyUpdate = (
   if (libraryProblem) return failure(libraryProblem)
   const patch = withPathScaledToSize(node, operation.patch)
   const updated = { ...node, ...clampSpansToText(patch, node) }
-  const componentProblem =
-    operation.patch.isComponent && !node.isComponent
+  const problem =
+    (operation.patch.isComponent && !node.isComponent
       ? checkMakeComponent(document, updated)
-      : undefined
-  if (componentProblem) return failure(componentProblem)
+      : undefined) ?? checkRepeat(document, updated)
+  if (problem) return failure(problem)
   const withOverrides = withOverridesAfterPatch(document, updated, operation.patch)
   return withValidNode(document, withStyleLinksAfterPatch(withOverrides, node, operation.patch))
 }
@@ -508,7 +509,10 @@ export const applyOperation = (
   // Variables and styles resolve first, so instances copy the resolved values.
   const result = applied.ok ? resolveStyles(applied.document) : applied
   // Layout is part of every operation, so undo, validation and sync need no second path.
-  return result.ok ? { ok: true, document: layoutDocument(syncInstances(result.document)) } : result
+  // Layout moves an instance's root, so the instance syncs once more to carry what is inside it along.
+  return result.ok
+    ? { ok: true, document: syncInstances(layoutDocument(syncInstances(result.document))) }
+    : result
 }
 
 /**

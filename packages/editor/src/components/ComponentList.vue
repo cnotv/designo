@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus } from 'lucide-vue-next'
+import { Plus, Repeat } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { Button } from '@/components/ui/button'
 import type { ComponentEntry } from '../editing/types.ts'
@@ -33,6 +33,15 @@ const rows = computed(() =>
           <span class="truncate">{{ component.name }}</span>
         </Button>
         <LibraryCopyMenu :component-id="component.id" :name="component.name" />
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          :aria-label="`Insert a repeat of ${component.name}`"
+          :title="`Insert a repeat of ${component.name}, as one folded layer`"
+          @click="editor.insertRepeat(component.id)"
+        >
+          <Repeat />
+        </Button>
         <Button
           variant="ghost"
           size="icon-xs"

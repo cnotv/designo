@@ -3,6 +3,7 @@ import {
   checkMakeComponent,
   createImportOperation,
   getChildren,
+  getPageNodes,
   getPage,
   getSubtreeIds,
   isInstanceRoot,
@@ -11,6 +12,9 @@ import {
   type DesignOperation,
   type LibraryComponent
 } from '@designo/core'
+import { createGroupOperations } from './grouping.ts'
+import { createAddComponentPageOperations } from './pages.ts'
+import { getTopmostIds } from './selection.ts'
 import type { ComponentEntry, InsertRequest, NodeLocation, SelectionChange } from './types.ts'
 
 const NO_CHANGE: SelectionChange = { operations: [], selection: [] }
@@ -22,20 +26,37 @@ const onlySelected = (document: DesignDocument, nodeIds: readonly string[]) =>
   nodeIds.length === 1 ? document.nodes[nodeIds[0] ?? ''] : undefined
 
 /**
- * Makes the selected frame or group a component.
+ * Makes the selection a component. A lone frame or group becomes one itself; any other layer, or
+ * several sibling layers, are grouped first and the group becomes the component.
  * @param document - The document.
- * @param nodeIds - The selection; one node.
- * @returns The operation, or nothing when the node cannot be a component.
+ * @param nodeIds - The selection.
+ * @param groupId - The id for the group, when one is needed.
+ * @returns The operations and the component as the new selection; nothing when it cannot be one.
  */
 export const createMakeComponentOperations = (
   document: DesignDocument,
-  nodeIds: readonly string[]
+  nodeIds: readonly string[],
+  groupId: string
 ): SelectionChange => {
+  if (getComponentBlocker(document, nodeIds) !== undefined) return NO_CHANGE
   const node = onlySelected(document, nodeIds)
-  if (!node || node.isComponent) return NO_CHANGE
+  if (node && (node.type === 'frame' || node.type === 'group'))
+    return {
+      operations: [{ kind: 'update', id: node.id, patch: { isComponent: true } }],
+      selection: [...nodeIds]
+    }
+  const grouped = createGroupOperations(document, nodeIds, groupId)
+  if (grouped.operations.length === 0) return NO_CHANGE
   return {
-    operations: [{ kind: 'update', id: node.id, patch: { isComponent: true } }],
-    selection: [...nodeIds]
+    operations: [
+      ...grouped.operations,
+      {
+        kind: 'update',
+        id: groupId,
+        patch: { isComponent: true, name: getGroupName(document, nodeIds) }
+      }
+    ],
+    selection: [groupId]
   }
 }
 
@@ -67,13 +88,14 @@ export const createRemoveComponentOperations = (
 const blockerOfNode = (document: DesignDocument, node: DesignNode): string | undefined => {
   if (node.isComponent) return 'Already one'
   if (node.sourceId !== undefined) return 'Detach it first'
-  if (node.type !== 'frame' && node.type !== 'group') return 'Group it first'
   const holdsComponent = getSubtreeIds(document, node.id).some((id) => {
     const member = document.nodes[id]
     return id !== node.id && (member?.isComponent || member?.sourceId !== undefined)
   })
   if (holdsComponent) return 'Holds a component'
-  return checkMakeComponent(document, node) === undefined ? undefined : 'Inside a component'
+  // A layer that is not a frame is wrapped in a group, so it is judged as the group it will be.
+  const asGroup: DesignNode = { ...node, type: 'group' }
+  return checkMakeComponent(document, asGroup) === undefined ? undefined : 'Inside a component'
 }
 
 /**
@@ -86,9 +108,11 @@ export const getComponentBlocker = (
   document: DesignDocument,
   nodeIds: readonly string[]
 ): string | undefined => {
-  if (nodeIds.length > 1) return 'Group them first'
-  const node = onlySelected(document, nodeIds)
-  return node && blockerOfNode(document, node)
+  const nodes = getTopmostIds(document, nodeIds).flatMap((id) => document.nodes[id] ?? [])
+  if (nodes.length > 1 && new Set(nodes.map((node) => node.parentId)).size > 1)
+    return 'Pick layers in one frame'
+  if (nodes.length > 1 && nodes.some((node) => node.isComponent)) return 'Holds a component'
+  return nodes.length === 1 ? blockerOfNode(document, nodes[0] as DesignNode) : undefined
 }
 
 /**
@@ -200,6 +224,152 @@ export const createInsertInstanceOperations = (
   return { operations: [operation], selection: [instanceId] }
 }
 
+// A new repeat shows a few copies in a row, which is what most repeats are.
+const NEW_REPEAT_COUNT = 3
+const NEW_REPEAT_GAP = 16
+
+/**
+ * Places a repeat of a component on a page, centred on a point, and selects it. The repeat is a
+ * frame that lays its copies out, so they take no layer each.
+ * @param document - The whole document.
+ * @param request - The component, the page, the point and the new id.
+ * @returns The operations and the repeat as the new selection; nothing without that component.
+ */
+export const createInsertRepeatOperations = (
+  document: DesignDocument,
+  { componentId, pageId, center, instanceId }: InsertRequest
+): SelectionChange => {
+  const component = document.nodes[componentId]
+  if (!component?.isComponent) return NO_CHANGE
+  return {
+    operations: getRepeatOperations(
+      component,
+      { id: instanceId, parentId: pageId, count: NEW_REPEAT_COUNT },
+      {
+        x: Math.round(center.x - component.width / 2),
+        y: Math.round(center.y - component.height / 2)
+      }
+    ),
+    selection: [instanceId]
+  }
+}
+
+const getRepeatOperations = (
+  component: DesignNode,
+  repeat: { id: string; parentId: string; order?: number; count: number },
+  position: { x: number; y: number }
+): DesignOperation[] => [
+  {
+    kind: 'create',
+    id: repeat.id,
+    type: 'frame',
+    parentId: repeat.parentId,
+    ...(repeat.order === undefined ? {} : { order: repeat.order }),
+    properties: {
+      name: `${component.name} repeat`,
+      ...position,
+      fill: null,
+      layoutGap: NEW_REPEAT_GAP,
+      widthSizing: 'hug',
+      heightSizing: 'hug'
+    }
+  },
+  {
+    kind: 'update',
+    id: repeat.id,
+    patch: { repeatOf: component.id, repeatCount: repeat.count, repeatColumns: 1 }
+  }
+]
+
+/**
+ * Says why the selection cannot be repeated, or nothing when it can: an instance repeats its
+ * component, and anything that can be a component repeats through one.
+ * @param document - The document.
+ * @param nodeIds - The selection.
+ * @returns The reason, in a few words; nothing when it can, or when nothing is selected.
+ */
+export const getRepeatBlocker = (
+  document: DesignDocument,
+  nodeIds: readonly string[]
+): string | undefined => {
+  const node = onlySelected(document, nodeIds)
+  if (node && (node.isComponent || isInstanceRoot(document, node))) return undefined
+  return getComponentBlocker(document, nodeIds)
+}
+
+/**
+ * Turns whatever is selected into a repeat of one copy, in its place. A component gets its repeat
+ * beside it. An instance is swapped for a repeat of its component. Any other layers are grouped, the
+ * group is made a component and moved to a component page, and the repeat takes the layers' place.
+ * @param document - The document.
+ * @param nodeIds - The selection.
+ * @param ids - The ids for the group, the repeat and a component page, each used only when needed.
+ * @returns The operations, and the repeat as the new selection; nothing when it cannot be done.
+ */
+export const createRepeatSelectionOperations = (
+  document: DesignDocument,
+  nodeIds: readonly string[],
+  ids: { groupId: string; repeatId: string; pageId: string }
+): SelectionChange => {
+  if (getRepeatBlocker(document, nodeIds) !== undefined) return NO_CHANGE
+  const node = onlySelected(document, nodeIds)
+  const copied = node?.sourceId === undefined ? undefined : document.nodes[node.sourceId]
+  const operations = node?.isComponent
+    ? getRepeatBesideOperations(node, ids.repeatId)
+    : copied?.isComponent && node
+      ? getRepeatInPlaceOperations(copied, node, ids.repeatId, [{ kind: 'delete', id: node.id }])
+      : getRepeatOfLayersOperations(document, nodeIds, ids)
+  return operations.length === 0 ? NO_CHANGE : { operations, selection: [ids.repeatId] }
+}
+
+const getRepeatBesideOperations = (component: DesignNode, repeatId: string): DesignOperation[] =>
+  component.parentId === null
+    ? []
+    : getRepeatOperations(
+        component,
+        { id: repeatId, parentId: component.parentId, count: 1 },
+        { x: component.x, y: component.y + component.height + INSTANCE_OFFSET }
+      )
+
+const getRepeatInPlaceOperations = (
+  component: DesignNode,
+  shown: DesignNode,
+  repeatId: string,
+  before: DesignOperation[]
+): DesignOperation[] =>
+  shown.parentId === null
+    ? []
+    : [
+        ...before,
+        ...getRepeatOperations(
+          component,
+          { id: repeatId, parentId: shown.parentId, order: shown.order, count: 1 },
+          { x: shown.x, y: shown.y }
+        )
+      ]
+
+// The layers become a component on a component page, and one copy of it stands where they were.
+const getRepeatOfLayersOperations = (
+  document: DesignDocument,
+  nodeIds: readonly string[],
+  ids: { groupId: string; repeatId: string; pageId: string }
+): DesignOperation[] => {
+  const made = createMakeComponentOperations(document, nodeIds, ids.groupId)
+  const prepared = applyOperations(document, made.operations)
+  const component = prepared.ok ? prepared.document.nodes[made.selection[0] ?? ''] : undefined
+  if (!component) return []
+  const existingPage = getPageNodes(document).find((page) => page.isComponentPage)
+  const toComponentPage: DesignOperation[] = [
+    ...(existingPage ? [] : createAddComponentPageOperations(document, ids.pageId)),
+    { kind: 'move', id: component.id, parentId: existingPage?.id ?? ids.pageId }
+  ]
+  return [
+    ...made.operations,
+    ...toComponentPage,
+    ...getRepeatInPlaceOperations(component, component, ids.repeatId, [])
+  ]
+}
+
 /**
  * Places an instance of another file's component, copying the component in first unless the file
  * has it already; a copy that is there is left alone, since only accepting an update changes it.
@@ -253,3 +423,7 @@ export const withDrawnComponent = (
   document.nodes[operation.parentId]?.isComponentPage
     ? [operation, { kind: 'update', id: operation.id, patch: { isComponent: true } }]
     : [operation]
+
+// A group made of one layer is named after it; several layers keep the group's own name.
+const getGroupName = (document: DesignDocument, nodeIds: readonly string[]): string =>
+  onlySelected(document, nodeIds)?.name ?? 'Group'

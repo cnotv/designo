@@ -145,6 +145,8 @@ export interface LayerRow {
   node: DesignNode
   depth: number
   hasChildren: boolean
+  /** Whether the layer's contents are folded away. */
+  collapsed: boolean
 }
 
 export type AlignKind = 'left' | 'centerX' | 'right' | 'top' | 'centerY' | 'bottom'
@@ -199,6 +201,9 @@ export interface SelectionChange {
   operations: DesignOperation[]
   selection: string[]
 }
+
+/** Where a dragged layer lands against the layer it is dropped on: in front of it, behind it, or inside it. */
+export type LayerDropPosition = 'before' | 'after' | 'inside'
 
 export type LayerOrderMode = 'forward' | 'backward' | 'front' | 'back'
 
@@ -386,7 +391,7 @@ export interface ComponentEntry {
 
 /** What a layer is as far as components go, and a sentence saying where it comes from. */
 export interface NodeRole {
-  kind: 'component' | 'libraryComponent' | 'instance' | 'libraryInstance'
+  kind: 'component' | 'libraryComponent' | 'instance' | 'libraryInstance' | 'repeat'
   label: string
 }
 

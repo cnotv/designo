@@ -24,6 +24,7 @@ import type {
   ExportSettings,
   GateScreen,
   HistoryState,
+  LayerDropPosition,
   LayerOrderMode,
   NodeLocation,
   NodeRole,
@@ -136,6 +137,8 @@ export interface Editor {
   componentPageHint: (pageId: string) => string | undefined
   /** Places an instance of a component in the middle of the shown page. */
   insertComponent: (componentId: string) => void
+  /** Places a repeat of a component, a frame holding a few copies in a row, in the middle of the shown page. */
+  insertRepeat: (componentId: string) => void
   /** Copies a component of another file in, unless it is already, and places an instance of it. */
   insertLibraryComponent: (component: LibraryComponent) => void
   /** Shows the page a node is on and selects it. */
@@ -201,6 +204,14 @@ export interface Editor {
   /** Replaces the selected shapes with one path: their union, subtraction, intersection or exclusion. */
   combineSelection: (operation: BooleanOperation) => void
   makeComponent: () => void
+  /** Repeats the selection as one layer, making a component of it first, and focuses its Copies field. */
+  repeatSelection: () => void
+  /** Why the selection cannot be repeated, in a few words; nothing when it can. */
+  repeatBlocker: Readonly<Ref<string | undefined>>
+  /** Moves layers dragged in the layers panel in front of, behind or inside another layer. */
+  moveLayers: (draggedIds: readonly string[], targetId: string, position: LayerDropPosition) => void
+  /** Rises each time a repeat is made from the selection. */
+  repeatFocusRequest: Readonly<Ref<number>>
   createInstance: () => void
   detachInstance: () => void
   resetOverrides: () => void

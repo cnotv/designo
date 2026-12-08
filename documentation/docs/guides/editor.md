@@ -337,6 +337,21 @@ A component is a part designed once and used on any page; each use is an instanc
    section, Remove component. It becomes an ordinary frame or group again, and its instances are
    detached: they keep their look as plain layers. Undo brings both back.
 
+7. **Repeat.** Select anything and right-click, Repeat. The layer is converted in place into a
+   repeat of one copy, and the cursor is in **Copies** in its Layout section, so the next number
+   typed is the count. Layers that are not a component are grouped and made a component first, and
+   the component moves to a component page, so no step comes before it and nothing is left beside
+   the repeat. An instance is swapped for a repeat of its component. A component gets its repeat
+   beside it. The repeat button beside a component in the Components section places one with three
+   copies. Copies runs from 1 to 100; **Columns** is how many sit in a row, so 1 stacks them in one column and 3 makes rows of three, with the Gap of the Layout section. The copies follow the component like any instance.
+8. **Make a component of anything.** Create component works on any layer or on several layers of
+   one frame: it groups them and makes the group the component.
+
+Components, repeats and instances are folded in **Layers** until opened, so the copies and mirrored
+layers inside them do not bury the layers drawn by hand. Opening one is kept per browser. Drag a
+layer in **Layers** to reorder it: the top quarter of a row drops in front of that layer, the bottom
+quarter behind it, and the middle of a frame or group drops inside it.
+
 Component pages are never printed to PDF or read by the ATS check. A file always keeps one design
 page.
 
@@ -344,8 +359,8 @@ page.
 
 A component or an instance has its own mark in **Layers** and in the Components section, and the
 properties panel names it and says where it comes from: **Component**, **Instance**, **Library
-component** (a read only copy of another file's component) or **Library instance**, with the name of
-that file.
+component** (a read only copy of another file's component), **Library instance**, with the name of
+that file, or **Repeat**.
 
 ### Components from other files
 
@@ -389,7 +404,7 @@ not blur.
 
 ## Auto-layout
 
-Select a frame and choose **Row** or **Column** under Auto layout in the properties panel. The
+Select a frame and choose **Row** or **Column** under Layout in the properties panel. The
 frame then places its children itself, so their X and Y no longer stick.
 
 - **Gap** is the space between children and **Padding** the space between the frame's edge and its

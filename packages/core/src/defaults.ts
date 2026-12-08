@@ -28,6 +28,9 @@ export const LIST_STYLES = ['none', 'bullet', 'number'] as const
 export const MIN_LIST_INDENT = 0
 export const MAX_LIST_INDENT = 10
 
+/** How many copies one repeat may hold. */
+export const MAX_REPEAT_COUNT = 100
+
 export const LAYOUT_MODES = ['none', 'horizontal', 'vertical'] as const
 export const LAYOUT_ALIGNMENTS = ['start', 'center', 'end', 'space-between'] as const
 export const LAYOUT_CROSS_ALIGNMENTS = ['start', 'center', 'end'] as const

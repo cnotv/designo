@@ -259,6 +259,14 @@ export interface DesignNodeComponentLinks {
   isComponentPage?: boolean
   sourceId?: string
   overrides?: readonly string[]
+  /**
+   * Frames only: makes the frame a repeat, which holds `repeatCount` instances of this component and
+   * nothing else. The copies are kept in step by the document, and a layout on the frame places them.
+   */
+  repeatOf?: string
+  repeatCount?: number
+  /** A repeat only: how many copies sit in a row; more than 1 lays them out as a grid. */
+  repeatColumns?: number
 }
 
 /**

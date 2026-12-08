@@ -2,13 +2,16 @@ import {
   applyOperations,
   createDocument,
   DEFAULT_NODE_PROPERTIES,
+  type DesignNode,
+  getChildren,
   type DesignDocument,
   type DesignNodePatch,
   type OperationResult
 } from '@designo/core'
 import { describe, expect, it, vi } from 'vitest'
+import { createInsertRepeatOperations } from './components.ts'
 import { estimateTextBox, estimateTextSize, resizeBounds } from './geometry.ts'
-import { getAncestorIds, getLayerRows } from './layers.ts'
+import { createLayerDropOperations, getAncestorIds, getLayerRows } from './layers.ts'
 import { EMPTY_HISTORY, recordHistoryEntry, takeRedo, takeUndo } from './history.ts'
 import {
   createDeleteOperations,
@@ -20,6 +23,7 @@ import {
   findContainerAtPoint,
   findNodeAtPoint,
   findNodesInBounds,
+  getSelectionUnit,
   getTopmostIds,
   toggleInSelection
 } from './selection.ts'
@@ -478,5 +482,152 @@ describe('collapsed layers', () => {
   it('names the layers around a layer, so selecting it can open them', () => {
     expect(getAncestorIds(nested.document, 'leaf')).toEqual(['inner', 'outer'])
     expect(getAncestorIds(nested.document, 'gone')).toEqual([])
+  })
+})
+
+describe('layers folded by default', () => {
+  const built = applyOperations(createDocument('file-1', 'Folded', 'page'), [
+    { kind: 'create', id: 'card', type: 'frame', parentId: 'page' },
+    { kind: 'create', id: 'title', type: 'text', parentId: 'card' },
+    { kind: 'update', id: 'card', patch: { isComponent: true } },
+    { kind: 'create', id: 'row', type: 'frame', parentId: 'page' },
+    { kind: 'update', id: 'row', patch: { repeatOf: 'card', repeatCount: 3 } }
+  ])
+  if (!built.ok) throw new Error(built.error)
+  const ids = (toggled: string[] = []) =>
+    getLayerRows(built.document, new Set(toggled)).map(({ node }) => node.id)
+
+  it('lists a component and a repeat without what is inside them', () => {
+    expect(ids()).toEqual(['row', 'card'])
+  })
+
+  it('opens one when it is toggled', () => {
+    expect(ids(['row'])).toEqual(['row', 'row:3', 'row:2', 'row:1', 'card'])
+    expect(ids(['card'])).toEqual(['row', 'card', 'title'])
+  })
+})
+
+describe('insert a repeat', () => {
+  it('places a layout frame holding copies of the component', () => {
+    const base = unwrap(
+      applyOperations(createDocument('file-1', 'Repeat', 'page'), [
+        { kind: 'create', id: 'card', type: 'frame', parentId: 'page' },
+        { kind: 'update', id: 'card', patch: { isComponent: true } }
+      ])
+    )
+    const change = createInsertRepeatOperations(base, {
+      componentId: 'card',
+      pageId: 'page',
+      center: { x: 0, y: 0 },
+      instanceId: 'repeat-1'
+    })
+    const result = unwrap(applyOperations(base, change.operations))
+    expect(change.selection).toEqual(['repeat-1'])
+    expect(getChildren(result, 'repeat-1')).toHaveLength(3)
+  })
+})
+
+describe('dropping layers in the layers panel', () => {
+  const stacked = unwrap(
+    applyOperations(createDocument('file-1', 'Drop', 'page'), [
+      { kind: 'create', id: 'a', type: 'rectangle', parentId: 'page' },
+      { kind: 'create', id: 'b', type: 'rectangle', parentId: 'page' },
+      { kind: 'create', id: 'c', type: 'rectangle', parentId: 'page' },
+      { kind: 'create', id: 'box', type: 'frame', parentId: 'page' }
+    ])
+  )
+  const stackOf = (result: DesignDocument, parentId = 'page') =>
+    getChildren(result, parentId).map((node) => node.id)
+
+  it('puts a layer in front of the one it is dropped before', () => {
+    const result = unwrap(
+      applyOperations(stacked, createLayerDropOperations(stacked, ['c'], 'a', 'before'))
+    )
+    expect(stackOf(result)).toEqual(['a', 'c', 'b', 'box'])
+  })
+
+  it('puts a layer behind the one it is dropped after', () => {
+    const result = unwrap(
+      applyOperations(stacked, createLayerDropOperations(stacked, ['b'], 'c', 'after'))
+    )
+    expect(stackOf(result)).toEqual(['a', 'b', 'c', 'box'])
+    const behind = unwrap(
+      applyOperations(stacked, createLayerDropOperations(stacked, ['box'], 'a', 'after'))
+    )
+    expect(stackOf(behind)).toEqual(['box', 'a', 'b', 'c'])
+  })
+
+  it('keeps several dragged layers in their order', () => {
+    const result = unwrap(
+      applyOperations(stacked, createLayerDropOperations(stacked, ['c', 'a'], 'box', 'after'))
+    )
+    expect(stackOf(result)).toEqual(['b', 'a', 'c', 'box'])
+  })
+
+  it('moves a layer into a frame, and refuses to move one into itself', () => {
+    const result = unwrap(
+      applyOperations(stacked, createLayerDropOperations(stacked, ['a'], 'box', 'inside'))
+    )
+    expect(stackOf(result, 'box')).toEqual(['a'])
+    expect(createLayerDropOperations(stacked, ['box'], 'box', 'inside')).toEqual([])
+  })
+})
+
+describe('drawing over an instance or a repeat', () => {
+  const withCopies = unwrap(
+    applyOperations(createDocument('file-1', 'Copies', 'page'), [
+      {
+        kind: 'create',
+        id: 'card',
+        type: 'frame',
+        parentId: 'page',
+        properties: { x: 0, y: 0, width: 100, height: 50 }
+      },
+      { kind: 'update', id: 'card', patch: { isComponent: true } },
+      {
+        kind: 'create',
+        id: 'row',
+        type: 'frame',
+        parentId: 'page',
+        properties: {
+          x: 200,
+          y: 0,
+          layoutMode: 'horizontal',
+          widthSizing: 'hug',
+          heightSizing: 'hug'
+        }
+      },
+      { kind: 'update', id: 'row', patch: { repeatOf: 'card', repeatCount: 2 } }
+    ])
+  )
+
+  it('draws onto the page, not into a copy or the repeat, which would refuse it', () => {
+    const index = indexDocument(withCopies)
+    expect(findContainerAtPoint(withCopies, index, { x: 250, y: 25 })).toBe('page')
+    expect(findContainerAtPoint(withCopies, index, { x: 50, y: 25 })).toBe('card')
+  })
+})
+
+describe('what a click selects', () => {
+  const built = unwrap(
+    applyOperations(createDocument('file-1', 'Units', 'page'), [
+      { kind: 'create', id: 'card', type: 'frame', parentId: 'page' },
+      { kind: 'create', id: 'label', type: 'text', parentId: 'card' },
+      { kind: 'update', id: 'card', patch: { isComponent: true } },
+      { kind: 'create', id: 'row', type: 'frame', parentId: 'page' },
+      { kind: 'update', id: 'row', patch: { repeatOf: 'card', repeatCount: 2 } },
+      { kind: 'create', id: 'plain', type: 'rectangle', parentId: 'page' }
+    ])
+  )
+  const unitOf = (id: string) => getSelectionUnit(built, built.nodes[id] as DesignNode).id
+
+  it('picks the whole component or repeat, not a detail inside it', () => {
+    expect(unitOf('label')).toBe('card')
+    expect(unitOf('row:2:label')).toBe('row')
+    expect(unitOf('row:1')).toBe('row')
+  })
+
+  it('leaves any other layer as it is', () => {
+    expect(unitOf('plain')).toBe('plain')
   })
 })

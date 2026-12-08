@@ -24,6 +24,7 @@ import {
 import {
   findContainerAtPoint,
   findNodeAtPoint,
+  getSelectionUnit,
   findNodesInBounds,
   toggleInSelection
 } from '../editing/selection.ts'
@@ -244,7 +245,12 @@ const startSelectToolDrag = (
       currentWorld: world
     }
   }
-  const hit = findNodeAtPoint(document, index, world)
+  const deepHit = findNodeAtPoint(document, index, world)
+  // A detail already picked by a double click stays the target, so it can be moved or edited.
+  const hit =
+    deepHit && !editor.selection.includes(deepHit.id)
+      ? getSelectionUnit(document, deepHit)
+      : deepHit
   if (!hit) {
     const baseSelection = event.shiftKey ? editor.selection : []
     editor.select(baseSelection)
@@ -357,7 +363,8 @@ const findHoveredId = (
 ): string | undefined => {
   const document = editor.document
   const canHover = document && index && editor.tool === 'select'
-  return canHover ? findNodeAtPoint(document, index, world)?.id : undefined
+  const hit = canHover ? findNodeAtPoint(document, index, world) : undefined
+  return hit && document ? getSelectionUnit(document, hit).id : undefined
 }
 
 // Dragging a pen point out of where it was placed bends the curve that leaves it.
@@ -412,9 +419,10 @@ const doubleClickAt = (
     editor.startPathEdit(hit.id)
     return
   }
-  if (hit?.type !== 'text') return
+  if (!hit) return
+  // A double click goes into a component, a repeat or an instance, to the detail under it.
   editor.select([hit.id])
-  editor.startTextEdit(hit.id, false)
+  if (hit.type === 'text') editor.startTextEdit(hit.id, false)
 }
 
 const zoomOrPan = (editor: EditorStore, event: WheelEvent): void => {

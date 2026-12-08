@@ -65,6 +65,12 @@ const MENU_SECTIONS: readonly (readonly MenuEntry[])[] = [
       run: (target) => target.removeComponent(),
       unavailable: (target) => !target.canRemoveComponent
     },
+    {
+      label: 'Repeat',
+      shortcut: '',
+      run: (target) => target.repeatSelection(),
+      reason: (target) => target.repeatBlocker
+    },
     { label: 'New instance', shortcut: '', run: (target) => target.createInstance() },
     { label: 'Go to component', shortcut: '', run: (target) => target.goToComponent() },
     { label: 'Reset overrides', shortcut: '', run: (target) => target.resetOverrides() },
