@@ -38,15 +38,24 @@ const counter = () => {
   }
 }
 
-const build = (pdf: RawPdf, pictureAssetIds: (string | undefined)[][] = []) =>
-  buildImportOperations(pdf, {
+type PdfInput = Pick<RawPdf, 'pages'> & Partial<RawPdf>
+
+const complete = (input: PdfInput): RawPdf => ({
+  firstPage: 1,
+  lastPage: input.pages.length,
+  totalPages: input.pages.length,
+  ...input
+})
+
+const build = (input: PdfInput, pictureAssetIds: (string | undefined)[][] = []) =>
+  buildImportOperations(complete(input), {
     generateId: counter(),
     parentId: 'page',
     startX: 0,
     pictureAssetIds
   })
 
-const applied = (pdf: RawPdf, pictureAssetIds: (string | undefined)[][] = []) => {
+const applied = (pdf: PdfInput, pictureAssetIds: (string | undefined)[][] = []) => {
   const { operations, report } = build(pdf, pictureAssetIds)
   const result = applyOperations(createDocument('f', 'Imported', 'page'), operations)
   if (!result.ok) throw new Error(result.error)
@@ -131,5 +140,25 @@ describe('buildImportOperations', () => {
       kind: 'updateMetadata',
       patch: { title: 'Resume', author: 'Jane' }
     })
+  })
+
+  it('numbers the frames of a later chunk by their place in the PDF, and says where to go on', () => {
+    const { operations, report } = build({
+      pages: [page(), page()],
+      firstPage: 11,
+      lastPage: 12,
+      totalPages: 30,
+      nextPage: 13
+    })
+    const frames = operations.flatMap((operation) =>
+      operation.kind === 'create' && operation.type === 'frame'
+        ? [[operation.properties?.name, operation.properties?.pdfPage]]
+        : []
+    )
+    expect(frames).toEqual([
+      ['Page 11', 11],
+      ['Page 12', 12]
+    ])
+    expect(report).toMatchObject({ firstPage: 11, lastPage: 12, totalPages: 30, nextPage: 13 })
   })
 })

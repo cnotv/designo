@@ -1,6 +1,8 @@
 import { GlobalWorkerOptions, OPS, getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { readFontFace } from './fontFace.ts'
+import { chooseChunk } from './importLimits.ts'
+import type { ImportLimits } from './importLimits.ts'
 import { readPageDrawing } from './pageDrawing.ts'
 import type { DrawingCodes, TextDraw } from './pageDrawing.ts'
 import { pairTextFills } from './pairTextFills.ts'
@@ -153,22 +155,38 @@ const readPage = async (page: PDFPageProxy): Promise<RawPage> => {
   }
 }
 
+/** Which pages to read, and what one import may take. */
+export interface ReadPdfOptions {
+  workerSource?: string
+  limits: ImportLimits
+  firstPage?: number
+  lastPage?: number
+}
+
 /**
- * Reads a PDF with pdf.js into the text, shapes and pictures of each page.
+ * Reads a PDF with pdf.js into the text, shapes and pictures of a chunk of its pages, one page at a
+ * time so memory stays bounded.
  * @param bytes - The PDF.
- * @param workerSource - Where a browser loads pdf.js's worker from; Node needs none.
- * @returns The pages and the file's metadata.
+ * @param options - The worker, the limits, and optionally the range of pages asked for.
+ * @returns The chunk's pages, where it sits in the file, and the file's metadata.
  */
-export const readPdf = async (bytes: Uint8Array, workerSource?: string): Promise<RawPdf> => {
-  if (workerSource) Reflect.set(GlobalWorkerOptions, 'workerSrc', workerSource)
+export const readPdf = async (bytes: Uint8Array, options: ReadPdfOptions): Promise<RawPdf> => {
+  if (options.workerSource) Reflect.set(GlobalWorkerOptions, 'workerSrc', options.workerSource)
   const pdf = await getDocument({ data: Uint8Array.from(bytes), useSystemFonts: false }).promise
   const info = (await pdf.getMetadata()).info as Record<string, string | undefined>
-  const numbers = Array.from({ length: pdf.numPages }, (_unused, index) => index + 1)
-  const pages = await Promise.all(
-    numbers.map(async (number) => readPage(await pdf.getPage(number)))
+  const chunk = chooseChunk(options, pdf.numPages, options.limits)
+  const numbers = Array.from(
+    { length: chunk.lastPage - chunk.firstPage + 1 },
+    (_unused, index) => chunk.firstPage + index
+  )
+  const pages = await numbers.reduce<Promise<RawPage[]>>(
+    async (done, number) => [...(await done), await readPage(await pdf.getPage(number))],
+    Promise.resolve([])
   )
   return {
     pages,
+    ...chunk,
+    totalPages: pdf.numPages,
     ...(info['Title'] ? { title: info['Title'] } : {}),
     ...(info['Author'] ? { author: info['Author'] } : {}),
     ...(info['Subject'] ? { subject: info['Subject'] } : {}),

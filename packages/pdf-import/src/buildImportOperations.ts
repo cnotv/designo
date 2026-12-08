@@ -65,7 +65,8 @@ const buildPage = (
   page: RawPage,
   index: number,
   x: number,
-  context: ImportContext
+  context: ImportContext,
+  firstPage: number
 ): {
   operations: DesignOperation[]
   counts: Pick<PdfImportReport, 'texts' | 'shapes' | 'pictures'>
@@ -85,7 +86,8 @@ const buildPage = (
   })
   const runs = groupTextRuns(page.texts.filter((item) => !item.isRotated))
   const rotated = page.texts.filter((item) => item.isRotated && item.text.trim() !== '').length
-  const label = `Page ${index + 1}`
+  const pageNumber = firstPage + index
+  const label = `Page ${pageNumber}`
   const notImported = [
     ...page.notImported,
     ...(rotated > 0 ? [`${rotated} rotated text pieces`] : []),
@@ -117,7 +119,7 @@ const buildPage = (
           width: page.width,
           height: page.height,
           fill: background?.fill ?? '#ffffff',
-          pdfPage: index + 1
+          pdfPage: pageNumber
         }
       },
       ...drawnShapes.map((shape) => create(shape.type, shapeProperties(shape))),
@@ -152,7 +154,7 @@ export const buildImportOperations = (
 ): { operations: DesignOperation[]; report: PdfImportReport } => {
   const built = pdf.pages.reduce<{ pages: ReturnType<typeof buildPage>[]; x: number }>(
     (state, page, index) => ({
-      pages: [...state.pages, buildPage(page, index, state.x, context)],
+      pages: [...state.pages, buildPage(page, index, state.x, context, pdf.firstPage)],
       x: state.x + page.width + PAGE_GAP
     }),
     { pages: [], x: context.startX }
@@ -174,6 +176,10 @@ export const buildImportOperations = (
     ],
     report: {
       pages: pdf.pages.length,
+      firstPage: pdf.firstPage,
+      lastPage: pdf.lastPage,
+      totalPages: pdf.totalPages,
+      ...(pdf.nextPage === undefined ? {} : { nextPage: pdf.nextPage }),
       texts: built.reduce((sum, page) => sum + page.counts.texts, 0),
       shapes: built.reduce((sum, page) => sum + page.counts.shapes, 0),
       pictures: built.reduce((sum, page) => sum + page.counts.pictures, 0),

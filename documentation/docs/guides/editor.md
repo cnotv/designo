@@ -578,6 +578,9 @@ The Export section sits at the bottom of the properties panel.
   rotated text, pictures it could not decode) is listed under the button, never dropped silently.
   Shapes come first, then pictures, then text on top, so the stacking between kinds is not kept; a
   scan comes in as one picture, not as text.
+  A big PDF comes in chunks. One import takes as many pages as the browser's memory allows (at most 50) and refuses a file larger than that memory can hold (at most 21 MB). The line under the
+  button says which pages came in and how many the file has, and **Import the next pages** brings
+  the following chunk from the same file. Frames keep their page number from the PDF.
 - **Code:** **HTML and CSS**, **Vue**, **React** and **JavaScript** download each selected layer, or
   the page, as code: `index.html` and `styles.css`, a `.vue` component, a `.jsx` component and its
   CSS, or a `create<Name>.js` function and its CSS. Auto-layout frames become flex boxes. The

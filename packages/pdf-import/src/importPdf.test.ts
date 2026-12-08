@@ -106,7 +106,8 @@ describe('importPdf', () => {
       generateId,
       parentId: 'page',
       startX: 0,
-      storePicture: async () => 'stored-picture'
+      storePicture: async () => 'stored-picture',
+      freeMemoryBytes: 8_000_000_000
     })
     const result = applyOperations(createDocument('g', 'Imported', 'page'), operations)
     if (!result.ok) throw new Error(result.error)
@@ -129,5 +130,31 @@ describe('importPdf', () => {
     })
     expect(result.document.metadata?.title).toBe('Resume')
     expect(report).toMatchObject({ pages: 1, texts: 2, shapes: 2, pictures: 1 })
+  })
+
+  it('refuses a file larger than the memory allows, before reading it', async () => {
+    await expect(
+      importPdf(await exportSample(), {
+        generateId,
+        parentId: 'page',
+        startX: 0,
+        storePicture: async () => 'x',
+        freeMemoryBytes: 1_000
+      })
+    ).rejects.toThrow('free memory')
+  })
+
+  it('imports the page range asked for and reports the whole file', async () => {
+    const { report } = await importPdf(await exportSample(), {
+      generateId,
+      parentId: 'page',
+      startX: 0,
+      storePicture: async () => 'x',
+      freeMemoryBytes: 8_000_000_000,
+      firstPage: 1,
+      lastPage: 1
+    })
+    expect(report).toMatchObject({ firstPage: 1, lastPage: 1, totalPages: 1 })
+    expect(report.nextPage).toBeUndefined()
   })
 })

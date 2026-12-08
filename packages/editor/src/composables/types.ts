@@ -256,7 +256,9 @@ export interface ExportController {
   /** What the last import brought in and left out; undefined before one runs. */
   importReport: Ref<PdfImportReport | undefined>
   /** Reads a PDF from disk in the browser and adds its pages to the open page as frames, text, shapes and pictures. */
-  importPdfFile: (file: File) => Promise<void>
+  importPdfFile: (file: File, firstPage?: number) => Promise<void>
+  /** Imports the pages after the last chunk, from the same file. */
+  importNextPdfPages: () => Promise<void>
 }
 
 export interface AccessGate {

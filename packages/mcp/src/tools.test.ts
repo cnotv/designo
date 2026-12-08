@@ -598,6 +598,41 @@ describe('export tools', () => {
     expect(second).toMatchObject({ x: 340, width: 300 })
   })
 
+  it('import_pdf refuses a PDF the free memory cannot hold, and reports the chunk it read', async () => {
+    const withFonts = { ...context, getFontBytes: (fontId: string) => fixtureFontBytes.get(fontId) }
+    const { fileId, pageId } = await createFileTool(withFonts, { name: 'Source' })
+    await applyOperationsTool(withFonts, {
+      fileId,
+      operations: [
+        {
+          kind: 'create',
+          type: 'frame',
+          parentId: pageId,
+          properties: { width: 100, height: 100, pdfPage: 1 }
+        },
+        {
+          kind: 'create',
+          type: 'frame',
+          parentId: pageId,
+          properties: { x: 200, width: 100, height: 100, pdfPage: 2 }
+        }
+      ]
+    })
+    const { data } = await exportPdfTool(withFonts, { fileId })
+    await expect(
+      importPdfTool({ ...withFonts, getFreeMemoryBytes: () => 1_000 }, { pdfBase64: data })
+    ).rejects.toThrow('free memory')
+    const first = await importPdfTool(withFonts, { pdfBase64: data, name: 'Chunk', lastPage: 1 })
+    expect(first.report).toMatchObject({ firstPage: 1, lastPage: 1, totalPages: 2, nextPage: 2 })
+    const second = await importPdfTool(withFonts, {
+      pdfBase64: data,
+      fileId: first.fileId,
+      firstPage: first.report.nextPage
+    })
+    expect(second.report).toMatchObject({ firstPage: 2, lastPage: 2, totalPages: 2 })
+    expect(second.report.nextPage).toBeUndefined()
+  })
+
   it('import_pdf refuses what is not a PDF', async () => {
     await expect(
       importPdfTool(context, { pdfBase64: Buffer.from('hello').toString('base64') })

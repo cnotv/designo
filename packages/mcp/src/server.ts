@@ -244,7 +244,9 @@ const registerImportTools = (server: McpServer, context: DesignoToolContext): vo
       inputSchema: {
         pdfBase64: z.string().min(1).max(MAX_PDF_BASE64_LENGTH),
         fileId: fileIdSchema.optional(),
-        name: z.string().min(1).max(200).optional()
+        name: z.string().min(1).max(200).optional(),
+        firstPage: z.number().int().min(1).optional(),
+        lastPage: z.number().int().min(1).optional()
       }
     },
     (input) => toToolResult(() => importPdfTool(context, input))

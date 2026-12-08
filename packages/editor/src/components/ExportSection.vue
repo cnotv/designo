@@ -225,12 +225,22 @@ const setScale = (value: AcceptableValue): void => {
           @change="importChosenFile"
         />
         <p v-if="importReport" class="text-muted-foreground" role="status">
-          Imported {{ importReport.pages }} pages: {{ importReport.texts }} texts,
+          Imported pages {{ importReport.firstPage }} to {{ importReport.lastPage }} of
+          {{ importReport.totalPages }}: {{ importReport.texts }} texts,
           {{ importReport.shapes }} shapes, {{ importReport.pictures }} pictures.
           <template v-if="importReport.notImported.length > 0">
             Left out: {{ importReport.notImported.join('; ') }}.
           </template>
         </p>
+        <Button
+          v-if="importReport?.nextPage"
+          size="sm"
+          variant="outline"
+          :disabled="isImportingPdf"
+          @click="exporter.importNextPdfPages"
+        >
+          <FileInput /> Import the next pages
+        </Button>
         <input
           ref="pdfFileInput"
           type="file"

@@ -1,3 +1,4 @@
+import { freemem } from 'node:os'
 import { getDesignPages, getChildren } from '@designo/core'
 import { importPdf } from '@designo/pdf-import'
 import type { PdfImportReport } from '@designo/pdf-import'
@@ -29,13 +30,21 @@ const resolveTarget = async (
  * Reads a PDF and builds it as an editable file: a frame for each page holding its text, shapes,
  * paths and pictures.
  * @param context - Where files live and how ids are made.
- * @param input - The PDF as base64, and either the `fileId` of a file to add the pages to (after
- * the frames already on its first page) or a `name` for a new file.
+ * @param input - The PDF as base64, either the `fileId` of a file to add the pages to (after the
+ * frames already on its first page) or a `name` for a new file, and optionally the `firstPage` and
+ * `lastPage` to read. One call takes as many pages as free memory allows; the report names the page
+ * to go on from.
  * @returns The file, the frames made, a report of what came across and what did not, and warnings.
  */
 export const importPdfTool = async (
   context: DesignoToolContext,
-  input: { pdfBase64: string; fileId?: string; name?: string }
+  input: {
+    pdfBase64: string
+    fileId?: string
+    name?: string
+    firstPage?: number
+    lastPage?: number
+  }
 ): Promise<{
   fileId: string
   frameIds: string[]
@@ -50,6 +59,9 @@ export const importPdfTool = async (
     generateId: context.generateId,
     parentId,
     startX,
+    freeMemoryBytes: (context.getFreeMemoryBytes ?? freemem)(),
+    ...(input.firstPage === undefined ? {} : { firstPage: input.firstPage }),
+    ...(input.lastPage === undefined ? {} : { lastPage: input.lastPage }),
     storePicture: (pixels) => writeAsset(context.dataDirectory, encodePng(pixels))
   })
   // The operations are built here, but they go through the same schema as an agent's.

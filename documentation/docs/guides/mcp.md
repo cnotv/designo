@@ -175,6 +175,11 @@ and a rectangle covering the page becomes the frame's fill. Pictures are stored 
 placed first, then pictures, then text, so the order between kinds is not kept. The answer lists
 `notImported`: clipping paths, gradients, image masks, rotated text and pictures that could not be
 decoded, each with its page and a count, so a partial import is never mistaken for the whole file.
+A big PDF comes in chunks. One call reads as many pages as the server's free memory allows, at
+most 50, and refuses a file larger than that memory can hold, at most 21 MB, naming both sizes.
+The answer gives `firstPage`, `lastPage`, `totalPages` and, while pages remain, `nextPage`; call
+again with the same `pdfBase64` and `fileId` and `firstPage` set to `nextPage` until it is absent.
+`firstPage` and `lastPage` pick a range yourself. Frames keep their page number from the PDF.
 Scans are not read as text; a page that is only a picture comes in as one image.
 
 `check_ats` takes a `fileId`, exports the same PDF and reads it back with pdf.js, the way a parser
