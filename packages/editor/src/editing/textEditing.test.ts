@@ -32,7 +32,7 @@ const layoutOf = (
   viewport: { offsetX: number; offsetY: number; scale: number },
   draft: string,
   measure: TextBoxMeasurer = estimateTextBox
-) => getTextOverlayLayout(node, viewport, draft, measure)
+) => getTextOverlayLayout(node, viewport, draft, node.spans, measure)
 
 describe('getTextOverlayLayout', () => {
   it('follows the node through pan and zoom', () => {
@@ -111,6 +111,7 @@ describe('createTextCommitOperations', () => {
       document,
       { nodeId: 'label', isNew: false },
       'one\ntwo',
+      label.spans,
       estimateTextBox
     )
     expect(operations).toHaveLength(1)
@@ -126,6 +127,7 @@ describe('createTextCommitOperations', () => {
       document,
       { nodeId: 'label', isNew: false },
       'one\ntwo\nthree',
+      label.spans,
       estimateTextBox
     )
     expect(operation).toMatchObject({ patch: { height: 58 } })
@@ -133,7 +135,13 @@ describe('createTextCommitOperations', () => {
 
   it('does nothing when the text is unchanged', () => {
     expect(
-      createTextCommitOperations(document, { nodeId: 'label', isNew: false }, 'Hi', estimateTextBox)
+      createTextCommitOperations(
+        document,
+        { nodeId: 'label', isNew: false },
+        'Hi',
+        label.spans,
+        estimateTextBox
+      )
     ).toEqual([])
   })
 
@@ -143,6 +151,7 @@ describe('createTextCommitOperations', () => {
         document,
         { nodeId: 'label', isNew: true },
         '  \n',
+        label.spans,
         estimateTextBox
       )
     ).toEqual([{ kind: 'delete', id: 'label' }])
@@ -153,6 +162,7 @@ describe('createTextCommitOperations', () => {
       document,
       { nodeId: 'label', isNew: true },
       'Hi',
+      label.spans,
       estimateTextBox
     )
     expect(operations).toHaveLength(1)
@@ -160,7 +170,25 @@ describe('createTextCommitOperations', () => {
 
   it('gives nothing for a node that is gone', () => {
     expect(
-      createTextCommitOperations(document, { nodeId: 'gone', isNew: false }, 'x', estimateTextBox)
+      createTextCommitOperations(
+        document,
+        { nodeId: 'gone', isNew: false },
+        'x',
+        label.spans,
+        estimateTextBox
+      )
     ).toEqual([])
+  })
+
+  it('commits changed spans with the text, and a change of spans alone', () => {
+    const spans = [{ start: 0, end: 1, fontSize: 40 }]
+    const [operation] = createTextCommitOperations(
+      document,
+      { nodeId: 'label', isNew: false },
+      'Hi',
+      spans,
+      estimateTextBox
+    )
+    expect(operation).toMatchObject({ kind: 'update', patch: { text: 'Hi', spans } })
   })
 })

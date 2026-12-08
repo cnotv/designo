@@ -11,7 +11,8 @@ import {
   type DesignNode,
   type Gradient,
   type ImageFit,
-  type TextAlign
+  type TextAlign,
+  type TextSpan
 } from '@designo/core'
 import { groupGlyphOutlinesByFill } from './glyphOutlines.ts'
 import type { Bounds, OutlinedGlyph, SvgExportOptions, TextLineRange } from './types.ts'
@@ -281,6 +282,17 @@ const toLineRanges = (node: DesignNode, options: SvgExportOptions): TextLineRang
   })
 }
 
+const getSpanAttributes = (span: TextSpan): string[] =>
+  [
+    span.fontFamily === undefined
+      ? undefined
+      : `font-family="${escapeXml(withFontSubstitutes(span.fontFamily))}"`,
+    span.fontSize === undefined ? undefined : `font-size="${formatNumber(span.fontSize)}"`,
+    span.fontWeight === undefined ? undefined : `font-weight="${formatNumber(span.fontWeight)}"`,
+    span.fontStyle === undefined ? undefined : `font-style="${span.fontStyle}"`,
+    span.fill === undefined ? undefined : `fill="${escapeXml(span.fill)}"`
+  ].filter((attribute) => attribute !== undefined)
+
 // A line is cut where a span starts or ends, and each part carries the span's own style.
 const renderLineSegments = (node: DesignNode, range: TextLineRange): string => {
   const cuts = [
@@ -293,13 +305,7 @@ const renderLineSegments = (node: DesignNode, range: TextLineRange): string => {
     .map((end, index) => {
       const start = cuts[index] ?? range.start
       const span = node.spans.find((candidate) => candidate.start <= start && end <= candidate.end)
-      const attributes = [
-        ...(span?.fontWeight === undefined
-          ? []
-          : [`font-weight="${formatNumber(span.fontWeight)}"`]),
-        ...(span?.fontStyle === undefined ? [] : [`font-style="${span.fontStyle}"`]),
-        ...(span?.fill === undefined ? [] : [`fill="${escapeXml(span.fill)}"`])
-      ]
+      const attributes = span ? getSpanAttributes(span) : []
       const text = escapeXml(node.text.slice(start, end))
       return attributes.length === 0 ? text : `<tspan ${attributes.join(' ')}>${text}</tspan>`
     })
@@ -313,13 +319,27 @@ const getListMarker = (node: DesignNode, range: TextLineRange): string | undefin
   return node.listStyle === 'bullet' ? '\u2022' : `${paragraphNumber}.`
 }
 
+// The largest size in a line: the node's, or a span's that overlaps the line.
+const getLineFontSize = (node: DesignNode, range: TextLineRange): number =>
+  Math.max(
+    node.fontSize,
+    ...node.spans
+      .filter((span) => span.start < range.end && span.end > range.start)
+      .map((span) => span.fontSize ?? 0)
+  )
+
 // Rich text places every line itself, because a marker needs a position of its own.
 const renderRichTextContent = (node: DesignNode, options: SvgExportOptions): string => {
-  const lineHeight = node.fontSize * node.lineHeight
   const { firstLine } = lineOffsets(node, options)
-  return toLineRanges(node, options)
+  const ranges = toLineRanges(node, options)
+  const sizes = ranges.map((range) => getLineFontSize(node, range))
+  return ranges
     .map((range, index) => {
-      const y = formatNumber(node.y + firstLine + index * lineHeight)
+      // A line is as tall as its largest text, and its baseline sits in it in proportion.
+      const top = sizes.slice(0, index).reduce((total, size) => total + size * node.lineHeight, 0)
+      const y = formatNumber(
+        node.y + top + (firstLine * (sizes[index] ?? node.fontSize)) / node.fontSize
+      )
       const marker = getListMarker(node, range)
       const markerTspan =
         marker === undefined

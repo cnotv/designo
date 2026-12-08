@@ -175,7 +175,7 @@ export interface TextLayoutInput {
   lineHeight: number
   /** The width of a fixed-width box to wrap in; undefined lets each line run as long as it is. */
   wrapWidth: number | undefined
-  /** Stretches of the text drawn in their own weight, style or colour. */
+  /** Stretches of the text drawn in their own family, size, weight, style or colour. */
   spans: readonly TextSpan[]
   /** Gives each paragraph a bullet or number, with its lines indented past the marker. */
   listStyle: ListStyle
@@ -207,6 +207,8 @@ export interface LaidOutLine {
   /** The line's ink width, without the spaces that hang at a wrap. */
   width: number
   top: number
+  /** The line's height: its largest font size times the line height. */
+  height: number
   baselineY: number
   /** The line's characters, as UTF-16 offsets in the text; a hard line break belongs to no line. */
   start: number

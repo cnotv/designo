@@ -501,7 +501,7 @@ const getLinkBoxes = (context: ExportContext, node: DesignNode): LinkBox[] => {
     x: node.x + line.x,
     y: node.y + line.top,
     width: line.width,
-    height: layout.lineHeight
+    height: line.height
   }))
 }
 

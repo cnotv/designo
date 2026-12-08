@@ -233,6 +233,18 @@ export interface TextEditSession {
   isNew: boolean
 }
 
+/** The font properties of a stretch of a text that a span can set. */
+export interface SpanStyleValues {
+  fontFamily: string
+  fontSize: number
+  fontWeight: number
+  fontStyle: FontStyle
+  fill: string
+}
+
+/** A change to a stretch's font properties; null takes a property back to the node's own. */
+export type SpanStylePatch = { [Key in keyof SpanStyleValues]?: SpanStyleValues[Key] | null }
+
 /** Where the text editor overlay sits on the canvas, in CSS pixels. */
 /** Whether a text node's box follows its words or holds a width its lines wrap at. */
 export type TextWidthMode = 'auto' | 'fixed'

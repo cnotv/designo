@@ -34,7 +34,19 @@ const glyph = (glyphId: number, x: number, y = 12, fill?: string) => ({
 })
 
 const layoutOf = (...glyphs: ReturnType<typeof glyph>[]): TextLayout => ({
-  lines: [{ glyphs, x: 0, width: 30, top: 0, baselineY: 12, start: 0, end: 1, direction: 'ltr' }],
+  lines: [
+    {
+      glyphs,
+      x: 0,
+      width: 30,
+      top: 0,
+      height: 19.2,
+      baselineY: 12,
+      start: 0,
+      end: 1,
+      direction: 'ltr'
+    }
+  ],
   width: 30,
   height: 19.2,
   lineHeight: 19.2

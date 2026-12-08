@@ -51,7 +51,7 @@ export const checkTextSpans = (
 }
 
 /**
- * The font a span is drawn in: the node's, with the weight and style the span sets.
+ * The font a span is drawn in: the node's, with the family, weight and style the span sets.
  * @param node - The text node.
  * @param span - One of its spans.
  * @returns The family, weight and style that pick the font file.
@@ -60,7 +60,7 @@ export const getSpanFace = (
   node: Pick<DesignNode, 'fontFamily' | 'fontWeight' | 'fontStyle'>,
   span: TextSpan
 ): TextFace => ({
-  fontFamily: node.fontFamily,
+  fontFamily: span.fontFamily ?? node.fontFamily,
   fontWeight: span.fontWeight ?? node.fontWeight,
   fontStyle: span.fontStyle ?? node.fontStyle
 })

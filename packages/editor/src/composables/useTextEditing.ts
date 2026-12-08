@@ -1,4 +1,4 @@
-import type { DesignDocument, DesignOperation } from '@designo/core'
+import type { DesignDocument, DesignOperation, TextSpan } from '@designo/core'
 import { ref, watch, type Ref } from 'vue'
 import { createTextCommitOperations } from '../editing/textEditing.ts'
 import type { TextBoxMeasurer, TextEditSession } from '../editing/types.ts'
@@ -27,12 +27,12 @@ export const useTextEditing = (
     editingText.value = { nodeId, isNew }
   }
 
-  const commitTextEdit = (draftText: string): void => {
+  const commitTextEdit = (draftText: string, draftSpans: readonly TextSpan[]): void => {
     const session = editingText.value
     const current = document.value
     editingText.value = undefined
     if (!session || !current) return
-    commit(createTextCommitOperations(current, session, draftText, measureTextBox))
+    commit(createTextCommitOperations(current, session, draftText, draftSpans, measureTextBox))
   }
 
   return { editingText, startTextEdit, commitTextEdit }

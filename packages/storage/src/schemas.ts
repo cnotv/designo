@@ -46,6 +46,8 @@ const textSpanSchema = z
   .object({
     start: z.number().int().min(0),
     end: z.number().int().min(1),
+    fontFamily: z.string().min(1).max(200).optional(),
+    fontSize: z.number().positive().optional(),
     fontWeight: z.number().min(MIN_FONT_WEIGHT).max(MAX_FONT_WEIGHT).optional(),
     fontStyle: z.enum(FONT_STYLES).optional(),
     fill: hexColorSchema.optional()
@@ -56,7 +58,7 @@ export const textSpansSchema = z
   .array(textSpanSchema)
   .max(MAX_TEXT_SPANS)
   .describe(
-    'Text only: stretches of text, as UTF-16 offsets start (inclusive) to end (exclusive), drawn in their own fontWeight, fontStyle or fill; what a span leaves out follows the node. In order, never overlapping, inside the text. Replace the whole list to change it; editing text alone cuts spans to the new length. Default none.'
+    'Text only: stretches of text, as UTF-16 offsets start (inclusive) to end (exclusive), drawn in their own fontFamily, fontSize, fontWeight, fontStyle or fill; what a span leaves out follows the node. In order, never overlapping, inside the text. Replace the whole list to change it; editing text alone cuts spans to the new length. Default none.'
   )
 
 const MAX_GRADIENT_STOPS = 16

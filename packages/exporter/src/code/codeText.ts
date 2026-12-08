@@ -2,6 +2,8 @@ import type { DesignNode, TextSpan } from '@designo/core'
 import type { CodeTextRun, CssDeclaration } from '../types.ts'
 
 const spanStyle = (span: TextSpan): CssDeclaration[] => [
+  ...(span.fontFamily === undefined ? [] : [['font-family', span.fontFamily] as const]),
+  ...(span.fontSize === undefined ? [] : [['font-size', `${span.fontSize}px`] as const]),
   ...(span.fontWeight === undefined ? [] : [['font-weight', String(span.fontWeight)] as const]),
   ...(span.fontStyle === undefined ? [] : [['font-style', span.fontStyle] as const]),
   ...(span.fill === undefined ? [] : [['color', span.fill] as const])
