@@ -114,6 +114,9 @@ importers:
       '@designo/mcp':
         specifier: workspace:*
         version: link:../mcp
+      '@designo/pdf-import':
+        specifier: workspace:*
+        version: link:../pdf-import
       '@designo/storage':
         specifier: workspace:*
         version: link:../storage

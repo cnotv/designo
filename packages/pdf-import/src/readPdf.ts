@@ -2,7 +2,8 @@ import { GlobalWorkerOptions, OPS, getDocument } from 'pdfjs-dist/legacy/build/p
 import type { PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { readFontFace } from './fontFace.ts'
 import { readPageDrawing } from './pageDrawing.ts'
-import type { DrawingCodes } from './pageDrawing.ts'
+import type { DrawingCodes, TextDraw } from './pageDrawing.ts'
+import { pairTextFills } from './pairTextFills.ts'
 import type { PicturePixels, RawPage, RawPdf, RawTextItem } from './types.ts'
 
 const CODES: DrawingCodes = {
@@ -103,16 +104,18 @@ const mostUsed = (values: readonly string[]): string =>
 const textItems = async (
   page: PDFPageProxy,
   height: number,
-  fills: readonly string[]
+  draws: readonly TextDraw[]
 ): Promise<RawTextItem[]> => {
   const content = await page.getTextContent()
   const pieces = content.items.flatMap((item) => ('str' in item ? [item] : []))
-  // Colours are read from the drawing operators in order; when that count and the text's differ the
-  // pairing would be a guess, so every piece falls back to the most used colour.
-  const drawn = pieces.filter((piece) => piece.str !== '')
-  const isPaired = fills.length === drawn.length
-  const fallback = mostUsed(fills)
-  return pieces.map((piece) => {
+  // A piece takes the colour its characters were drawn in; when the two cannot be lined up every
+  // piece falls back to the most used colour.
+  const paired = pairTextFills(
+    draws,
+    pieces.map((piece) => piece.str)
+  )
+  const fallback = mostUsed(draws.map((draw) => draw.fill))
+  return pieces.map((piece, index) => {
     const [a = 1, b = 0, , , x = 0, y = 0] = piece.transform
     return {
       text: piece.str,
@@ -125,7 +128,7 @@ const textItems = async (
         readFontName(page, piece.fontName),
         content.styles[piece.fontName]?.fontFamily ?? 'sans-serif'
       ),
-      fill: (isPaired ? fills[drawn.indexOf(piece)] : undefined) ?? fallback,
+      fill: paired?.[index] ?? fallback,
       isRotated: Math.abs(b) > ROTATION_TOLERANCE * Math.abs(a)
     }
   })
@@ -143,7 +146,7 @@ const readPage = async (page: PDFPageProxy): Promise<RawPage> => {
   return {
     width,
     height,
-    texts: await textItems(page, height, drawing.textFills),
+    texts: await textItems(page, height, drawing.textDraws),
     shapes: drawing.shapes,
     pictures,
     notImported: drawing.notImported

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { Download, FileSearch, ScanSearch } from 'lucide-vue-next'
+import { Download, FileInput, FileSearch, ScanSearch } from 'lucide-vue-next'
 import type { AcceptableValue } from 'reka-ui'
 import { computed, ref } from 'vue'
 import { Badge } from '@/components/ui/badge'
@@ -31,9 +31,18 @@ import type { DocumentMetadata } from '@designo/core'
 
 const editor = useEditorStore()
 const exporter = useExportStore()
-const { settings, isExporting, error, atsReport, isCheckingAts } = storeToRefs(exporter)
+const { settings, isExporting, error, atsReport, isCheckingAts, isImportingPdf, importReport } =
+  storeToRefs(exporter)
 
 const pdfFileInput = ref<HTMLInputElement>()
+const pdfImportInput = ref<HTMLInputElement>()
+
+const importChosenFile = (event: Event): void => {
+  const input = event.target instanceof HTMLInputElement ? event.target : undefined
+  const file = input?.files?.[0]
+  if (file) void exporter.importPdfFile(file)
+  if (input) input.value = ''
+}
 
 const checkChosenFile = (event: Event): void => {
   const input = event.target instanceof HTMLInputElement ? event.target : undefined
@@ -199,6 +208,29 @@ const setScale = (value: AcceptableValue): void => {
         >
           <FileSearch /> Check a PDF file
         </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          :disabled="isImportingPdf || !editor.document"
+          @click="pdfImportInput?.click()"
+        >
+          <FileInput /> {{ isImportingPdf ? 'Importing...' : 'Import a PDF file' }}
+        </Button>
+        <input
+          ref="pdfImportInput"
+          type="file"
+          accept="application/pdf,.pdf"
+          class="hidden"
+          aria-label="PDF file to import"
+          @change="importChosenFile"
+        />
+        <p v-if="importReport" class="text-muted-foreground" role="status">
+          Imported {{ importReport.pages }} pages: {{ importReport.texts }} texts,
+          {{ importReport.shapes }} shapes, {{ importReport.pictures }} pictures.
+          <template v-if="importReport.notImported.length > 0">
+            Left out: {{ importReport.notImported.join('; ') }}.
+          </template>
+        </p>
         <input
           ref="pdfFileInput"
           type="file"

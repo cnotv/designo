@@ -68,10 +68,10 @@ describe('readPageDrawing', () => {
       [3, [80, 0, 0, 60, 10, 20]],
       [10, ['img_1', 4, 3]],
       [6, ['#112233']],
-      [11, []]
+      [11, [[{ unicode: 'A' }, -20, { unicode: 'b' }]]]
     ])
     expect(drawing.pictures).toEqual([{ objectId: 'img_1', x: 10, y: 20, width: 80, height: 60 }])
-    expect(drawing.textFills).toEqual(['#112233'])
+    expect(drawing.textDraws).toEqual([{ fill: '#112233', text: 'Ab' }])
   })
 
   it('ignores a clip as large as the page and counts any other', () => {

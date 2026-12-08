@@ -29,6 +29,12 @@ export interface DrawingCodes {
   unsupported: ReadonlyMap<number, string>
 }
 
+/** One text-showing operator: the colour it draws in and the characters it shows. */
+export interface TextDraw {
+  fill: string
+  text: string
+}
+
 export interface DrawnPicture {
   objectId: string
   x: number
@@ -48,7 +54,7 @@ interface DrawingState extends Paint {
   saved: readonly Paint[]
   shapes: readonly RawShape[]
   pictures: readonly DrawnPicture[]
-  textFills: readonly string[]
+  textDraws: readonly TextDraw[]
   /** True between a clip operator and the path it clips to, which pdf.js lists after it. */
   isClipPending: boolean
   unsupportedCounts: ReadonlyMap<string, number>
@@ -196,6 +202,20 @@ const endPendingClip = (
         isClipPending: false
       }
 
+// The glyphs of a show-text operator carry their Unicode value; numbers between them are kerning.
+const glyphText = (args: unknown): string => {
+  const glyphs: unknown = Array.isArray(args) ? args[0] : undefined
+  return Array.isArray(glyphs)
+    ? glyphs
+        .map((glyph: unknown) =>
+          typeof glyph === 'object' && glyph !== null && 'unicode' in glyph
+            ? String(glyph.unicode)
+            : ''
+        )
+        .join('')
+    : ''
+}
+
 const firstArgument = (args: unknown): unknown => (Array.isArray(args) ? args[0] : undefined)
 
 const colour = (args: unknown, fallback: string): string => {
@@ -232,7 +252,10 @@ const stepContent = (
       pictures: [...state.pictures, pictureBox(state.matrix, page.height, objectId)]
     }
   if (codes.showText.includes(code))
-    return { ...state, textFills: [...state.textFills, state.fill] }
+    return {
+      ...state,
+      textDraws: [...state.textDraws, { fill: state.fill, text: glyphText(args) }]
+    }
   if (codes.clip.includes(code)) return { ...state, isClipPending: true }
   const unsupported = codes.unsupported.get(code)
   return unsupported ? countUnsupported(state, unsupported) : state
@@ -255,7 +278,7 @@ const step = (
 
 /**
  * Follows a page's drawing operators, keeping the transform, colours and line width in force, and
- * collects the paths painted, the pictures placed, the colour each text was drawn in and what the
+ * collects the paths painted, the pictures placed, the colour and characters of each text drawn and what the
  * import cannot carry over.
  * @param operators - The operator numbers and their arguments, in drawing order.
  * @param operators.fnArray - One operator number for each step.
@@ -268,7 +291,12 @@ export const readPageDrawing = (
   operators: { fnArray: readonly number[]; argsArray: readonly unknown[] },
   codes: DrawingCodes,
   page: { width: number; height: number }
-): { shapes: RawShape[]; pictures: DrawnPicture[]; textFills: string[]; notImported: string[] } => {
+): {
+  shapes: RawShape[]
+  pictures: DrawnPicture[]
+  textDraws: TextDraw[]
+  notImported: string[]
+} => {
   const start: DrawingState = {
     matrix: IDENTITY,
     fill: BLACK,
@@ -277,7 +305,7 @@ export const readPageDrawing = (
     saved: [],
     shapes: [],
     pictures: [],
-    textFills: [],
+    textDraws: [],
     isClipPending: false,
     unsupportedCounts: new Map()
   }
@@ -288,7 +316,7 @@ export const readPageDrawing = (
   return {
     shapes: [...end.shapes],
     pictures: [...end.pictures],
-    textFills: [...end.textFills],
+    textDraws: [...end.textDraws],
     notImported: [...end.unsupportedCounts].map(([name, count]) => `${count} ${name}`)
   }
 }

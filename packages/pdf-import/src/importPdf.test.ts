@@ -57,6 +57,20 @@ const exportSample = async (): Promise<Uint8Array> => {
     },
     {
       kind: 'create',
+      id: 'job',
+      type: 'text',
+      parentId: 'page',
+      properties: {
+        x: 40,
+        y: 240,
+        width: 300,
+        height: 24,
+        text: 'Experience here',
+        fill: '#aa0000'
+      }
+    },
+    {
+      kind: 'create',
       id: 'photo',
       type: 'image',
       parentId: 'page',
@@ -104,14 +118,16 @@ describe('importPdf', () => {
       height: 40
     })
     expect(nodes.find((node) => node.type === 'path')).toMatchObject({ fill: '#123456' })
-    expect(nodes.find((node) => node.type === 'text')).toMatchObject({
-      text: 'Jane Doe',
-      fill: '#336699'
-    })
+    expect(
+      nodes.filter((node) => node.type === 'text').map((node) => [node.text, node.fill])
+    ).toEqual([
+      ['Jane Doe', '#336699'],
+      ['Experience here', '#aa0000']
+    ])
     expect(nodes.find((node) => node.type === 'image')).toMatchObject({
       imageAsset: 'stored-picture'
     })
     expect(result.document.metadata?.title).toBe('Resume')
-    expect(report).toMatchObject({ pages: 1, texts: 1, shapes: 2, pictures: 1 })
+    expect(report).toMatchObject({ pages: 1, texts: 2, shapes: 2, pictures: 1 })
   })
 })
