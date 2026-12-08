@@ -53,13 +53,26 @@ const RGB_24BPP = 2
 const ROTATION_TOLERANCE = 0.01
 const RGBA_32BPP = 3
 
+// A browser's pdf.js hands a decoded picture over as a bitmap rather than as bytes.
+const readBitmap = (bitmap: ImageBitmap): PicturePixels | undefined => {
+  if (typeof OffscreenCanvas === 'undefined') return undefined
+  const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')
+  context?.drawImage(bitmap, 0, 0)
+  const pixels = context?.getImageData(0, 0, bitmap.width, bitmap.height)
+  return pixels
+    ? { width: pixels.width, height: pixels.height, rgba: Uint8ClampedArray.from(pixels.data) }
+    : undefined
+}
+
 const toRgba = (image: {
   width: number
   height: number
   kind?: number
   data?: Uint8ClampedArray | Uint8Array
+  bitmap?: ImageBitmap
 }): PicturePixels | undefined => {
   const { width, height, data } = image
+  if (image.bitmap) return readBitmap(image.bitmap)
   if (!data) return undefined
   const pixelCount = width * height
   if (image.kind === RGBA_32BPP && data.length === pixelCount * 4)

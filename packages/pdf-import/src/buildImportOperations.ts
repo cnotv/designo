@@ -103,7 +103,8 @@ const buildPage = (
     id: context.generateId(type),
     type,
     parentId: frameId,
-    properties
+    // Coordinates are absolute on the design page, so a later page's content moves with its frame.
+    properties: { ...properties, x: (properties.x ?? 0) + x }
   })
   return {
     operations: [
