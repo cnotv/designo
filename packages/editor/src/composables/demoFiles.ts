@@ -13,10 +13,7 @@ import type { DocumentSummary } from '@designo/storage'
 import { ref, type Ref } from 'vue'
 import { nextUntitledFileName } from '../editing/fileNames.ts'
 import { createNodeId } from '../lib/nodeIds.ts'
-import { createBrandDocument } from '../samples/brandDocument.ts'
-import { createCvDocument } from '../samples/cvDocument.ts'
-import { createPaletteDocument } from '../samples/paletteDocument.ts'
-import { createScratchDocument } from '../samples/scratchDocument.ts'
+import { createSampleDocuments } from '../samples/sampleDocuments.ts'
 import type { LibraryClient } from './types.ts'
 
 const summarizeDocument = (document: DesignDocument): DocumentSummary => ({
@@ -94,12 +91,7 @@ export const createDemoFiles = (state: {
   return {
     libraries: createDemoLibraries(readDocuments),
     start: (): void => {
-      documents.value = [
-        createPaletteDocument(),
-        createCvDocument(),
-        createScratchDocument(),
-        createBrandDocument()
-      ]
+      documents.value = createSampleDocuments()
       open(documents.value[0]?.id)
     },
     select: (fileId: string): void => {

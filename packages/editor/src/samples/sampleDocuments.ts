@@ -1,0 +1,28 @@
+import type { DesignDocument } from '@designo/core'
+import { createBrandDocument } from './brandDocument.ts'
+import { createCodeExportDocument } from './codeExportDocument.ts'
+import { createCommentsDocument } from './commentsDocument.ts'
+import { createComponentsDocument } from './componentsDocument.ts'
+import { createCvDocument } from './cvDocument.ts'
+import { createPaletteDocument } from './paletteDocument.ts'
+import { createPdfDocument } from './pdfDocument.ts'
+import { createScratchDocument } from './scratchDocument.ts'
+import { createShapesDocument } from './shapesDocument.ts'
+import { createViewLinkDocument } from './viewLinkDocument.ts'
+
+/**
+ * Builds every bundled sample file, one per feature, in the order the Files list shows them. The palette comes first because it is the file the editor opens.
+ * @returns The sample documents.
+ */
+export const createSampleDocuments = (): DesignDocument[] => [
+  createPaletteDocument(),
+  createPdfDocument(),
+  createCodeExportDocument(),
+  createShapesDocument(),
+  createComponentsDocument(),
+  createCommentsDocument(),
+  createViewLinkDocument(),
+  createCvDocument(),
+  createScratchDocument(),
+  createBrandDocument()
+]

@@ -1,6 +1,6 @@
 import { applyOperations, createDocument, type DesignDocument } from '@designo/core'
 import { describe, expect, it } from 'vitest'
-import { createPaletteDocument } from '../samples/paletteDocument.ts'
+import { createCommentsDocument } from '../samples/commentsDocument.ts'
 import { createComment, getCommentPins, guestName, toRemoteMarks } from './presence.ts'
 
 const documentWithBox = (): DesignDocument => {
@@ -68,8 +68,8 @@ describe('presence and comments in the editor', () => {
     ])
   })
 
-  it('shows the two open comments of the default sample as pins', () => {
-    const pins = getCommentPins(createPaletteDocument(), { offsetX: 0, offsetY: 0, scale: 1 })
+  it('shows the two open comments of the comments sample as pins', () => {
+    const pins = getCommentPins(createCommentsDocument(), { offsetX: 0, offsetY: 0, scale: 1 })
     expect(pins.map((pin) => pin.comment.id)).toEqual(['comment-title', 'comment-star'])
   })
 

@@ -3,7 +3,7 @@ import { storedDocumentSchema } from '@designo/storage/schemas'
 import { onScopeDispose, ref, shallowRef } from 'vue'
 import { z } from 'zod'
 import { SAMPLE_SHARE_TOKEN } from '../editing/shareLinks.ts'
-import { createPaletteDocument } from '../samples/paletteDocument.ts'
+import { createViewLinkDocument } from '../samples/viewLinkDocument.ts'
 import type { SharedDocument, ShareViewerState } from './types.ts'
 
 // ponytail: the viewer polls; a read-only live connection would show edits at once, if wanted.
@@ -22,7 +22,7 @@ const isJson = (response: Response): boolean =>
 
 const sampleDocument = (token: string): SharedDocument | undefined =>
   token === SAMPLE_SHARE_TOKEN
-    ? { document: createPaletteDocument(), viewer: { kind: 'sample' } }
+    ? { document: createViewLinkDocument(), viewer: { kind: 'sample' } }
     : undefined
 
 const fetchSharedDocument = async (token: string): Promise<ShareViewerState | undefined> => {
