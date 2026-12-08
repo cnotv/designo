@@ -1,0 +1,23 @@
+{
+  "name": "@designo/pdf-import",
+  "version": "0.0.0",
+  "license": "AGPL-3.0-or-later",
+  "private": true,
+  "type": "module",
+  "description": "Turns a PDF into Designo operations: text, shapes, paths and pictures, one frame per page. Reads with pdf.js.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./png": "./src/png.ts"
+  },
+  "scripts": {
+    "type-check": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@designo/core": "workspace:*",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "@designo/exporter": "workspace:*",
+    "@designo/text": "workspace:*"
+  }
+}

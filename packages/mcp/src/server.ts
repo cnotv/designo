@@ -22,6 +22,7 @@ import {
   textSpansSchema
 } from '@designo/storage'
 import { addImageTool } from './addImage.ts'
+import { importPdfTool } from './importPdfTool.ts'
 import { addCommentTool, getCommentsTool, getSelectionTool } from './liveTools.ts'
 import {
   getLibraryUpdatesTool,
@@ -231,6 +232,22 @@ const registerAtsTools = (server: McpServer, context: DesignoToolContext): void 
       annotations: READ_ONLY
     },
     (input) => toToolResult(() => checkAtsTool(context, input))
+  )
+}
+
+const registerImportTools = (server: McpServer, context: DesignoToolContext): void => {
+  server.registerTool(
+    'import_pdf',
+    {
+      description:
+        "Turn a PDF into an editable design: a frame for each page, side by side and numbered as the PDF page, holding the page's shapes, then its pictures, then its text on top. Give the PDF as pdfBase64 and either fileId (the pages are added to the right of what that file's first page holds) or name (a new file is made). Text becomes text nodes, one for each run of words that share a font, size and colour, with the family, weight, style and colour read from the PDF; a family the editor cannot load is drawn in its fallback. Axis aligned rectangles become rectangle nodes and other filled or stroked paths become path nodes; a rectangle that covers the page becomes the frame's fill. Pictures are stored as assets. Returns fileId, frameIds and a report with the counts and notImported, a list of what was left out and why (clipping paths, gradients, masks, rotated text, pictures that could not be decoded), so what you see is never taken for the whole PDF. Check the result with get_screenshot.",
+      inputSchema: {
+        pdfBase64: z.string().min(1).max(MAX_PDF_BASE64_LENGTH),
+        fileId: fileIdSchema.optional(),
+        name: z.string().min(1).max(200).optional()
+      }
+    },
+    (input) => toToolResult(() => importPdfTool(context, input))
   )
 }
 
@@ -497,6 +514,7 @@ export const createDesignoServer = (context: DesignoToolContext): McpServer => {
   registerFontTools(server, context)
   registerStyleTools(server, context)
   registerAtsTools(server, context)
+  registerImportTools(server, context)
   registerWriteTools(server, context)
   registerShapeTools(server, context)
   registerCodeTools(server, context)

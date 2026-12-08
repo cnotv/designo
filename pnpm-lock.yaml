@@ -239,6 +239,9 @@ importers:
       '@designo/fonts':
         specifier: workspace:*
         version: link:../fonts
+      '@designo/pdf-import':
+        specifier: workspace:*
+        version: link:../pdf-import
       '@designo/storage':
         specifier: workspace:*
         version: link:../storage
@@ -284,6 +287,22 @@ importers:
       vite:
         specifier: ^7.3.8
         version: 7.3.8(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.15)(yaml@2.9.1)
+
+  packages/pdf-import:
+    dependencies:
+      '@designo/core':
+        specifier: workspace:*
+        version: link:../core
+      pdfjs-dist:
+        specifier: ^6.5.438
+        version: 6.5.438
+    devDependencies:
+      '@designo/exporter':
+        specifier: workspace:*
+        version: link:../exporter
+      '@designo/text':
+        specifier: workspace:*
+        version: link:../text
 
   packages/storage:
     dependencies:
