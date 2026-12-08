@@ -8,30 +8,29 @@ import { applyOperationsTool, createFileTool } from './tools.ts'
 import type { DesignoToolContext } from './types.ts'
 
 const PDF_SIGNATURE = '%PDF-'
-const FRAME_GAP = 40
 
-// An existing file gets the pages to the right of what its first page holds; otherwise a new file.
+// A new file takes the PDF into its blank first page; an existing file keeps its pages and gets the
+// PDF's after them, unless its first page is still empty.
 const resolveTarget = async (
   context: DesignoToolContext,
   input: { fileId?: string; name?: string }
-): Promise<{ fileId: string; parentId: string; startX: number }> => {
+): Promise<{ fileId: string; reusePageId?: string }> => {
   if (!input.fileId) {
     const created = await createFileTool(context, { name: input.name ?? 'Imported PDF' })
-    return { fileId: created.fileId, parentId: created.pageId, startX: 0 }
+    return { fileId: created.fileId, reusePageId: created.pageId }
   }
   const document = await readDocument(context.dataDirectory, input.fileId)
-  const page = getDesignPages(document)[0]
-  if (!page) throw new Error(`File ${input.fileId} has no design page`)
-  const rights = getChildren(document, page.id).map((node) => node.x + node.width + FRAME_GAP)
-  return { fileId: input.fileId, parentId: page.id, startX: Math.max(0, ...rights) }
+  const firstPage = getDesignPages(document)[0]
+  const isEmpty = firstPage !== undefined && getChildren(document, firstPage.id).length === 0
+  return { fileId: input.fileId, ...(isEmpty ? { reusePageId: firstPage.id } : {}) }
 }
 
 /**
- * Reads a PDF and builds it as an editable file: a frame for each page holding its text, shapes,
- * paths and pictures.
+ * Reads a PDF and builds it as an editable file: a design page for each PDF page, holding a frame
+ * with its text, shapes, paths and pictures.
  * @param context - Where files live and how ids are made.
- * @param input - The PDF as base64, either the `fileId` of a file to add the pages to (after the
- * frames already on its first page) or a `name` for a new file, and optionally the `firstPage` and
+ * @param input - The PDF as base64, either the `fileId` of a file to add the pages to (after its
+ * pages) or a `name` for a new file, and optionally the `firstPage` and
  * `lastPage` to read. One call takes as many pages as free memory allows; the report names the page
  * to go on from.
  * @returns The file, the frames made, a report of what came across and what did not, and warnings.
@@ -47,18 +46,17 @@ export const importPdfTool = async (
   }
 ): Promise<{
   fileId: string
-  frameIds: string[]
+  pageIds: string[]
   report: PdfImportReport
   warnings: string[]
 }> => {
   const bytes = Buffer.from(input.pdfBase64, 'base64')
   if (!bytes.subarray(0, PDF_SIGNATURE.length).toString('latin1').startsWith(PDF_SIGNATURE))
     throw new Error('pdfBase64 is not a PDF: it does not start with %PDF-')
-  const { fileId, parentId, startX } = await resolveTarget(context, input)
+  const { fileId, reusePageId } = await resolveTarget(context, input)
   const { operations, report } = await importPdf(new Uint8Array(bytes), {
     generateId: context.generateId,
-    parentId,
-    startX,
+    ...(reusePageId ? { reusePageId } : {}),
     freeMemoryBytes: (context.getFreeMemoryBytes ?? freemem)(),
     ...(input.firstPage === undefined ? {} : { firstPage: input.firstPage }),
     ...(input.lastPage === undefined ? {} : { lastPage: input.lastPage }),
@@ -69,8 +67,12 @@ export const importPdfTool = async (
     fileId,
     operations: operations.map((operation) => operationInputSchema.parse(operation))
   })
-  const frameIds = operations.flatMap((operation) =>
-    operation.kind === 'create' && operation.type === 'frame' ? [operation.id] : []
+  const pageIds = operations.flatMap((operation) =>
+    operation.kind === 'createPage'
+      ? [operation.id]
+      : operation.kind === 'update'
+        ? [operation.id]
+        : []
   )
-  return { fileId, frameIds, report, warnings: applied.warnings }
+  return { fileId, pageIds, report, warnings: applied.warnings }
 }

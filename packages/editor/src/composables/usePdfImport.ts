@@ -6,8 +6,6 @@ import { createNodeId } from '../lib/nodeIds.ts'
 import { uploadImage } from '../lib/uploadImage.ts'
 import type { EditorStore } from '../stores/types.ts'
 
-const IMPORTED_FRAME_GAP = 40
-
 // A picture found in a PDF is raw pixels; the server's picture store takes an encoded file.
 const storePicturePixels = async (pixels: PicturePixels): Promise<string> => {
   const canvas = new OffscreenCanvas(pixels.width, pixels.height)
@@ -33,7 +31,7 @@ const estimateFreeMemoryBytes = (): number =>
   SHARE_THE_TAB_MAY_USE
 
 /**
- * Imports a PDF from disk as frames, text, shapes and pictures on the open page.
+ * Imports a PDF from disk as pages of the file, each with a frame holding its text, shapes and pictures.
  * @param editor - The editor state, which receives the operations as one undo step.
  * @param error - The line a failure is reported on.
  * @returns Whether an import is running, what the last one brought in, and the actions: import a
@@ -56,16 +54,11 @@ export const usePdfImport = (editor: EditorStore, error: Ref<string | undefined>
         import('@designo/pdf-import'),
         import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')
       ])
-      const startX = Math.max(
-        0,
-        ...getChildren(document, document.rootId).map(
-          (node) => node.x + node.width + IMPORTED_FRAME_GAP
-        )
-      )
+      // An empty page takes the first PDF page; otherwise every PDF page is a new page.
+      const isPageEmpty = getChildren(document, document.rootId).length === 0
       const { operations, report } = await importPdf(new Uint8Array(await file.arrayBuffer()), {
         generateId: createNodeId,
-        parentId: document.rootId,
-        startX,
+        ...(isPageEmpty ? { reusePageId: document.rootId } : {}),
         storePicture: storePicturePixels,
         workerSource,
         freeMemoryBytes: estimateFreeMemoryBytes(),

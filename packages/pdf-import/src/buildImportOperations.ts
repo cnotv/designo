@@ -4,19 +4,16 @@ import { shapeFromCommands } from './shapeFromCommands.ts'
 import type { ImportedShape } from './shapeFromCommands.ts'
 import type { PdfImportReport, RawPage, RawPdf, RawTextItem } from './types.ts'
 
-const PAGE_GAP = 40
 const WHOLE_PAGE = 0.98
 const FALLBACK_ASCENT = 0.9
 const LINE_HEIGHT = 1.2
 const NOT_COVERED_BY_DESCENT = 0.2
 
-/** Where the new frames go and the ids and stored pictures they use. */
+/** The ids, the page to reuse and the stored pictures the import builds with. */
 export interface ImportContext {
   generateId: (prefix: string) => string
-  /** The design page that receives the frames. */
-  parentId: string
-  /** The left edge of the first new frame. */
-  startX: number
+  /** An empty design page that takes the first PDF page, so a new file does not keep a blank one. */
+  reusePageId?: string
   /** For each page, the stored picture of each picture the reader found, or undefined when it was not stored. */
   pictureAssetIds: readonly (readonly (string | undefined)[])[]
 }
@@ -64,7 +61,6 @@ const textProperties = (run: RawTextItem): DesignNodePatch => ({
 const buildPage = (
   page: RawPage,
   index: number,
-  x: number,
   context: ImportContext,
   firstPage: number
 ): {
@@ -73,6 +69,8 @@ const buildPage = (
   notImported: string[]
 } => {
   const frameId = context.generateId('frame')
+  const reusedPageId = index === 0 ? context.reusePageId : undefined
+  const designPageId = reusedPageId ?? context.generateId('page')
   const shapes = page.shapes.flatMap((raw) => {
     const shape = shapeFromCommands(raw)
     return shape ? [shape] : []
@@ -103,19 +101,22 @@ const buildPage = (
     id: context.generateId(type),
     type,
     parentId: frameId,
-    // Coordinates are absolute on the design page, so a later page's content moves with its frame.
-    properties: { ...properties, x: (properties.x ?? 0) + x }
+    properties
   })
   return {
     operations: [
+      // Each PDF page is a design page of its own, with one frame the size of the PDF page.
+      reusedPageId
+        ? { kind: 'update', id: reusedPageId, patch: { name: label } }
+        : { kind: 'createPage', id: designPageId, properties: { name: label } },
       {
         kind: 'create',
         id: frameId,
         type: 'frame',
-        parentId: context.parentId,
+        parentId: designPageId,
         properties: {
           name: label,
-          x,
+          x: 0,
           y: 0,
           width: page.width,
           height: page.height,
@@ -142,24 +143,18 @@ const buildPage = (
 }
 
 /**
- * Turns what was read from a PDF into the operations that build it: one frame for each page, laid
- * side by side, holding its shapes, then its pictures, then its text on top. Drawing order between
- * those three kinds is not kept; within a kind it is.
+ * Turns what was read from a PDF into the operations that build it: one design page for each PDF
+ * page, holding a frame the size of the page with its shapes, then its pictures, then its text on
+ * top. Drawing order between those three kinds is not kept; within a kind it is.
  * @param pdf - The pages as the reader found them.
- * @param context - Where the frames go and the ids and stored pictures they use.
+ * @param context - The ids, the page to reuse and the stored pictures.
  * @returns The operations, the document's metadata among them, and a report of what came across.
  */
 export const buildImportOperations = (
   pdf: RawPdf,
   context: ImportContext
 ): { operations: DesignOperation[]; report: PdfImportReport } => {
-  const built = pdf.pages.reduce<{ pages: ReturnType<typeof buildPage>[]; x: number }>(
-    (state, page, index) => ({
-      pages: [...state.pages, buildPage(page, index, state.x, context, pdf.firstPage)],
-      x: state.x + page.width + PAGE_GAP
-    }),
-    { pages: [], x: context.startX }
-  ).pages
+  const built = pdf.pages.map((page, index) => buildPage(page, index, context, pdf.firstPage))
   const metadata = Object.fromEntries(
     Object.entries({
       title: pdf.title,

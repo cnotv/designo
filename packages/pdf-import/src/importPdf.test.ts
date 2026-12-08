@@ -5,8 +5,7 @@ import { importPdf } from './importPdf.ts'
 
 const options = {
   generateId: (prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8)}`,
-  parentId: 'page',
-  startX: 0,
+  reusePageId: 'page',
   storePicture: async () => 'stored-picture',
   freeMemoryBytes: 8_000_000_000
 }

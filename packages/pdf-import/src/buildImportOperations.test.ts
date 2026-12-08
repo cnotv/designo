@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyOperations, createDocument } from '@designo/core'
+import { applyOperations, createDocument, getChildren, getPageNodes } from '@designo/core'
 import { buildImportOperations } from './buildImportOperations.ts'
 import type { RawPage, RawPdf, RawTextItem } from './types.ts'
 
@@ -50,26 +50,42 @@ const complete = (input: PdfInput): RawPdf => ({
 const build = (input: PdfInput, pictureAssetIds: (string | undefined)[][] = []) =>
   buildImportOperations(complete(input), {
     generateId: counter(),
-    parentId: 'page',
-    startX: 0,
     pictureAssetIds
   })
 
 const applied = (pdf: PdfInput, pictureAssetIds: (string | undefined)[][] = []) => {
-  const { operations, report } = build(pdf, pictureAssetIds)
+  const { operations, report } = buildImportOperations(complete(pdf), {
+    generateId: counter(),
+    reusePageId: 'page',
+    pictureAssetIds
+  })
   const result = applyOperations(createDocument('f', 'Imported', 'page'), operations)
   if (!result.ok) throw new Error(result.error)
   return { document: result.document, report }
 }
 
 describe('buildImportOperations', () => {
-  it('makes a numbered frame for each page, side by side', () => {
+  it('makes a design page for each PDF page, each with one frame the size of the page', () => {
     const { document } = applied({ pages: [page(), page({ width: 300 })] })
-    const frames = Object.values(document.nodes).filter((node) => node.type === 'frame')
-    expect(frames.map((frame) => [frame.pdfPage, frame.x, frame.width])).toEqual([
-      [1, 0, 595],
-      [2, 635, 300]
+    const pages = getPageNodes(document)
+    expect(pages.map((designPage) => designPage.name)).toEqual(['Page 1', 'Page 2'])
+    const frames = pages.map((designPage) => getChildren(document, designPage.id))
+    expect(frames.map(([frame]) => [frame?.type, frame?.pdfPage, frame?.x, frame?.width])).toEqual([
+      ['frame', 1, 0, 595],
+      ['frame', 2, 0, 300]
     ])
+  })
+
+  it('reuses the empty page it is given for the first PDF page, and adds the rest', () => {
+    const { operations } = build({ pages: [page(), page()] })
+    expect(operations.filter((operation) => operation.kind === 'createPage')).toHaveLength(2)
+    const reused = buildImportOperations(complete({ pages: [page(), page()] }), {
+      generateId: counter(),
+      reusePageId: 'page',
+      pictureAssetIds: []
+    })
+    expect(reused.operations.filter((operation) => operation.kind === 'createPage')).toHaveLength(1)
+    expect(reused.operations[0]).toEqual({ kind: 'update', id: 'page', patch: { name: 'Page 1' } })
   })
 
   it('puts text in as text nodes with its font, size and colour', () => {

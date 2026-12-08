@@ -255,7 +255,7 @@ export interface ExportController {
   isImportingPdf: Ref<boolean>
   /** What the last import brought in and left out; undefined before one runs. */
   importReport: Ref<PdfImportReport | undefined>
-  /** Reads a PDF from disk in the browser and adds its pages to the open page as frames, text, shapes and pictures. */
+  /** Reads a PDF from disk in the browser and adds its pages to the file, one design page for each, with the text, shapes and pictures. */
   importPdfFile: (file: File, firstPage?: number) => Promise<void>
   /** Imports the pages after the last chunk, from the same file. */
   importNextPdfPages: () => Promise<void>

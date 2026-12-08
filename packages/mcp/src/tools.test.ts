@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createDocument } from '@designo/core'
+import { createDocument, getPageNodes } from '@designo/core'
 import { readDocument } from '@designo/storage'
 import {
   FIXTURE_FONT_CATALOG,
@@ -557,7 +557,7 @@ describe('export tools', () => {
     ).rejects.toThrow('not a PDF')
   })
 
-  it('import_pdf rebuilds a PDF as a new file, and adds to an existing one past its frames', async () => {
+  it('import_pdf rebuilds a PDF as a new file, and adds its pages after those of an existing file', async () => {
     const withFonts = { ...context, getFontBytes: (fontId: string) => fixtureFontBytes.get(fontId) }
     const { fileId, pageId } = await createFileTool(withFonts, { name: 'Source' })
     await applyOperationsTool(withFonts, {
@@ -591,11 +591,10 @@ describe('export tools', () => {
     const tree = await getDocumentTreeTool(withFonts, { fileId: made.fileId })
     expect(JSON.stringify(tree)).toContain('Jane Doe')
     const added = await importPdfTool(withFonts, { pdfBase64: data, fileId: made.fileId })
-    const second = await getNodeTool(withFonts, {
-      fileId: made.fileId,
-      nodeId: added.frameIds[0] ?? ''
-    })
-    expect(second).toMatchObject({ x: 340, width: 300 })
+    expect(added.pageIds).toHaveLength(1)
+    const pages = getPageNodes(await readDocument(withFonts.dataDirectory, made.fileId))
+    expect(pages.map((designPage) => designPage.name)).toEqual(['Page 1', 'Page 1'])
+    expect(pages).toHaveLength(2)
   })
 
   it('import_pdf refuses a PDF the free memory cannot hold, and reports the chunk it read', async () => {

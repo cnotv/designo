@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyOperations, createDocument, getChildren } from '@designo/core'
+import { applyOperations, createDocument, getChildren, getPageNodes } from '@designo/core'
 import type { DesignDocument } from '@designo/core'
 import { createSamplePdf } from './fixtures/samplePdf.ts'
 import { importPdf } from './importPdf.ts'
@@ -16,8 +16,7 @@ const generateId = (prefix: string): string => {
 const run = async (extra: { firstPage?: number; lastPage?: number; freeMemoryBytes?: number }) => {
   const { operations, report } = await importPdf(await createSamplePdf(PAGES), {
     generateId,
-    parentId: 'page',
-    startX: 0,
+    reusePageId: 'page',
     storePicture: async () => 'stored-picture',
     freeMemoryBytes: ENOUGH_MEMORY,
     ...extra
@@ -27,40 +26,41 @@ const run = async (extra: { firstPage?: number; lastPage?: number; freeMemoryByt
   return { document: result.document, report }
 }
 
-const framesOf = (document: DesignDocument) =>
-  getChildren(document, document.rootId).filter((node) => node.type === 'frame')
+const pagesOf = (document: DesignDocument) => getPageNodes(document)
+const frameOf = (document: DesignDocument, pageId: string) =>
+  getChildren(document, pageId).find((node) => node.type === 'frame')
 
 describe('importPdf of several pages', () => {
-  it('makes one frame for each page, side by side, none on another', async () => {
+  it('makes a design page for each PDF page, not frames on one page', async () => {
     const { document } = await run({})
-    const frames = framesOf(document)
-    expect(frames.map((frame) => [frame.name, frame.pdfPage])).toEqual([
-      ['Page 1', 1],
-      ['Page 2', 2],
-      ['Page 3', 3]
-    ])
-    frames.slice(1).forEach((frame, index) => {
-      const previous = frames[index]
-      expect(frame.x).toBeGreaterThanOrEqual((previous?.x ?? 0) + (previous?.width ?? 0))
+    const pages = pagesOf(document)
+    expect(pages.map((designPage) => designPage.name)).toEqual(['Page 1', 'Page 2', 'Page 3'])
+    pages.forEach((designPage, index) => {
+      const frames = getChildren(document, designPage.id)
+      expect(frames).toHaveLength(1)
+      expect(frames[0]).toMatchObject({ type: 'frame', x: 0, y: 0, pdfPage: index + 1 })
     })
   })
 
-  it('keeps what a page holds inside that page, not on the first one', async () => {
+  it('keeps what a page holds inside its own page and frame', async () => {
     const { document } = await run({})
-    framesOf(document).forEach((frame) => {
-      const children = getChildren(document, frame.id)
+    pagesOf(document).forEach((designPage) => {
+      const frame = frameOf(document, designPage.id)
+      const children = getChildren(document, frame?.id ?? '')
       expect(children.length).toBeGreaterThan(0)
       children.forEach((child) => {
-        expect(child.x).toBeGreaterThanOrEqual(frame.x)
-        expect(child.x + child.width).toBeLessThanOrEqual(frame.x + frame.width + 0.01)
+        expect(child.x).toBeGreaterThanOrEqual(0)
+        expect(child.x + child.width).toBeLessThanOrEqual((frame?.width ?? 0) + 0.01)
       })
     })
   })
 
-  it('reads the heading of each page onto its own frame', async () => {
+  it('reads the heading of each page onto its own page', async () => {
     const { document } = await run({})
-    const headings = framesOf(document).map((frame) =>
-      getChildren(document, frame.id).find((child) => child.type === 'text')
+    const headings = pagesOf(document).map((designPage) =>
+      getChildren(document, frameOf(document, designPage.id)?.id ?? '').find(
+        (child) => child.type === 'text'
+      )
     )
     expect(headings.map((heading) => heading?.text)).toEqual(['Page 1', 'Page 2', 'Page 3'])
   })
@@ -76,7 +76,7 @@ describe('importPdf of several pages', () => {
     const rest = await run({ firstPage: first.report.nextPage })
     expect(rest.report).toMatchObject({ firstPage: 3, lastPage: 3 })
     expect(rest.report.nextPage).toBeUndefined()
-    expect(framesOf(rest.document).map((frame) => frame.pdfPage)).toEqual([3])
+    expect(pagesOf(rest.document).map((designPage) => designPage.name)).toEqual(['Page 3'])
   })
 
   it('cuts at the pages the memory allows', async () => {

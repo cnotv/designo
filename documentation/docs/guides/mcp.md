@@ -166,8 +166,9 @@ lines where the editor breaks it; a node with blur or a shadow is an image. It f
 text, when a text's fonts cannot be found, rather than leaving the text out.
 
 `import_pdf` reads a PDF with pdf.js and builds it as an editable design. Give `pdfBase64` and either
-a `name` (a new file) or a `fileId` (the pages are added to the right of what its first page holds).
-Each page becomes a frame, numbered as the PDF page so the file exports in the same order. Words on a
+a `name` (a new file) or a `fileId` (the pages are added after its pages, or into its first page when that is empty).
+Each PDF page becomes a design page of the file, holding a frame the size of the PDF page, numbered
+as that page so the file exports in the same order. Words on a
 line that share a font, size and colour become one text node, with the family, weight, style and
 colour read from the font's name, so a font Designo cannot load is drawn in its fallback. Rectangles
 that sit on the axes become rectangle nodes, every other filled or stroked path becomes a path node,
@@ -179,7 +180,7 @@ A big PDF comes in chunks. One call reads as many pages as the server's free mem
 most 50, and refuses a file larger than that memory can hold, at most 21 MB, naming both sizes.
 The answer gives `firstPage`, `lastPage`, `totalPages` and, while pages remain, `nextPage`; call
 again with the same `pdfBase64` and `fileId` and `firstPage` set to `nextPage` until it is absent.
-`firstPage` and `lastPage` pick a range yourself. Frames keep their page number from the PDF.
+`firstPage` and `lastPage` pick a range yourself. Pages and frames keep their page number from the PDF.
 Scans are not read as text; a page that is only a picture comes in as one image.
 
 `check_ats` takes a `fileId`, exports the same PDF and reads it back with pdf.js, the way a parser
@@ -225,36 +226,36 @@ order of the frame's children. A PDF with no tagged text is not tagged.
 
 ## Tools
 
-| Tool                  | Does                                                                                                                                                                            |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list_files`          | Lists files with their ids and names                                                                                                                                            |
-| `list_fonts`          | Lists the fonts the account uploaded: each file's `id`, `family`, `fontWeight` and `fontStyle`                                                                                  |
-| `create_file`         | Creates an empty file with one page; returns `fileId` and `pageId`                                                                                                              |
-| `get_document_tree`   | Reads the node tree from the page, or from `nodeId`, to `depth` levels (default 3)                                                                                              |
-| `get_node`            | Reads one node with every property                                                                                                                                              |
-| `get_styles`          | Lists the variables and text styles of the file                                                                                                                                 |
-| `get_screenshot`      | Renders the page, or `nodeId`, to a PNG image; `scale` 0.1 to 4 (default 1)                                                                                                     |
-| `export_svg`          | Exports the page, or `nodeId`, as standalone SVG text; `textAsPaths` draws text as glyph outlines                                                                               |
-| `export_code`         | Exports the page, or `nodeId`, as `html`, `vue`, `react` or `js` code; returns `{ files: [{ path, content }] }`                                                                 |
-| `check_ats`           | Reports pass, warn or fail for what an applicant tracking system could read from a file's PDF export, or from a PDF given as `pdfBase64`                                        |
-| `import_pdf`          | Turns a PDF given as `pdfBase64` into a new file, or pages added to `fileId`: a frame for each page with its text, shapes, paths and pictures, and a report of what it left out |
-| `export_pdf`          | Exports the file as one PDF, one page for each frame with a `pdfPage`, else each page, with embedded fonts                                                                      |
-| `measure_text`        | Measures a text as the editor lays it out: box size, line count and each line                                                                                                   |
-| `create_node`         | Creates one frame, group, rectangle, ellipse, path, text or image node                                                                                                          |
-| `combine_nodes`       | Replaces two or more shapes with one path: `union`, `subtract`, `intersect` or `exclude`                                                                                        |
-| `add_image`           | Stores a PNG, JPEG, WebP or GIF from base64, a file path, a URL or a stored `assetId`; places it as an image node                                                               |
-| `update_node`         | Changes some properties of one node                                                                                                                                             |
-| `delete_node`         | Deletes a node and everything inside it                                                                                                                                         |
-| `set_page_setup`      | Sets a frame as a printed page: size, bleed, facing and layout guides, in millimetres or points                                                                                 |
-| `apply_ops`           | Applies up to 500 create, createPage, reorderPage, update, updateMetadata, renameDocument, variable, text style, comment, delete, move and component operations as one change   |
-| `list_libraries`      | Lists the components of other files, shared ones of other accounts included                                                                                                     |
-| `import_component`    | Copies a component of another file into a file, to place instances of                                                                                                           |
-| `get_library_updates` | Says which copied components have an update or have lost their source                                                                                                           |
-| `update_component`    | Accepts the latest version of a copied component                                                                                                                                |
-| `get_selection`       | Tells who has the file open in the editor, what each has selected (ids, names, types) and where their pointer is                                                                |
-| `get_comments`        | Lists the open comments, oldest first; `includeResolved` adds the resolved ones                                                                                                 |
-| `add_comment`         | Leaves a comment on the page, or pinned to `nodeId` at `x`, `y` from its top left                                                                                               |
-| `get_skill`           | Lists Designo's own agent skills, or returns one (`name`) or one of its reference files (`file`)                                                                                |
+| Tool                  | Does                                                                                                                                                                                                       |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_files`          | Lists files with their ids and names                                                                                                                                                                       |
+| `list_fonts`          | Lists the fonts the account uploaded: each file's `id`, `family`, `fontWeight` and `fontStyle`                                                                                                             |
+| `create_file`         | Creates an empty file with one page; returns `fileId` and `pageId`                                                                                                                                         |
+| `get_document_tree`   | Reads the node tree from the page, or from `nodeId`, to `depth` levels (default 3)                                                                                                                         |
+| `get_node`            | Reads one node with every property                                                                                                                                                                         |
+| `get_styles`          | Lists the variables and text styles of the file                                                                                                                                                            |
+| `get_screenshot`      | Renders the page, or `nodeId`, to a PNG image; `scale` 0.1 to 4 (default 1)                                                                                                                                |
+| `export_svg`          | Exports the page, or `nodeId`, as standalone SVG text; `textAsPaths` draws text as glyph outlines                                                                                                          |
+| `export_code`         | Exports the page, or `nodeId`, as `html`, `vue`, `react` or `js` code; returns `{ files: [{ path, content }] }`                                                                                            |
+| `check_ats`           | Reports pass, warn or fail for what an applicant tracking system could read from a file's PDF export, or from a PDF given as `pdfBase64`                                                                   |
+| `import_pdf`          | Turns a PDF given as `pdfBase64` into a new file, or pages added to `fileId`: a design page for each PDF page, with a frame holding its text, shapes, paths and pictures, and a report of what it left out |
+| `export_pdf`          | Exports the file as one PDF, one page for each frame with a `pdfPage`, else each page, with embedded fonts                                                                                                 |
+| `measure_text`        | Measures a text as the editor lays it out: box size, line count and each line                                                                                                                              |
+| `create_node`         | Creates one frame, group, rectangle, ellipse, path, text or image node                                                                                                                                     |
+| `combine_nodes`       | Replaces two or more shapes with one path: `union`, `subtract`, `intersect` or `exclude`                                                                                                                   |
+| `add_image`           | Stores a PNG, JPEG, WebP or GIF from base64, a file path, a URL or a stored `assetId`; places it as an image node                                                                                          |
+| `update_node`         | Changes some properties of one node                                                                                                                                                                        |
+| `delete_node`         | Deletes a node and everything inside it                                                                                                                                                                    |
+| `set_page_setup`      | Sets a frame as a printed page: size, bleed, facing and layout guides, in millimetres or points                                                                                                            |
+| `apply_ops`           | Applies up to 500 create, createPage, reorderPage, update, updateMetadata, renameDocument, variable, text style, comment, delete, move and component operations as one change                              |
+| `list_libraries`      | Lists the components of other files, shared ones of other accounts included                                                                                                                                |
+| `import_component`    | Copies a component of another file into a file, to place instances of                                                                                                                                      |
+| `get_library_updates` | Says which copied components have an update or have lost their source                                                                                                                                      |
+| `update_component`    | Accepts the latest version of a copied component                                                                                                                                                           |
+| `get_selection`       | Tells who has the file open in the editor, what each has selected (ids, names, types) and where their pointer is                                                                                           |
+| `get_comments`        | Lists the open comments, oldest first; `includeResolved` adds the resolved ones                                                                                                                            |
+| `add_comment`         | Leaves a comment on the page, or pinned to `nodeId` at `x`, `y` from its top left                                                                                                                          |
+| `get_skill`           | Lists Designo's own agent skills, or returns one (`name`) or one of its reference files (`file`)                                                                                                           |
 
 ### Agent skills
 
