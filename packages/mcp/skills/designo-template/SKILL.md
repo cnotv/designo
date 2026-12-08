@@ -26,6 +26,12 @@ operations. Never delete a file, or make a new one in its place: its id, links a
 it. Edit the nodes that are there rather than removing and redrawing them. Delete only what the
 owner asks you to delete.
 
+## Repeat nothing
+
+Tiles, tags, cards and footers that look alike are components, colours are variables and type is
+text styles. Load `designo-components` with `get_skill` and follow its repetition check before
+building the pages, then again before the hand off.
+
 ## 1. Intake
 
 Settle these in one message, with a default for each, and ask only for what is missing and has no
