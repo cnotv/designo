@@ -575,13 +575,16 @@ const repeatOperations = (): DesignOperation[] => [
       x: 40,
       y: -160,
       fill: null,
-      layoutMode: 'horizontal',
       layoutGap: 16,
       widthSizing: 'hug',
       heightSizing: 'hug'
     }
   },
-  { kind: 'update', id: 'button-row', patch: { repeatOf: 'library-button', repeatCount: 3 } },
+  {
+    kind: 'update',
+    id: 'button-row',
+    patch: { repeatOf: 'library-button', repeatCount: 3, repeatColumns: 3 }
+  },
   // The same repeat as a grid: six copies in three columns.
   {
     kind: 'create',
@@ -593,7 +596,6 @@ const repeatOperations = (): DesignOperation[] => [
       x: 40,
       y: -320,
       fill: null,
-      layoutMode: 'horizontal',
       layoutGap: 16,
       widthSizing: 'hug',
       heightSizing: 'hug'

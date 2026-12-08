@@ -374,7 +374,7 @@ const nodeUpdateSchema = nodePatchSchema
     repeatOf: nodeIdSchema
       .optional()
       .describe(
-        'Frames only: the id of a component; the frame then holds repeatCount instances of it and nothing else. Give the frame a layoutMode so the copies sit in a row or column.'
+        'Frames only: the id of a component; the frame then holds repeatCount instances of it and nothing else. Its copies are laid out as a grid by repeatColumns, with layoutGap between them.'
       ),
     repeatCount: z
       .number()
@@ -390,7 +390,7 @@ const nodeUpdateSchema = nodePatchSchema
       .max(MAX_REPEAT_COUNT)
       .optional()
       .describe(
-        'How many copies sit in a row; more than 1 lays a repeat out as a grid, ignoring its layoutMode direction.'
+        'How many columns the copies are laid out in, a grid that ignores layoutMode: 1 stacks them in one column, 3 puts three in a row. 1 when left out.'
       )
   })
   .extend(masterLinksSchema.shape)

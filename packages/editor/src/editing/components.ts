@@ -230,7 +230,7 @@ const NEW_REPEAT_GAP = 16
 
 /**
  * Places a repeat of a component on a page, centred on a point, and selects it. The repeat is a
- * frame with an auto layout, so its copies sit in a row without a layer each in the way.
+ * frame that lays its copies out, so they take no layer each.
  * @param document - The whole document.
  * @param request - The component, the page, the point and the new id.
  * @returns The operations and the repeat as the new selection; nothing without that component.
@@ -269,7 +269,6 @@ const getRepeatOperations = (
       name: `${component.name} repeat`,
       ...position,
       fill: null,
-      layoutMode: 'horizontal',
       layoutGap: NEW_REPEAT_GAP,
       widthSizing: 'hug',
       heightSizing: 'hug'

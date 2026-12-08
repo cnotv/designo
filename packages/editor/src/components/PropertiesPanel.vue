@@ -260,9 +260,9 @@ const updateRepeatNumber = (key: 'repeatCount' | 'repeatColumns', event: Event):
     update({ [key]: Math.min(MAX_REPEAT_COUNT, Math.max(1, value)) })
 }
 
-// Repeating the selection opens the Repeat section, under the key SidebarSection keeps it by, and
+// Repeating the selection opens the Layout section, under the key SidebarSection keeps it by, and
 // puts the cursor in Copies, so the next thing typed is the count.
-const repeatSectionOpen = useLocalStorage('designo.sidebar-section.Repeat', true)
+const repeatSectionOpen = useLocalStorage('designo.sidebar-section.Layout', true)
 watch(
   () => editor.repeatFocusRequest,
   async () => {
@@ -468,43 +468,38 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
           </div>
         </div>
       </SidebarSection>
-      <template v-if="node.repeatOf !== undefined">
-        <Separator />
-        <SidebarSection is-inset title="Repeat">
-          <div class="grid grid-cols-2 gap-2 pb-1">
-            <div class="flex flex-col gap-1.5">
-              <Label for="property-repeat-count">Copies</Label>
-              <Input
-                id="property-repeat-count"
-                type="number"
-                min="1"
-                :max="MAX_REPEAT_COUNT"
-                :model-value="node.repeatCount ?? 1"
-                class="h-7 text-xs tabular-nums"
-                @change="updateRepeatNumber('repeatCount', $event)"
-              />
-            </div>
-            <div class="flex flex-col gap-1.5">
-              <Label for="property-repeat-columns">Columns</Label>
-              <Input
-                id="property-repeat-columns"
-                type="number"
-                min="1"
-                :max="MAX_REPEAT_COUNT"
-                :model-value="node.repeatColumns ?? 1"
-                class="h-7 text-xs tabular-nums"
-                @change="updateRepeatNumber('repeatColumns', $event)"
-              />
-            </div>
-          </div>
-        </SidebarSection>
-      </template>
       <template v-if="node.type === 'frame' || (parentNode && parentNode.layoutMode !== 'none')">
         <Separator />
-        <SidebarSection is-inset title="Auto layout">
+        <SidebarSection is-inset title="Layout">
           <div class="flex flex-col gap-3 pb-1">
-            <template v-if="node.type === 'frame'">
+            <div v-if="node.repeatOf !== undefined" class="grid grid-cols-2 gap-2">
               <div class="flex flex-col gap-1.5">
+                <Label for="property-repeat-count">Copies</Label>
+                <Input
+                  id="property-repeat-count"
+                  type="number"
+                  min="1"
+                  :max="MAX_REPEAT_COUNT"
+                  :model-value="node.repeatCount ?? 1"
+                  class="h-7 text-xs tabular-nums"
+                  @change="updateRepeatNumber('repeatCount', $event)"
+                />
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <Label for="property-repeat-columns">Columns</Label>
+                <Input
+                  id="property-repeat-columns"
+                  type="number"
+                  min="1"
+                  :max="MAX_REPEAT_COUNT"
+                  :model-value="node.repeatColumns ?? 1"
+                  class="h-7 text-xs tabular-nums"
+                  @change="updateRepeatNumber('repeatColumns', $event)"
+                />
+              </div>
+            </div>
+            <template v-if="node.type === 'frame'">
+              <div v-if="node.repeatOf === undefined" class="flex flex-col gap-1.5">
                 <ToggleGroup
                   type="single"
                   size="sm"
@@ -523,7 +518,10 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                   </ToggleGroupItem>
                 </ToggleGroup>
               </div>
-              <div v-if="node.layoutMode !== 'none'" class="grid grid-cols-2 gap-2">
+              <div
+                v-if="node.layoutMode !== 'none' || node.repeatOf !== undefined"
+                class="grid grid-cols-2 gap-2"
+              >
                 <div class="flex flex-col gap-1.5">
                   <Label for="property-layout-gap">Gap</Label>
                   <Input
@@ -546,7 +544,11 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                     @change="updateNumber('layoutPadding', $event, 0)"
                   />
                 </div>
-                <Select :model-value="node.layoutAlign" @update:model-value="updateLayoutAlign">
+                <Select
+                  v-if="node.repeatOf === undefined"
+                  :model-value="node.layoutAlign"
+                  @update:model-value="updateLayoutAlign"
+                >
                   <SelectTrigger class="h-7 text-xs" aria-label="Align along the layout">
                     <SelectValue />
                   </SelectTrigger>
@@ -561,6 +563,7 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                   </SelectContent>
                 </Select>
                 <Select
+                  v-if="node.repeatOf === undefined"
                   :model-value="node.layoutCrossAlign"
                   @update:model-value="updateLayoutCrossAlign"
                 >

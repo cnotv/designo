@@ -66,6 +66,25 @@ export const findNodeAtPoint = (
 ): DesignNode | undefined => nodesShownAtPoint(document, index, point).at(-1)
 
 /**
+ * Resolves a node hit on the canvas to what a click selects: a component, a repeat or an instance
+ * is one thing, so a click on a detail inside it picks the whole, outermost one. A double click
+ * picks the detail.
+ * @param document - The document.
+ * @param node - The node under the pointer.
+ * @returns The outermost component, repeat or instance around the node, or the node itself.
+ */
+export const getSelectionUnit = (document: DesignDocument, node: DesignNode): DesignNode =>
+  [...ancestorIds(document, node.id), node.id]
+    .map((id) => document.nodes[id])
+    .find(
+      (member): member is DesignNode =>
+        member !== undefined &&
+        (member.isComponent === true ||
+          member.repeatOf !== undefined ||
+          member.sourceId !== undefined)
+    ) ?? node
+
+/**
  * Finds the frame a new shape drawn at a point should go into: the topmost frame holding it.
  * @param document - The document.
  * @param index - The spatial index of that document.

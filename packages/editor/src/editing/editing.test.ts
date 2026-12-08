@@ -2,6 +2,7 @@ import {
   applyOperations,
   createDocument,
   DEFAULT_NODE_PROPERTIES,
+  type DesignNode,
   getChildren,
   type DesignDocument,
   type DesignNodePatch,
@@ -22,6 +23,7 @@ import {
   findContainerAtPoint,
   findNodeAtPoint,
   findNodesInBounds,
+  getSelectionUnit,
   getTopmostIds,
   toggleInSelection
 } from './selection.ts'
@@ -603,5 +605,29 @@ describe('drawing over an instance or a repeat', () => {
     const index = indexDocument(withCopies)
     expect(findContainerAtPoint(withCopies, index, { x: 250, y: 25 })).toBe('page')
     expect(findContainerAtPoint(withCopies, index, { x: 50, y: 25 })).toBe('card')
+  })
+})
+
+describe('what a click selects', () => {
+  const built = unwrap(
+    applyOperations(createDocument('file-1', 'Units', 'page'), [
+      { kind: 'create', id: 'card', type: 'frame', parentId: 'page' },
+      { kind: 'create', id: 'label', type: 'text', parentId: 'card' },
+      { kind: 'update', id: 'card', patch: { isComponent: true } },
+      { kind: 'create', id: 'row', type: 'frame', parentId: 'page' },
+      { kind: 'update', id: 'row', patch: { repeatOf: 'card', repeatCount: 2 } },
+      { kind: 'create', id: 'plain', type: 'rectangle', parentId: 'page' }
+    ])
+  )
+  const unitOf = (id: string) => getSelectionUnit(built, built.nodes[id] as DesignNode).id
+
+  it('picks the whole component or repeat, not a detail inside it', () => {
+    expect(unitOf('label')).toBe('card')
+    expect(unitOf('row:2:label')).toBe('row')
+    expect(unitOf('row:1')).toBe('row')
+  })
+
+  it('leaves any other layer as it is', () => {
+    expect(unitOf('plain')).toBe('plain')
   })
 })

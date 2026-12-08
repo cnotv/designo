@@ -342,11 +342,11 @@ Editing a property of a node inside an instance keeps it as an override, listed 
 turns an instance into plain nodes. Nodes inside an instance cannot be created, deleted or moved;
 change the component or detach the instance. Placing an instance inside a component is refused.
 
-A repeat holds many copies of one component as a single layer. Create a frame with a `layoutMode`,
-then `update` it with `patch: { "repeatOf": "<component id>", "repeatCount": 6 }`: the frame then holds
+A repeat holds many copies of one component as a single layer. Create a frame, then `update` it with `patch: { "repeatOf": "<component id>", "repeatCount": 6 }`: the frame then holds
 exactly six instances, `<frame id>:1` to `<frame id>:6`, and its layout places them. Change
-`repeatCount` (1 to 100) to add or drop copies, and set `repeatColumns` above 1 for a grid of that
-many columns, which ignores the frame's row or column direction. Prefer it to many `createInstance` calls for a
+`repeatCount` (1 to 100) to add or drop copies, and set `repeatColumns` for the grid: 1 (the default) stacks the
+copies in one column, 3 puts three in a row. A repeat ignores `layoutMode`; `layoutGap` and
+`layoutPadding` still apply. Prefer it to many `createInstance` calls for a
 list, a grid of cards or a row of tags. Layers folds components, repeats and instances by default.
 
 Design components on their own pages: `createPage` with `properties: { "isComponentPage": true }`,

@@ -32,10 +32,14 @@ const childIdsOf = (document: DesignDocument, frameId: string): string[] =>
 const hugExtent = (child: DesignNode, axis: AxisNames): number =>
   child[axis.sizing] === 'fill' ? 0 : child[axis.size]
 
-// A repeat with columns lays its copies out as a grid: a column is as wide as its widest copy and a
-// row as tall as its tallest. ponytail: no fill sizing or alignment inside a grid.
-const gridColumnsOf = (frame: DesignNode): number =>
-  frame.repeatOf !== undefined ? Math.max(1, frame.repeatColumns ?? 1) : 1
+// A repeat lays its copies out as a grid, whatever its layout mode: a column is as wide as its widest
+// copy and a row as tall as its tallest, and one column stacks them. ponytail: no fill sizing or
+// alignment inside a grid.
+const isGrid = (frame: DesignNode): boolean => frame.repeatOf !== undefined
+
+const isLaidOut = (frame: DesignNode): boolean => frame.layoutMode !== 'none' || isGrid(frame)
+
+const gridColumnsOf = (frame: DesignNode): number => Math.max(1, frame.repeatColumns ?? 1)
 
 interface GridTracks {
   columns: number[]
@@ -109,8 +113,8 @@ const measure = (document: DesignDocument, nodes: NodeMap, frameId: string): Nod
   const childIds = childIdsOf(document, frameId)
   const measured = childIds.reduce((current, id) => measure(document, current, id), nodes)
   const frame = measured[frameId]
-  if (!frame || frame.layoutMode === 'none') return measured
-  if (gridColumnsOf(frame) > 1) return measureGrid(measured, frame, childIds)
+  if (!frame || !isLaidOut(frame)) return measured
+  if (isGrid(frame)) return measureGrid(measured, frame, childIds)
   const { main, cross } = axesOf(frame)
   const children = childIds.flatMap((id) => {
     const child = measured[id]
@@ -195,8 +199,8 @@ const placeFrame = (
   frame: DesignNode,
   childIds: readonly string[]
 ): NodeMap => {
-  if (frame.layoutMode === 'none') return nodes
-  return gridColumnsOf(frame) > 1
+  if (!isLaidOut(frame)) return nodes
+  return isGrid(frame)
     ? placeGrid(nodes, frame, childIds)
     : placeChildren(document, nodes, frame, childIds)
 }
@@ -210,7 +214,7 @@ const place = (document: DesignDocument, nodes: NodeMap, nodeId: string): NodeMa
 }
 
 const usesAutoLayout = (document: DesignDocument): boolean =>
-  Object.values(document.nodes).some((node) => node.layoutMode !== 'none')
+  Object.values(document.nodes).some(isLaidOut)
 
 /**
  * Lays out every auto-layout frame: hugging frames take the size of their children from the

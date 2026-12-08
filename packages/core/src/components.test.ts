@@ -248,7 +248,7 @@ describe('repeat', () => {
         parentId: 'page-1',
         properties: { layoutMode: 'horizontal', layoutGap: 10 }
       },
-      { kind: 'update', id: 'row', patch: { repeatOf: 'card', repeatCount: 3 } }
+      { kind: 'update', id: 'row', patch: { repeatOf: 'card', repeatCount: 3, repeatColumns: 3 } }
     ])
   )
   const copiesOf = (document: DesignDocument) => getChildren(document, 'row').map((node) => node.id)
