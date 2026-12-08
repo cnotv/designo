@@ -63,6 +63,12 @@ describe('getTextOverlayLayout', () => {
     )
   })
 
+  it('keeps an empty draft at least one em wide, so the box and its caret stay in view', () => {
+    const measure = vi.fn<TextBoxMeasurer>(() => ({ width: 0, height: 19.2 }))
+    const layout = layoutOf(label, { offsetX: 0, offsetY: 0, scale: 2 }, '', measure)
+    expect(layout.width).toBe(32)
+  })
+
   it('stays as wide as a fixed-width node, however short the draft, and wraps there', () => {
     const fixed = { ...label, width: 300, textWrap: true }
     const measure = vi.fn<TextBoxMeasurer>(() => ({ width: 300, height: 57.6 }))

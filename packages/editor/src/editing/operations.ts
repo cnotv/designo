@@ -183,7 +183,8 @@ export const createDrawOperation = ({
       x: start.x,
       y: start.y,
       ...size,
-      text: DEFAULT_TEXT,
+      // Starts empty: the editor opens on it at once, and an empty one is dropped when left.
+      text: '',
       fontSize: DEFAULT_FONT_SIZE,
       fill: '#000000'
     }

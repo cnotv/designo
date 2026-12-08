@@ -39,7 +39,8 @@ export const getTextOverlayLayout = (
   return {
     left: origin.x,
     top: origin.y,
-    width: fitted.width * viewport.scale,
+    // An empty draft measures zero wide; one em keeps the box, and its caret, in view.
+    width: Math.max(fitted.width, node.fontSize) * viewport.scale,
     height: fitted.height * viewport.scale,
     fontSize: node.fontSize * viewport.scale,
     fontWeight: node.fontWeight,
