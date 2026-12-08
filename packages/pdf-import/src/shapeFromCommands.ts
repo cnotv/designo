@@ -1,3 +1,4 @@
+import { maxOf, minOf } from './extent.ts'
 import type { RawShape } from './types.ts'
 
 const MOVE = 0
@@ -41,17 +42,18 @@ const ARGUMENT_COUNT: Readonly<Record<number, number>> = {
   [CLOSE]: 0
 }
 
+// Flat on purpose: a path can hold hundreds of thousands of segments, which recursion overflowed.
 const readSegments = (commands: readonly number[]): Segment[] => {
-  const walk = (index: number, segments: Segment[]): Segment[] => {
-    const code = commands[index]
-    if (code === undefined) return segments
+  let argumentsLeft = 0
+  return commands.flatMap((code, index) => {
+    if (argumentsLeft > 0) {
+      argumentsLeft -= 1
+      return []
+    }
     const count = ARGUMENT_COUNT[code] ?? 0
-    return walk(index + 1 + count, [
-      ...segments,
-      { code, numbers: commands.slice(index + 1, index + 1 + count) }
-    ])
-  }
-  return walk(0, [])
+    argumentsLeft = count
+    return [{ code, numbers: commands.slice(index + 1, index + 1 + count) }]
+  })
 }
 
 const pointsOf = (segments: readonly Segment[]): { x: number; y: number }[] =>
@@ -66,10 +68,10 @@ const boxOf = (points: readonly { x: number; y: number }[]): Box => {
   const xs = points.map((point) => point.x)
   const ys = points.map((point) => point.y)
   return {
-    x: Math.min(...xs),
-    y: Math.min(...ys),
-    width: Math.max(Math.max(...xs) - Math.min(...xs), MIN_SIDE),
-    height: Math.max(Math.max(...ys) - Math.min(...ys), MIN_SIDE)
+    x: minOf(xs),
+    y: minOf(ys),
+    width: Math.max(maxOf(xs) - minOf(xs), MIN_SIDE),
+    height: Math.max(maxOf(ys) - minOf(ys), MIN_SIDE)
   }
 }
 

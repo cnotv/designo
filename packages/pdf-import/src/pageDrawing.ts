@@ -1,3 +1,4 @@
+import { maxOf, minOf } from './extent.ts'
 import type { RawShape } from './types.ts'
 
 type Matrix = readonly [number, number, number, number, number, number]
@@ -189,8 +190,8 @@ const coversPage = (
   const ys = commands.filter((_value, index) => index % 3 === 2)
   return (
     xs.length > 0 &&
-    Math.max(...xs) - Math.min(...xs) >= page.width * COVERS_PAGE &&
-    Math.max(...ys) - Math.min(...ys) >= page.height * COVERS_PAGE
+    maxOf(xs) - minOf(xs) >= page.width * COVERS_PAGE &&
+    maxOf(ys) - minOf(ys) >= page.height * COVERS_PAGE
   )
 }
 
