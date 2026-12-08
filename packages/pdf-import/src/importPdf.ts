@@ -13,6 +13,8 @@ export interface ImportPdfOptions {
   storePicture: (pixels: PicturePixels) => Promise<string>
   /** Where a browser loads pdf.js's worker from; Node needs none. */
   workerSource?: string
+  /** The family names the font API serves; with them a PDF's fonts are matched, and the report lists those not found. */
+  availableFamilies?: readonly string[]
   /** Memory the import may count on, as the host reports it; it sets the file and chunk limits. */
   freeMemoryBytes: number
   /** The first page to read, counted from 1; the rest of the PDF follows up to the chunk limit. */
@@ -56,6 +58,7 @@ export const importPdf = async (
   return buildImportOperations(raw, {
     generateId: options.generateId,
     ...(options.reusePageId ? { reusePageId: options.reusePageId } : {}),
+    ...(options.availableFamilies ? { availableFamilies: options.availableFamilies } : {}),
     pictureAssetIds
   })
 }

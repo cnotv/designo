@@ -1,5 +1,6 @@
 import type { DesignNodePatch, DesignOperation } from '@designo/core'
 import { groupTextRuns } from './groupTextRuns.ts'
+import { matchFontFamily } from './matchFontFamily.ts'
 import { shapeFromCommands } from './shapeFromCommands.ts'
 import type { ImportedShape } from './shapeFromCommands.ts'
 import type { PdfImportReport, RawPage, RawPdf, RawTextItem } from './types.ts'
@@ -14,6 +15,8 @@ export interface ImportContext {
   generateId: (prefix: string) => string
   /** An empty design page that takes the first PDF page, so a new file does not keep a blank one. */
   reusePageId?: string
+  /** The family names the font API serves, so a PDF's fonts can be matched; unknown when absent. */
+  availableFamilies?: readonly string[]
   /** For each page, the stored picture of each picture the reader found, or undefined when it was not stored. */
   pictureAssetIds: readonly (readonly (string | undefined)[])[]
 }
@@ -42,7 +45,7 @@ const textTop = (run: RawTextItem): number =>
   run.baselineY -
   run.fontSize * (FALLBACK_ASCENT + (LINE_HEIGHT - (FALLBACK_ASCENT + NOT_COVERED_BY_DESCENT)) / 2)
 
-const textProperties = (run: RawTextItem): DesignNodePatch => ({
+const textProperties = (run: RawTextItem, fontFamily: string): DesignNodePatch => ({
   name: run.text.slice(0, 40),
   x: run.x,
   y: textTop(run),
@@ -50,13 +53,18 @@ const textProperties = (run: RawTextItem): DesignNodePatch => ({
   height: run.fontSize * LINE_HEIGHT,
   text: run.text,
   fontSize: run.fontSize,
-  fontFamily: run.fontFamily,
+  fontFamily,
   fontWeight: run.fontWeight,
   fontStyle: run.fontStyle,
   fill: run.fill,
   textWrap: false,
   lineHeight: LINE_HEIGHT
 })
+
+const notFoundFamily = (fontFamily: string, available: readonly string[] | undefined): string[] =>
+  matchFontFamily(fontFamily, available).status === 'not-found'
+    ? [fontFamily.split(',')[0]?.trim() ?? fontFamily]
+    : []
 
 const buildPage = (
   page: RawPage,
@@ -135,7 +143,12 @@ const buildPage = (
           imageAsset: assetId
         })
       ),
-      ...runs.map((run) => create('text', textProperties(run)))
+      ...runs.map((run) =>
+        create(
+          'text',
+          textProperties(run, matchFontFamily(run.fontFamily, context.availableFamilies).fontFamily)
+        )
+      )
     ],
     counts: { texts: runs.length, shapes: drawnShapes.length, pictures: pictures.length },
     notImported
@@ -179,7 +192,14 @@ export const buildImportOperations = (
       texts: built.reduce((sum, page) => sum + page.counts.texts, 0),
       shapes: built.reduce((sum, page) => sum + page.counts.shapes, 0),
       pictures: built.reduce((sum, page) => sum + page.counts.pictures, 0),
-      notImported: built.flatMap((page) => page.notImported)
+      notImported: built.flatMap((page) => page.notImported),
+      fontsNotFound: [
+        ...new Set(
+          pdf.pages.flatMap((page) =>
+            page.texts.flatMap((item) => notFoundFamily(item.fontFamily, context.availableFamilies))
+          )
+        )
+      ]
     }
   }
 }

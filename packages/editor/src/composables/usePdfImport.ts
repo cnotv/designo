@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import type { Ref } from 'vue'
 import { createNodeId } from '../lib/nodeIds.ts'
 import { uploadImage } from '../lib/uploadImage.ts'
+import { useFontFamilyListStore } from '../stores/fontFamilyList.ts'
 import type { EditorStore } from '../stores/types.ts'
 
 // A picture found in a PDF is raw pixels; the server's picture store takes an encoded file.
@@ -38,6 +39,7 @@ const estimateFreeMemoryBytes = (): number =>
  * file, and import the pages that did not fit in the last chunk.
  */
 export const usePdfImport = (editor: EditorStore, error: Ref<string | undefined>) => {
+  const familyList = useFontFamilyListStore()
   const isImportingPdf = ref(false)
   const importReport = ref<PdfImportReport | undefined>()
 
@@ -54,6 +56,9 @@ export const usePdfImport = (editor: EditorStore, error: Ref<string | undefined>
         import('@designo/pdf-import'),
         import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')
       ])
+      // The list lets the PDF's fonts be matched; without it the import still works, unmatched.
+      await familyList.load()
+      const families = familyList.families
       // An empty page takes the first PDF page; otherwise every PDF page is a new page.
       const isPageEmpty = getChildren(document, document.rootId).length === 0
       const { operations, report } = await importPdf(new Uint8Array(await file.arrayBuffer()), {
@@ -61,6 +66,9 @@ export const usePdfImport = (editor: EditorStore, error: Ref<string | undefined>
         ...(isPageEmpty ? { reusePageId: document.rootId } : {}),
         storePicture: storePicturePixels,
         workerSource,
+        ...(families.length > 0
+          ? { availableFamilies: families.map((entry) => entry.family) }
+          : {}),
         freeMemoryBytes: estimateFreeMemoryBytes(),
         ...(firstPage === undefined ? {} : { firstPage })
       })

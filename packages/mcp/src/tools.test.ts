@@ -585,7 +585,11 @@ describe('export tools', () => {
       ]
     })
     const { data } = await exportPdfTool(withFonts, { fileId })
-    const made = await importPdfTool(withFonts, { pdfBase64: data, name: 'Copy' })
+    const made = await importPdfTool(
+      { ...withFonts, loadFontFamilies: async () => ['Noto Sans'] },
+      { pdfBase64: data, name: 'Copy' }
+    )
+    expect(made.report.fontsNotFound).toEqual([])
     expect(made.report).toMatchObject({ pages: 1, texts: 1, shapes: 1, pictures: 0 })
     expect(made.report.notImported).toEqual([])
     const tree = await getDocumentTreeTool(withFonts, { fileId: made.fileId })

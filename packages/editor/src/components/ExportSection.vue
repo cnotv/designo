@@ -231,6 +231,9 @@ const setScale = (value: AcceptableValue): void => {
           <template v-if="importReport.notImported.length > 0">
             Left out: {{ importReport.notImported.join('; ') }}.
           </template>
+          <template v-if="importReport.fontsNotFound.length > 0">
+            Fonts not found, drawn in a fallback: {{ importReport.fontsNotFound.join(', ') }}.
+          </template>
         </p>
         <Button
           v-if="importReport?.nextPage"

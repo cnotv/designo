@@ -1,11 +1,19 @@
 import { freemem } from 'node:os'
 import { getDesignPages, getChildren } from '@designo/core'
+import { loadFontFamilyList } from '@designo/fonts'
 import { importPdf } from '@designo/pdf-import'
 import type { PdfImportReport } from '@designo/pdf-import'
 import { encodePng } from '@designo/pdf-import/png'
 import { operationInputSchema, readDocument, writeAsset } from '@designo/storage'
 import { applyOperationsTool, createFileTool } from './tools.ts'
 import type { DesignoToolContext } from './types.ts'
+
+/**
+ * Asks the font API which families it serves, so an imported PDF's fonts can be matched.
+ * @returns The family names.
+ */
+export const fetchFontFamilyNames = async (): Promise<string[]> =>
+  (await loadFontFamilyList((url) => fetch(url))).map((entry) => entry.family)
 
 const PDF_SIGNATURE = '%PDF-'
 
@@ -54,9 +62,12 @@ export const importPdfTool = async (
   if (!bytes.subarray(0, PDF_SIGNATURE.length).toString('latin1').startsWith(PDF_SIGNATURE))
     throw new Error('pdfBase64 is not a PDF: it does not start with %PDF-')
   const { fileId, reusePageId } = await resolveTarget(context, input)
+  // A font list that cannot load only means fonts are not matched, never that the import fails.
+  const availableFamilies = await context.loadFontFamilies?.().catch(() => undefined)
   const { operations, report } = await importPdf(new Uint8Array(bytes), {
     generateId: context.generateId,
     ...(reusePageId ? { reusePageId } : {}),
+    ...(availableFamilies ? { availableFamilies } : {}),
     freeMemoryBytes: (context.getFreeMemoryBytes ?? freemem)(),
     ...(input.firstPage === undefined ? {} : { firstPage: input.firstPage }),
     ...(input.lastPage === undefined ? {} : { lastPage: input.lastPage }),

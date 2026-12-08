@@ -79,4 +79,6 @@ export interface PdfImportReport {
   shapes: number
   pictures: number
   notImported: readonly string[]
+  /** Fonts of the PDF that no loadable family matches, drawn in a fallback; empty when the font list was not available. */
+  fontsNotFound: readonly string[]
 }

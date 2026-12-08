@@ -22,7 +22,7 @@ import {
   textSpansSchema
 } from '@designo/storage'
 import { addImageTool } from './addImage.ts'
-import { importPdfTool } from './importPdfTool.ts'
+import { fetchFontFamilyNames, importPdfTool } from './importPdfTool.ts'
 import { addCommentTool, getCommentsTool, getSelectionTool } from './liveTools.ts'
 import {
   getLibraryUpdatesTool,
@@ -516,7 +516,7 @@ export const createDesignoServer = (context: DesignoToolContext): McpServer => {
   registerFontTools(server, context)
   registerStyleTools(server, context)
   registerAtsTools(server, context)
-  registerImportTools(server, context)
+  registerImportTools(server, { loadFontFamilies: fetchFontFamilyNames, ...context })
   registerWriteTools(server, context)
   registerShapeTools(server, context)
   registerCodeTools(server, context)
