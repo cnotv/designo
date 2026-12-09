@@ -13,7 +13,8 @@ const SAMPLE_IDS = [
   'file-f40d9c57',
   'file-8b41d07a',
   'file-c52e96f4',
-  'file-a7d4e2b9'
+  'file-a7d4e2b9',
+  'file-7b2e4d19'
 ]
 
 const startDemo = () => {
@@ -39,7 +40,7 @@ describe('demo files', () => {
 
   it('lists the sample files and opens the first', () => {
     const { state } = startDemo()
-    expect(state.documentSummaries.value).toHaveLength(10)
+    expect(state.documentSummaries.value).toHaveLength(11)
     expect(state.selectedFileId.value).toBe('file-3f9a1c2e')
   })
 
@@ -61,7 +62,7 @@ describe('demo files', () => {
   it('creates an empty file at the end of the list and opens it', () => {
     const { state, demo } = startDemo()
     demo.create()
-    expect(state.documentSummaries.value).toHaveLength(11)
+    expect(state.documentSummaries.value).toHaveLength(12)
     expect(state.documentSummaries.value.at(-1)).toMatchObject({ name: 'Untitled', nodeCount: 1 })
     expect(state.activeDocument.value?.name).toBe('Untitled')
     expect(state.selectedFileId.value).toBe(state.activeDocument.value?.id)

@@ -83,6 +83,19 @@ const pageOperations = (pageNumber: number): DesignOperation[] => {
     ...(pageNumber === 1
       ? [
           {
+            ...inside('rich', 'text'),
+            properties: {
+              x: left + 30,
+              y: 200,
+              width: 300,
+              height: 48,
+              text: 'small BIG small',
+              fontSize: 16,
+              fill: '#111111',
+              spans: [{ start: 6, end: 9, fontSize: 36, fill: '#d62828' }]
+            }
+          },
+          {
             ...inside('photo', 'image'),
             properties: { x: left + 30, y: 120, width: 80, height: 60, imageAsset: 'photo.png' }
           }

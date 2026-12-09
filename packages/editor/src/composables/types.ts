@@ -6,7 +6,8 @@ import type {
   DesignOperation,
   LibraryComponent,
   LibrarySource,
-  StationeryTemplate
+  StationeryTemplate,
+  TextSpan
 } from '@designo/core'
 import type { AtsReport } from '@designo/ats'
 import type { PdfImportReport } from '@designo/pdf-import'
@@ -164,7 +165,7 @@ export interface Editor {
   editingText: Ref<TextEditSession | undefined>
   startTextEdit: (nodeId: string, isNew: boolean) => void
   /** Ends the edit with the typed text: one update, or a delete for a new node left empty. */
-  commitTextEdit: (draftText: string) => void
+  commitTextEdit: (draftText: string, draftSpans: readonly TextSpan[]) => void
   select: (nodeIds: readonly string[]) => void
   /** The path the pen or polygon tool is drawing, before it is committed. */
   pathDraft: Ref<PathDraft | undefined>

@@ -190,7 +190,12 @@ export interface ReadPdfOptions {
  */
 export const readPdf = async (bytes: Uint8Array, options: ReadPdfOptions): Promise<RawPdf> => {
   if (options.workerSource) Reflect.set(GlobalWorkerOptions, 'workerSrc', options.workerSource)
-  const pdf = await getDocument({ data: Uint8Array.from(bytes), useSystemFonts: false }).promise
+  const pdf = await getDocument({
+    data: Uint8Array.from(bytes),
+    useSystemFonts: false,
+    // Without it the font objects carry no name, and every face reads as regular sans serif.
+    fontExtraProperties: true
+  }).promise
   const info = (await pdf.getMetadata()).info as Record<string, string | undefined>
   const chunk = chooseChunk(options, pdf.numPages, options.limits)
   const numbers = Array.from(

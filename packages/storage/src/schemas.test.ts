@@ -21,6 +21,17 @@ describe('text properties in a patch', () => {
     ).toBe(true)
   })
 
+  it('accepts spans with their own family and size', () => {
+    expect(
+      nodePatchSchema.safeParse({
+        spans: [{ start: 0, end: 4, fontFamily: 'Playfair Display', fontSize: 32 }]
+      }).success
+    ).toBe(true)
+    expect(nodePatchSchema.safeParse({ spans: [{ start: 0, end: 4, fontSize: 0 }] }).success).toBe(
+      false
+    )
+  })
+
   it.each([
     { fontWeight: 50 },
     { fontWeight: 1000 },

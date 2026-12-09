@@ -205,20 +205,25 @@ const placeGlyph = (
   builder: VertexBuilder,
   placement: NodePlacement,
   glyph: PlacedGlyph,
-  atlas: TextDrawListInput['atlas']
+  atlas: TextDrawListInput['atlas'],
+  devicePixelsPerUnit: number
 ): boolean => {
+  // A span can draw its glyphs at a size of its own, which picks their bitmap's zoom bucket.
+  const zoomBucket = bucketGlyphZoom(glyph.fontSize * devicePixelsPerUnit)
   const atlasGlyph = atlas.lookupGlyph({
     fontId: glyph.fontId,
     glyphId: glyph.glyphId,
-    zoomBucket: placement.zoomBucket
+    zoomBucket
   })
   if (!atlasGlyph) return false
   if (atlasGlyph.isEmpty) return true
   // A span with a colour of its own overrides the node's fill for its glyphs.
-  const glyphPlacement =
-    glyph.fill === undefined
-      ? placement
-      : { ...placement, packedColor: packColor(glyph.fill, placement.opacity) }
+  const glyphPlacement = {
+    ...placement,
+    zoomBucket,
+    unitsPerBitmapPixel: glyph.fontSize / zoomBucket,
+    ...(glyph.fill === undefined ? {} : { packedColor: packColor(glyph.fill, placement.opacity) })
+  }
   writeGlyphQuad(
     builder.reserveGlyph(atlasGlyph.pageIndex),
     glyphPlacement,
@@ -258,12 +263,15 @@ const placeNode = (
   }
   const mark = builder.mark()
   const placedEverything = layout.lines.every((line) =>
-    line.glyphs.every((glyph) => placeGlyph(builder, placement, glyph, atlas))
+    line.glyphs.every((glyph) => placeGlyph(builder, placement, glyph, atlas, devicePixelsPerUnit))
   )
   // A node is drawn whole by one path, so a half-placed one is taken back.
   if (!placedEverything) builder.rollback(mark)
   return placedEverything
 }
+
+const getLargestFontSize = (node: DesignNode): number =>
+  Math.max(node.fontSize, ...node.spans.map((span) => span.fontSize ?? 0))
 
 /**
  * Works out how to draw a run of text nodes with the glyph atlas: one quad per glyph, with its
@@ -283,7 +291,7 @@ export const buildTextDrawList = ({
   const builder = createVertexBuilder()
   items.forEach(({ node }) => {
     const layout =
-      node.fontSize * view.devicePixelsPerUnit <= MAX_GLYPH_PIXELS_PER_EM
+      getLargestFontSize(node) * view.devicePixelsPerUnit <= MAX_GLYPH_PIXELS_PER_EM
         ? engine.getNodeLayout(node)
         : undefined
     const isPlaced = layout !== undefined && placeNode(builder, node, layout, view, atlas)

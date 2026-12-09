@@ -13,12 +13,14 @@ export type ListStyle = (typeof LIST_STYLES)[number]
 export type PdfTag = (typeof PDF_TAGS)[number]
 
 /**
- * A stretch of a text node's `text`, as UTF-16 offsets, drawn with its own weight, style or colour.
+ * A stretch of a text node's `text`, as UTF-16 offsets, drawn with its own family, size, weight, style or colour.
  * A property a span leaves out follows the node. Spans never overlap and are kept in order.
  */
 export interface TextSpan {
   start: number
   end: number
+  fontFamily?: string
+  fontSize?: number
   fontWeight?: number
   fontStyle?: FontStyle
   fill?: string

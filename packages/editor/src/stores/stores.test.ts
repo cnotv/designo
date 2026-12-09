@@ -101,7 +101,7 @@ describe('files store', () => {
 
   it('opens the bundled samples when no server answers', async () => {
     const files = await openDemo()
-    expect(files.documentSummaries).toHaveLength(10)
+    expect(files.documentSummaries).toHaveLength(11)
     expect(files.activeDocument?.id).toBe(files.selectedFileId)
   })
 

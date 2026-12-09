@@ -290,6 +290,8 @@ interface TextRun {
   lastGlyphOffset: number
   /** The colour of the span the word is in; undefined follows the node's fill. */
   fill: string | undefined
+  /** The font size of the span the word is in, which a larger or smaller span changes. */
+  fontSize: number
   /** True for a list marker, which never joins the word after it. */
   isMarker: boolean
 }
@@ -300,7 +302,15 @@ const isSpace = (text: string): boolean => text.trim() === ''
 const getRunGlyphText = (text: string, line: LaidOutLine, glyph: PlacedGlyph): string =>
   glyph.markerText ?? getGlyphText(text, line, glyph.cluster)
 
-// A word is a run of glyphs in one font and one colour, moving forward; the spaces after it join it
+const continuesRun = (last: TextRun, glyph: PlacedGlyph, isMarker: boolean): boolean =>
+  last.fontId === glyph.fontId &&
+  last.fill === glyph.fill &&
+  last.fontSize === glyph.fontSize &&
+  last.isMarker === isMarker &&
+  !isSpace(last.text.slice(-1)) &&
+  glyph.x > last.x + last.lastGlyphOffset
+
+// A word is a run of glyphs in one font, size and colour, moving forward; the spaces after it join it
 // as text only. One text object per word lets extractors read real spaces and costs far less than
 // one per glyph.
 const getLineRuns = (text: string, line: LaidOutLine): TextRun[] =>
@@ -313,14 +323,7 @@ const getLineRuns = (text: string, line: LaidOutLine): TextRun[] =>
       return runs
     }
     const isMarker = glyph.markerText !== undefined
-    const continues =
-      last !== undefined &&
-      last.fontId === glyph.fontId &&
-      last.fill === glyph.fill &&
-      last.isMarker === isMarker &&
-      !isSpace(last.text.slice(-1)) &&
-      glyph.x > last.x + last.lastGlyphOffset
-    if (continues) {
+    if (last !== undefined && continuesRun(last, glyph, isMarker)) {
       last.prefixText = last.text
       last.lastGlyphOffset = glyph.x - last.x
       last.text += glyphText
@@ -336,6 +339,7 @@ const getLineRuns = (text: string, line: LaidOutLine): TextRun[] =>
         prefixText: '',
         lastGlyphOffset: 0,
         fill: glyph.fill,
+        fontSize: glyph.fontSize,
         isMarker
       }
     ]
@@ -354,7 +358,7 @@ const drawRun = (context: ExportContext, node: DesignNode, run: TextRun, opacity
     pdf.save()
     setPaint(context, run.fill, opacity)
   }
-  pdf.font(useFont(context, run.fontId)).fontSize(node.fontSize)
+  pdf.font(useFont(context, run.fontId)).fontSize(run.fontSize)
   // The layout places each glyph, kerning included; pdfkit advances by the font's own widths, so
   // the difference is spread over the word's characters to land its last glyph where the layout did.
   const characterSpacing =
@@ -501,7 +505,7 @@ const getLinkBoxes = (context: ExportContext, node: DesignNode): LinkBox[] => {
     x: node.x + line.x,
     y: node.y + line.top,
     width: line.width,
-    height: layout.lineHeight
+    height: line.height
   }))
 }
 

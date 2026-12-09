@@ -586,7 +586,7 @@ describe('export tools', () => {
     })
     const { data } = await exportPdfTool(withFonts, { fileId })
     const made = await importPdfTool(
-      { ...withFonts, loadFontFamilies: async () => ['Noto Sans'] },
+      { ...withFonts, loadFontFamilies: async () => ['Noto Sans', 'Inter'] },
       { pdfBase64: data, name: 'Copy' }
     )
     expect(made.report.fontsNotFound).toEqual([])

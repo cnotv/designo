@@ -44,17 +44,39 @@ const shapeProperties = (shape: ImportedShape): DesignNodePatch => ({
 // font's ascent; a font whose metrics are unknown gets a typical ascent.
 const textTop = (run: TextRun, lineHeight: number): number =>
   run.baselineY -
-  run.fontSize * (FALLBACK_ASCENT + (lineHeight - (FALLBACK_ASCENT + NOT_COVERED_BY_DESCENT)) / 2)
+  getLargestFontSize(run) *
+    (FALLBACK_ASCENT + (lineHeight - (FALLBACK_ASCENT + NOT_COVERED_BY_DESCENT)) / 2)
 
-const textProperties = (run: TextRun, fontFamily: string): DesignNodePatch => {
+// A line is as tall as its largest text, so a span in a bigger size sets the box's height.
+const getLargestFontSize = (run: TextRun): number =>
+  Math.max(run.fontSize, ...run.spans.map((span) => span.fontSize ?? 0))
+
+// A family the font API does not have is left out, so the span keeps the text's own and the line
+// is still shaped with fonts that load.
+const getSpanFamily = (
+  fontFamily: string | undefined,
+  availableFamilies: readonly string[] | undefined
+): { fontFamily?: string } => {
+  if (fontFamily === undefined) return {}
+  const match = matchFontFamily(fontFamily, availableFamilies)
+  return match.status === 'not-found' ? {} : { fontFamily: match.fontFamily }
+}
+
+const textProperties = (
+  run: TextRun,
+  fontFamily: string,
+  availableFamilies: readonly string[] | undefined
+): DesignNodePatch => {
   const lineHeight =
-    run.lineCount > 1 ? Math.round((run.lineStep / run.fontSize) * 100) / 100 : LINE_HEIGHT
+    run.lineCount > 1
+      ? Math.round((run.lineStep / getLargestFontSize(run)) * 100) / 100
+      : LINE_HEIGHT
   return {
     name: run.text.slice(0, 40),
     x: run.x,
     y: textTop(run, lineHeight),
     width: Math.max(run.width, 1),
-    height: run.fontSize * lineHeight * run.lineCount,
+    height: getLargestFontSize(run) * lineHeight * run.lineCount,
     text: run.text,
     fontSize: run.fontSize,
     fontFamily,
@@ -64,7 +86,14 @@ const textProperties = (run: TextRun, fontFamily: string): DesignNodePatch => {
     // A paragraph wraps inside its width so editing it reflows; a line stays one line.
     textWrap: run.lineCount > 1,
     lineHeight,
-    ...(run.spans.length > 0 ? { spans: run.spans } : {})
+    ...(run.spans.length > 0
+      ? {
+          spans: run.spans.map(({ fontFamily: spanFamily, ...span }) => ({
+            ...span,
+            ...getSpanFamily(spanFamily, availableFamilies)
+          }))
+        }
+      : {})
   }
 }
 
@@ -153,7 +182,11 @@ const buildPage = (
       ...runs.map((run) =>
         create(
           'text',
-          textProperties(run, matchFontFamily(run.fontFamily, context.availableFamilies).fontFamily)
+          textProperties(
+            run,
+            matchFontFamily(run.fontFamily, context.availableFamilies).fontFamily,
+            context.availableFamilies
+          )
         )
       )
     ],

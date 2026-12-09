@@ -1,5 +1,5 @@
 import { clampTextSpans } from '@designo/core'
-import type { DesignDocument, DesignNode, DesignOperation } from '@designo/core'
+import type { DesignDocument, DesignNode, DesignOperation, TextSpan } from '@designo/core'
 import { createDeleteOperations, createPropertyOperations } from './operations.ts'
 import type { TextBoxMeasurer, TextEditSession, TextOverlayLayout, Viewport } from './types.ts'
 import { worldToScreen } from './viewport.ts'
@@ -11,6 +11,7 @@ import { worldToScreen } from './viewport.ts'
  * @param node - The text node being edited.
  * @param viewport - The current pan and zoom.
  * @param draftText - What has been typed so far.
+ * @param draftSpans - The spans the draft is styled with.
  * @param measureTextBox - Sizes a text box: the shaped layout in the app, an estimate in tests.
  * @returns The box in CSS pixels, with the font size and rotation to match the canvas text.
  */
@@ -18,6 +19,7 @@ export const getTextOverlayLayout = (
   node: DesignNode,
   viewport: Viewport,
   draftText: string,
+  draftSpans: readonly TextSpan[],
   measureTextBox: TextBoxMeasurer
 ): TextOverlayLayout => {
   const origin = worldToScreen(viewport, { x: node.x, y: node.y })
@@ -31,8 +33,7 @@ export const getTextOverlayLayout = (
     lineHeight: node.lineHeight,
     textAlign: node.textAlign,
     wrapWidth: node.textWrap ? node.width : undefined,
-    // The draft is not committed yet, so spans past its end are cut as committing will cut them.
-    spans: clampTextSpans(node.spans, draftText.length),
+    spans: clampTextSpans(draftSpans, draftText.length),
     listStyle: node.listStyle,
     listIndent: node.listIndent
   })
@@ -56,11 +57,12 @@ export const getTextOverlayLayout = (
 }
 
 /**
- * Builds the operations that end an in-place edit: one update with the new text, or a delete for
+ * Builds the operations that end an in-place edit: one update with the new text and spans, or a delete for
  * a new node left empty.
  * @param document - The document.
  * @param session - The node being edited.
  * @param draftText - The text in the editor.
+ * @param draftSpans - The spans of the text in the editor.
  * @param measureTextBox - Sizes the box the committed text fills.
  * @returns The operations; none when nothing changed.
  */
@@ -68,6 +70,7 @@ export const createTextCommitOperations = (
   document: DesignDocument,
   session: TextEditSession,
   draftText: string,
+  draftSpans: readonly TextSpan[],
   measureTextBox: TextBoxMeasurer
 ): DesignOperation[] => {
   const node = document.nodes[session.nodeId]
@@ -75,6 +78,12 @@ export const createTextCommitOperations = (
   if (session.isNew && draftText.trim() === '') {
     return createDeleteOperations(document, [session.nodeId])
   }
-  if (!session.isNew && draftText === node.text) return []
-  return createPropertyOperations(document, session.nodeId, { text: draftText }, measureTextBox)
+  const isSameSpans = JSON.stringify(draftSpans) === JSON.stringify(node.spans)
+  if (!session.isNew && draftText === node.text && isSameSpans) return []
+  return createPropertyOperations(
+    document,
+    session.nodeId,
+    isSameSpans ? { text: draftText } : { text: draftText, spans: [...draftSpans] },
+    measureTextBox
+  )
 }

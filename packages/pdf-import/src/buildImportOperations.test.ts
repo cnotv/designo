@@ -103,6 +103,55 @@ describe('buildImportOperations', () => {
     expect(report.texts).toBe(1)
   })
 
+  it('keeps one line of mixed fonts as one text, with spans for the other family and size', () => {
+    const { document, report } = applied({
+      pages: [
+        page({
+          texts: [
+            text('Title', 40, 60, { fontFamily: 'Georgia, serif', fontSize: 24, width: 60 }),
+            text('and some body words', 106, 60)
+          ]
+        })
+      ]
+    })
+    const nodes = Object.values(document.nodes).filter((candidate) => candidate.type === 'text')
+    expect(nodes).toHaveLength(1)
+    expect(nodes[0]).toMatchObject({
+      text: 'Title and some body words',
+      fontSize: 12,
+      height: 24 * 1.2,
+      spans: [{ start: 0, end: 5, fontFamily: 'Georgia, serif', fontSize: 24 }]
+    })
+    expect(report.texts).toBe(1)
+  })
+
+  it('leaves a span family the font API lacks to the text, so the line still shapes', () => {
+    const { operations } = buildImportOperations(
+      complete({
+        pages: [
+          page({
+            texts: [
+              text('Odd', 40, 60, {
+                fontFamily: 'Zzzfont, sans-serif',
+                fontWeight: 700,
+                width: 20
+              }),
+              text('and some body words', 66, 60)
+            ]
+          })
+        ]
+      }),
+      { generateId: counter(), availableFamilies: ['Inter'], pictureAssetIds: [] }
+    )
+    const created = operations.find(
+      (operation) => operation.kind === 'create' && operation.type === 'text'
+    )
+    expect(created).toMatchObject({
+      properties: { spans: [{ start: 0, end: 3, fontWeight: 700 }] }
+    })
+    expect(JSON.stringify(created)).not.toContain('Zzzfont')
+  })
+
   it('reads a page filling rectangle as the page colour, not a layer', () => {
     const { document, report } = applied({
       pages: [

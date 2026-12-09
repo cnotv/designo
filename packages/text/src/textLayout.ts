@@ -29,6 +29,7 @@ interface ShapedPiece {
   width: number
   /** The span the piece is drawn in, an index into the layout's spans; -1 for the node's own style. */
   spanIndex: number
+  fontSize: number
 }
 
 /** A chunk shaped, with its content and its trailing spaces measured apart. */
@@ -47,6 +48,8 @@ interface ParagraphLine {
   /** Pieces in reading order, without the spaces that hang at the line's end. */
   pieces: readonly ShapedPiece[]
   width: number
+  /** The largest size on the line, which sets its height; the node's size for an empty line. */
+  fontSize: number
   /** True for the last line of its paragraph, which justified text leaves ragged. */
   endsParagraph: boolean
   startsParagraph: boolean
@@ -61,7 +64,7 @@ interface ParagraphContext {
   /** The shaper of each span, in the spans' order; a span without one is shaped with `shaper`. */
   spanShapers: readonly TextShaper[]
   fontSize: number
-  /** Extra space after every glyph, in world units. */
+  /** Extra space after every glyph, as a multiple of the glyph's own font size. */
   letterSpacing: number
   wrapWidth: number | undefined
 }
@@ -80,7 +83,7 @@ const measureRuns = (runs: readonly ShapedRun[], fontSize: number, letterSpacing
   sumBy(runs, (run) =>
     sumBy(
       run.glyphs,
-      (glyph) => glyph.xAdvance * worldUnitsPerFontUnit(run, fontSize) + letterSpacing
+      (glyph) => glyph.xAdvance * worldUnitsPerFontUnit(run, fontSize) + letterSpacing * fontSize
     )
   )
 
@@ -127,11 +130,17 @@ const shapeRange = (context: ParagraphContext, start: number, end: number): Shap
     .flatMap((stretch) => splitBySpan(context, stretch))
     .map((stretch) => {
       const shaper = context.spanShapers[stretch.spanIndex] ?? context.shaper
+      const fontSize = context.spans[stretch.spanIndex]?.fontSize ?? context.fontSize
       const runs = shaper.shapeRuns(
         context.paragraph.text.slice(stretch.start, stretch.end),
         directionOfLevel(stretch.level)
       )
-      return { ...stretch, runs, width: measureRuns(runs, context.fontSize, context.letterSpacing) }
+      return {
+        ...stretch,
+        runs,
+        fontSize,
+        width: measureRuns(runs, fontSize, context.letterSpacing)
+      }
     })
 
 const measureChunk = (context: ParagraphContext, chunk: BreakChunk): MeasuredChunk => {
@@ -190,6 +199,7 @@ const toParagraphLine = (
     end: paragraph.start + (last?.contentEnd ?? 0),
     pieces,
     width: sumBy(pieces, (piece) => piece.width),
+    fontSize: Math.max(context.fontSize, ...pieces.map((piece) => piece.fontSize)),
     endsParagraph: false,
     startsParagraph: false
   }
@@ -223,6 +233,7 @@ const breakParagraphIntoLines = (
 
 /** The space added to the advances of a line's glyphs, beyond what the font says. */
 interface GlyphSpacing {
+  /** Extra after every glyph, as a multiple of the font size the glyph is drawn at. */
   perGlyph: number
   /** Extra after each space, which stretches a justified line to the box's width. */
   perSpace: number
@@ -274,10 +285,11 @@ const placeRunGlyphs = (
       y: baselineY - glyph.yOffset * scale,
       cluster: clusterBase + glyph.cluster,
       scale,
+      fontSize,
       ...(fill === undefined ? {} : { fill })
     })
     const justifyExtra = spacing.isSpace(clusterBase + glyph.cluster) ? spacing.perSpace : 0
-    return penX + glyph.xAdvance * scale + spacing.perGlyph + justifyExtra
+    return penX + glyph.xAdvance * scale + spacing.perGlyph * fontSize + justifyExtra
   }, originX)
   return { glyphs, endX }
 }
@@ -286,13 +298,12 @@ interface LinePlacement {
   spans: readonly TextSpan[]
   originX: number
   baselineY: number
-  fontSize: number
   spacing: GlyphSpacing
 }
 
 const placeLineGlyphs = (
   line: ParagraphLine,
-  { spans, originX, baselineY, fontSize, spacing }: LinePlacement
+  { spans, originX, baselineY, spacing }: LinePlacement
 ): PlacedGlyph[] => {
   const visualPieces = getVisualOrder(line.pieces.map((piece) => piece.level)).flatMap(
     (index) => line.pieces[index] ?? []
@@ -302,11 +313,12 @@ const placeLineGlyphs = (
       piece.runs.map((run) => ({
         run,
         clusterBase: line.paragraph.start + piece.start,
-        fill: spans[piece.spanIndex]?.fill
+        fill: spans[piece.spanIndex]?.fill,
+        fontSize: piece.fontSize
       }))
     )
     .reduce<{ glyphs: PlacedGlyph[]; penX: number }>(
-      ({ glyphs, penX }, { run, clusterBase, fill }) => {
+      ({ glyphs, penX }, { run, clusterBase, fill, fontSize }) => {
         const result = placeRunGlyphs(run, {
           originX: penX,
           baselineY,
@@ -381,11 +393,8 @@ export const layoutText = (
   spanShapers: readonly TextShaper[] = []
 ): TextLayout => {
   const { text, fontSize, alignment, lineHeight: lineHeightMultiple, wrapWidth, spans } = input
-  const letterSpacing = input.letterSpacing * fontSize
+  const { letterSpacing } = input
   const metrics = shaper.getPrimaryMetrics()
-  const ascent = (metrics.ascender / metrics.unitsPerEm) * fontSize
-  const descent = (-metrics.descender / metrics.unitsPerEm) * fontSize
-  const lineHeight = fontSize * lineHeightMultiple
 
   const indent = input.listStyle === 'none' ? 0 : input.listIndent * fontSize
   const textWidth = wrapWidth === undefined ? undefined : Math.max(wrapWidth - indent, 0)
@@ -402,7 +411,15 @@ export const layoutText = (
   // Lines align inside the box that is left of the margin.
   const alignWidth = boxWidth - indent
 
+  // A line is as tall as its largest text, so lines of different sizes stack at different heights.
+  const lineHeights = paragraphLines.map((line) => line.fontSize * lineHeightMultiple)
   const lines = paragraphLines.map((line, lineIndex): LaidOutLine => {
+    const lineHeight = lineHeights[lineIndex] ?? 0
+    const top = sumBy(lineHeights.slice(0, lineIndex), (height) => height)
+    // ponytail: the ascent and descent are the node's font at the line's size; a span in another
+    // family with very different metrics sits by those instead of its own.
+    const ascent = (metrics.ascender / metrics.unitsPerEm) * line.fontSize
+    const descent = (-metrics.descender / metrics.unitsPerEm) * line.fontSize
     const x = indent + alignmentOffset(alignment, alignWidth, line.width)
     const perSpace = justifyExtraPerSpace(
       line,
@@ -410,13 +427,8 @@ export const layoutText = (
       alignWidth,
       alignment === 'justify' && wrapWidth !== undefined
     )
-    const baselineY = getTextBaselineOffset(
-      lineIndex,
-      fontSize,
-      lineHeightMultiple,
-      ascent,
-      descent
-    )
+    const baselineY =
+      top + getTextBaselineOffset(0, line.fontSize, lineHeightMultiple, ascent, descent)
     const marker = line.startsParagraph
       ? getMarker(input.listStyle, line.paragraphIndex)
       : undefined
@@ -427,7 +439,6 @@ export const layoutText = (
           spans,
           originX: x,
           baselineY,
-          fontSize,
           spacing: {
             perGlyph: letterSpacing,
             perSpace,
@@ -437,12 +448,18 @@ export const layoutText = (
       ],
       x,
       width: perSpace > 0 ? alignWidth : line.width,
-      top: lineIndex * lineHeight,
+      top,
+      height: lineHeight,
       baselineY,
       start: line.start,
       end: line.end,
       direction: line.direction
     }
   })
-  return { lines, width: boxWidth, height: lines.length * lineHeight, lineHeight }
+  return {
+    lines,
+    width: boxWidth,
+    height: sumBy(lineHeights, (height) => height),
+    lineHeight: fontSize * lineHeightMultiple
+  }
 }

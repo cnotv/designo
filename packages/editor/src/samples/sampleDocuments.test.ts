@@ -10,6 +10,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   'Sample: comments': ['comment-title-text', 'comment-box'],
   'Sample: scratch': ['note', 'page-background'],
   'Sample: brand': ['tag'],
+  'Sample: text formatting': ['format-weight', 'format-style', 'format-size', 'format-family'],
   'Sample: view link': [
     'notes-link',
     'art-direction-title',

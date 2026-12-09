@@ -83,10 +83,12 @@ export interface PdfImportReport {
   fontsNotFound: readonly string[]
 }
 
-/** A stretch of a run's text drawn in a weight, style or colour other than the run's own. */
+/** A stretch of a run's text drawn in a family, size, weight, style or colour other than the run's own. */
 export interface RunSpan {
   start: number
   end: number
+  fontFamily?: string
+  fontSize?: number
   fontWeight?: number
   fontStyle?: 'normal' | 'italic'
   fill?: string

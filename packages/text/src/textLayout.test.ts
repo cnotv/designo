@@ -488,4 +488,15 @@ describe('layoutText with a list', () => {
     expect(line?.glyphs[0]?.x).toBe(0)
     expect(line?.glyphs.some((glyph) => glyph.markerText !== undefined)).toBe(false)
   })
+
+  it('draws a span at its own size and makes its line as tall as that size', () => {
+    const result = layoutWithSpans('ab\ncd', [{ start: 0, end: 1, fontSize: 40 }])
+    const [first, second] = result.lines
+    expect(first?.glyphs.map((glyph) => glyph.scale)).toEqual([0.04, 0.02])
+    expect(first?.glyphs.map((glyph) => glyph.x)).toEqual([0, 40])
+    expect(first?.height).toBe(48)
+    expect(second?.top).toBe(48)
+    expect(second?.height).toBe(LINE_HEIGHT)
+    expect(result.height).toBe(48 + LINE_HEIGHT)
+  })
 })

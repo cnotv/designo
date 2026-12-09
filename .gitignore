@@ -13,3 +13,6 @@ documentation/.docusaurus
 .env
 packages/parity/report/
 parity-report/
+
+# Browser tool output
+.playwright-mcp/
