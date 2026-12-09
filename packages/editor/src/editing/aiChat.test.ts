@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { createDocument } from '@designo/core'
 import {
   applyChatOperations,
+  canTryAnotherModel,
+  nextModel,
+  rankFreeModels,
+  readChatModels,
+  searchChatModels,
   buildChatRequestBody,
   buildChatTranscript,
   readChatCompletion,
@@ -21,6 +26,7 @@ describe('buildChatRequestBody', () => {
       { role: 'tool', toolCallId: 'call-1', content: '{"fileId":"f"}' }
     ])
     expect(body.model).toBe('model-x')
+    expect(body.max_tokens).toBe(8192)
     expect(body.messages).toMatchObject([
       { role: 'system' },
       { role: 'user', content: 'a poster' },
@@ -55,13 +61,25 @@ describe('readChatCompletion', () => {
   it("shows OpenRouter's own message, such as a rejected key", () => {
     expect(readChatCompletion(401, { error: { message: 'No auth credentials found' } })).toEqual({
       kind: 'error',
+      status: 401,
       message: 'No auth credentials found'
     })
+  })
+
+  it('points a key out of credit at cheaper and free models', () => {
+    const answer = readChatCompletion(402, {
+      error: { message: 'This request requires more credits' }
+    })
+    expect(answer).toMatchObject({ kind: 'error' })
+    expect(answer.kind === 'error' && answer.message).toMatch(
+      /^This request requires more credits Choose a cheaper model.*free/
+    )
   })
 
   it('names the status when the answer is not a completion', () => {
     expect(readChatCompletion(502, undefined)).toEqual({
       kind: 'error',
+      status: 502,
       message: 'OpenRouter answered with status 502.'
     })
   })
@@ -172,5 +190,89 @@ describe('applyChatOperations', () => {
     expect(
       applyChatOperations(empty, [{ kind: 'delete', id: 'missing' }], generateId)
     ).toMatchObject({ ok: false })
+  })
+})
+
+describe('models', () => {
+  const free = { prompt: '0', completion: '0' }
+  const paid = { prompt: '0.000003', completion: '0.000015' }
+  const tools = ['tools', 'temperature']
+  const list = {
+    data: [
+      {
+        id: 'google/gemini-flash-4.1:free',
+        created: 5,
+        pricing: free,
+        supported_parameters: tools
+      },
+      { id: 'meta/llama:free', created: 6, pricing: free, supported_parameters: tools },
+      {
+        id: 'anthropic/claude-sonnet',
+        name: 'Claude Sonnet',
+        created: 9,
+        pricing: paid,
+        supported_parameters: tools
+      },
+      { id: 'deepseek/deepseek-chat:free', created: 3, pricing: free, supported_parameters: tools },
+      {
+        id: 'deepseek/deepseek-r1:free',
+        created: 8,
+        pricing: free,
+        supported_parameters: ['temperature']
+      },
+      {
+        id: 'vendor/x',
+        name: 'Sonnet free mirror',
+        created: 1,
+        pricing: free,
+        supported_parameters: tools
+      }
+    ]
+  }
+  const models = readChatModels(list)
+
+  it('lists the models that call tools, newest first, marking the free ones', () => {
+    expect(models.map((model) => model.id)).toEqual([
+      'anthropic/claude-sonnet',
+      'meta/llama:free',
+      'google/gemini-flash-4.1:free',
+      'deepseek/deepseek-chat:free',
+      'vendor/x'
+    ])
+    expect(models[0]).toEqual({
+      id: 'anthropic/claude-sonnet',
+      name: 'Claude Sonnet',
+      isFree: false
+    })
+    expect(readChatModels({ nope: true })).toEqual([])
+  })
+
+  it('falls back on free models, deepseek first, then sonnet, then flash, then the rest', () => {
+    expect(rankFreeModels(models)).toEqual([
+      'deepseek/deepseek-chat:free',
+      'vendor/x',
+      'google/gemini-flash-4.1:free',
+      'meta/llama:free'
+    ])
+  })
+
+  it('searches ids and names', () => {
+    expect(searchChatModels(models, 'SONNET').map((model) => model.id)).toEqual([
+      'anthropic/claude-sonnet',
+      'vendor/x'
+    ])
+    expect(searchChatModels(models, '')).toHaveLength(5)
+  })
+
+  it('moves to the first model not tried yet', () => {
+    expect(nextModel(['a', 'b', 'c'], ['a', 'b'])).toBe('c')
+    expect(nextModel(['a'], ['a'])).toBeUndefined()
+  })
+
+  it('tries another model unless the key itself was refused', () => {
+    expect(canTryAnotherModel(402)).toBe(true)
+    expect(canTryAnotherModel(429)).toBe(true)
+    expect(canTryAnotherModel(401)).toBe(false)
+    expect(canTryAnotherModel(0)).toBe(false)
   })
 })

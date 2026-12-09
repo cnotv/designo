@@ -19,7 +19,7 @@ export type ChatMessage =
 
 export type ChatCompletion =
   | { kind: 'reply'; content: string; reasoning?: string; toolCalls: readonly ChatToolCall[] }
-  | { kind: 'error'; message: string }
+  | { kind: 'error'; status: number; message: string }
 
 export type ChatToolInput =
   | { name: 'create_file'; fileName: string }
@@ -46,3 +46,10 @@ export type ChatTranscriptEntry =
       /** The answer: the words of a turn that called no tool. */
       answer: string
     }
+
+/** A model the chat can use: one that calls tools, from OpenRouter's list. */
+export interface ChatModelOption {
+  id: string
+  name: string
+  isFree: boolean
+}

@@ -2,28 +2,51 @@
 import {
   ArrowLeft,
   Check,
+  ChevronsUpDown,
   CircleAlert,
   ExternalLink,
   KeyRound,
   LoaderCircle,
   Send
 } from 'lucide-vue-next'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import {
+  Combobox,
+  ComboboxAnchor,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxItemIndicator,
+  ComboboxList,
+  ComboboxTrigger,
+  ComboboxViewport
+} from '@/components/ui/combobox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useAiChat } from '../composables/useAiChat.ts'
-import { buildChatTranscript } from '../editing/aiChat.ts'
+import { buildChatTranscript, searchChatModels } from '../editing/aiChat.ts'
 import { fileLink } from '../editing/fileLinks.ts'
 
 const chat = useAiChat()
-const { key, messages, previews, isTabOnly, isBusy, error } = chat
+const { key, model, models, notice, messages, previews, isTabOnly, isBusy, error } = chat
 
 const keyDraft = ref('')
 const prompt = ref('')
+const isModelListOpen = ref(false)
+const modelSearch = ref('')
+const listedModels = computed(() => searchChatModels(models.value, modelSearch.value))
+
+onMounted(() => void chat.loadModels())
+
+const pickModel = (value: unknown): void => {
+  if (typeof value === 'string') chat.saveModel(value)
+  modelSearch.value = ''
+}
 const transcriptElement = ref<HTMLElement>()
 
 const transcript = computed(() => buildChatTranscript(messages.value, previews.value))
@@ -173,6 +196,7 @@ const submitPrompt = (): void => {
             <LoaderCircle class="size-4 animate-spin" />
             Designing
           </p>
+          <p v-if="notice" class="text-muted-foreground">{{ notice }}</p>
           <Alert v-if="error" variant="destructive" role="alert">
             <CircleAlert />
             <AlertDescription>{{ error }}</AlertDescription>
@@ -184,6 +208,58 @@ const submitPrompt = (): void => {
         class="border-t px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         @submit.prevent="submitPrompt"
       >
+        <div class="mx-auto mb-2 flex w-full max-w-2xl items-center gap-2">
+          <span id="model-label" class="text-muted-foreground shrink-0">Model</span>
+          <Combobox
+            v-model:open="isModelListOpen"
+            :model-value="model"
+            :ignore-filter="true"
+            class="min-w-0 flex-1"
+            @update:model-value="pickModel"
+          >
+            <ComboboxAnchor as-child>
+              <ComboboxTrigger as-child>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-labelledby="model-label"
+                  class="h-9 w-full justify-between px-3 font-normal"
+                >
+                  <span class="truncate">{{ model }}</span>
+                  <ChevronsUpDown class="size-4 shrink-0 opacity-50" />
+                </Button>
+              </ComboboxTrigger>
+            </ComboboxAnchor>
+            <ComboboxList class="w-(--reka-combobox-trigger-width)">
+              <ComboboxInput
+                v-model="modelSearch"
+                :display-value="() => ''"
+                placeholder="Search models"
+                class="text-base"
+              />
+              <ComboboxViewport class="max-h-72 overflow-y-auto p-1">
+                <ComboboxEmpty class="text-muted-foreground px-2 py-3">
+                  {{ models.length === 0 ? 'Loading models' : 'No model matches' }}
+                </ComboboxEmpty>
+                <ComboboxItem
+                  v-for="option in listedModels"
+                  :key="option.id"
+                  :value="option.id"
+                  class="min-h-10"
+                >
+                  <span class="flex min-w-0 flex-col">
+                    <span class="truncate">{{ option.name }}</span>
+                    <span class="text-muted-foreground truncate text-xs">{{ option.id }}</span>
+                  </span>
+                  <Badge v-if="option.isFree" variant="secondary" class="ml-auto">free</Badge>
+                  <ComboboxItemIndicator :class="option.isFree ? '' : 'ml-auto'">
+                    <Check class="size-4" />
+                  </ComboboxItemIndicator>
+                </ComboboxItem>
+              </ComboboxViewport>
+            </ComboboxList>
+          </Combobox>
+        </div>
         <div class="mx-auto flex w-full max-w-2xl items-end gap-2">
           <Textarea
             v-model="prompt"

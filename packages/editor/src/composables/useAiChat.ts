@@ -6,13 +6,18 @@ import { z } from 'zod'
 import {
   applyChatOperations,
   buildChatRequestBody,
+  canTryAnotherModel,
+  nextModel,
+  OPENROUTER_MODELS_URL,
+  rankFreeModels,
+  readChatModels,
   DEFAULT_CHAT_MODEL,
   MAX_TOOL_ROUNDS,
   OPENROUTER_CHAT_URL,
   readChatCompletion,
   readToolInput
 } from '../editing/aiChat.ts'
-import type { ChatMessage, ChatToolCall } from '../editing/aiChatTypes.ts'
+import type { ChatMessage, ChatModelOption, ChatToolCall } from '../editing/aiChatTypes.ts'
 import { createNodeId } from '../lib/nodeIds.ts'
 
 // The key never leaves this browser except in the request to OpenRouter itself.
@@ -101,6 +106,12 @@ const runTool = (call: ChatToolCall, tabFiles: TabFiles): Promise<string> => {
     : applyToFile(read.input.fileId, read.input.operations, tabFiles)
 }
 
+// OpenRouter lists its models without a key.
+const fetchChatModels = async (): Promise<readonly ChatModelOption[]> => {
+  const response = await fetch(OPENROUTER_MODELS_URL).catch(() => undefined)
+  return response?.ok ? readChatModels(await readJson(response)) : []
+}
+
 const askModel = async (
   key: string,
   model: string,
@@ -113,7 +124,7 @@ const askModel = async (
   }).catch(() => undefined)
   return response
     ? readChatCompletion(response.status, await readJson(response))
-    : { kind: 'error', message: 'OpenRouter could not be reached.' }
+    : { kind: 'error', status: 0, message: 'OpenRouter could not be reached.' }
 }
 
 /**
@@ -129,6 +140,9 @@ export const useAiChat = () => {
   const previews = ref<Readonly<Record<string, string>>>({})
   const isBusy = ref(false)
   const error = ref<string>()
+  const models = ref<readonly ChatModelOption[]>([])
+  // Says which model the chat moved to, and why, after one failed.
+  const notice = ref<string>()
   const tabFiles: TabFiles = ref({})
   // True once a file was made in the tab: there is no server file to open in the editor.
   const isTabOnly = computed(() => Object.keys(tabFiles.value).length > 0)
@@ -148,6 +162,11 @@ export const useAiChat = () => {
     localStorage.setItem(MODEL_STORAGE_NAME, model.value)
   }
 
+  const loadModels = async (): Promise<readonly ChatModelOption[]> => {
+    if (models.value.length === 0) models.value = await fetchChatModels()
+    return models.value
+  }
+
   // A change that went through leaves a picture of its file under its step.
   const runStep = async (call: ChatToolCall): Promise<string> => {
     const result = await runTool(call, tabFiles)
@@ -160,11 +179,22 @@ export const useAiChat = () => {
     return result
   }
 
-  // Asks, runs the tools the model called, and asks again, until it answers in words.
-  const converse = async (round: number): Promise<void> => {
+  // Asks, runs the tools the model called, and asks again, until it answers in words. A model that
+  // fails (no credit, busy, gone) gives way to the next free one, which then stays chosen.
+  const converse = async (round: number, triedModels: readonly string[]): Promise<void> => {
     const completion = await askModel(key.value, model.value, messages.value)
     if (completion.kind === 'error') {
-      error.value = completion.message
+      const tried = [...triedModels, model.value]
+      const fallback = canTryAnotherModel(completion.status)
+        ? nextModel(rankFreeModels(await loadModels()), tried)
+        : undefined
+      if (!fallback) {
+        error.value = completion.message
+        return
+      }
+      notice.value = `${model.value} could not answer (status ${completion.status}), so the chat switched to the free model ${fallback}.`
+      saveModel(fallback)
+      await converse(round, tried)
       return
     }
     const { content, reasoning, toolCalls } = completion
@@ -185,15 +215,16 @@ export const useAiChat = () => {
       }))
     )
     messages.value = [...messages.value, ...results]
-    await converse(round + 1)
+    await converse(round + 1, [])
   }
 
   const send = async (text: string): Promise<void> => {
     if (isBusy.value || text.trim() === '' || key.value === '') return
     isBusy.value = true
     error.value = undefined
+    notice.value = undefined
     messages.value = [...messages.value, { role: 'user', content: text.trim() }]
-    await converse(1)
+    await converse(1, [])
     isBusy.value = false
   }
 
@@ -202,6 +233,9 @@ export const useAiChat = () => {
     model,
     messages,
     previews,
+    models,
+    notice,
+    loadModels,
     isTabOnly,
     isBusy,
     error,

@@ -5,6 +5,7 @@ import { z } from 'zod'
 import type {
   ChatCompletion,
   ChatMessage,
+  ChatModelOption,
   ChatStep,
   ChatToolCall,
   ChatToolInput,
@@ -12,8 +13,16 @@ import type {
 } from './aiChatTypes.ts'
 
 export const OPENROUTER_CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions'
+export const OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models'
+// Free models are tried in this order when the chosen one fails: the first word an id or name holds.
+export const FREE_MODEL_PREFERENCE = ['deepseek', 'sonnet', 'flash'] as const
 export const DEFAULT_CHAT_MODEL = 'anthropic/claude-sonnet-4.5'
 export const MAX_TOOL_ROUNDS = 12
+// Without a cap OpenRouter reserves the model's whole output limit (64,000 tokens for some) against
+// the key's credit, and refuses a key with little credit left. A layout batch fits well within this.
+export const MAX_REPLY_TOKENS = 8192
+const HTTP_PAYMENT_REQUIRED = 402
+const CREDIT_HINT = ' Choose a cheaper model in the list below, or a free one, marked free.'
 
 const HTTP_OK = 200
 
@@ -110,6 +119,7 @@ export const buildChatRequestBody = (
   messages: readonly ChatMessage[]
 ): Record<string, unknown> => ({
   model,
+  max_tokens: MAX_REPLY_TOKENS,
   tools: CHAT_TOOLS,
   messages: [{ role: 'system' as const, content: SYSTEM_PROMPT }, ...messages].map(toWireMessage)
 })
@@ -137,11 +147,13 @@ export const readChatCompletion = (status: number, body: unknown): ChatCompletio
     }
   }
   const failure = errorSchema.safeParse(body)
+  const message = failure.success
+    ? failure.data.error.message
+    : `OpenRouter answered with status ${status}.`
   return {
     kind: 'error',
-    message: failure.success
-      ? failure.data.error.message
-      : `OpenRouter answered with status ${status}.`
+    status,
+    message: status === HTTP_PAYMENT_REQUIRED ? `${message}${CREDIT_HINT}` : message
   }
 }
 
@@ -280,3 +292,97 @@ export const applyChatOperations = (
     ? { ok: true, document: result.document, createdNodeIds: prepared.createdNodeIds }
     : { ok: false, message: result.error }
 }
+
+const HTTP_UNAUTHORIZED = 401
+const HTTP_FORBIDDEN = 403
+
+/**
+ * Whether another model could answer where this one failed. A rejected key fails on every model.
+ * @param status - The status OpenRouter answered with; 0 when it could not be reached.
+ * @returns True when trying the next model makes sense.
+ */
+export const canTryAnotherModel = (status: number): boolean =>
+  status !== 0 && status !== HTTP_UNAUTHORIZED && status !== HTTP_FORBIDDEN
+
+const modelListSchema = z.object({
+  data: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string().optional(),
+      created: z.number().optional(),
+      pricing: z.object({ prompt: z.string(), completion: z.string() }).partial().optional(),
+      supported_parameters: z.array(z.string()).optional()
+    })
+  )
+})
+
+const isFree = (price: string | undefined): boolean => price !== undefined && Number(price) === 0
+
+/**
+ * Reads OpenRouter's model list into the models the chat can use: those that call tools, newest
+ * first, as the model picker lists them.
+ * @param body - The parsed answer of the models endpoint.
+ * @returns The models; none when the answer is not a model list.
+ */
+export const readChatModels = (body: unknown): readonly ChatModelOption[] => {
+  const parsed = modelListSchema.safeParse(body)
+  if (!parsed.success) return []
+  return parsed.data.data
+    .filter((model) => (model.supported_parameters ?? []).includes('tools'))
+    .toSorted((first, second) => (second.created ?? 0) - (first.created ?? 0))
+    .map((model) => ({
+      id: model.id,
+      name: model.name ?? model.id,
+      isFree: isFree(model.pricing?.prompt) && isFree(model.pricing?.completion)
+    }))
+}
+
+/**
+ * The free models to fall back on, in order of preference.
+ * @param models - The models the chat can use, newest first.
+ * @param preference - Words to look for in a model's id or name; earlier words come first.
+ * @returns Model ids, preferred first; within a word, and for models that match none, newest first.
+ */
+export const rankFreeModels = (
+  models: readonly ChatModelOption[],
+  preference: readonly string[] = FREE_MODEL_PREFERENCE
+): readonly string[] => {
+  const rankOf = (text: string): number => {
+    const index = preference.findIndex((word) => text.toLowerCase().includes(word))
+    return index === -1 ? preference.length : index
+  }
+  return models
+    .filter((model) => model.isFree)
+    .map((model, order) => ({ id: model.id, rank: rankOf(`${model.id} ${model.name}`), order }))
+    .toSorted((first, second) => first.rank - second.rank || first.order - second.order)
+    .map((model) => model.id)
+}
+
+const MAX_LISTED_MODELS = 60
+
+/**
+ * The models the picker shows for what was typed in its search.
+ * @param models - The models the chat can use, newest first.
+ * @param search - The search text; empty shows the newest.
+ * @returns Up to sixty models whose id or name holds the text.
+ */
+export const searchChatModels = (
+  models: readonly ChatModelOption[],
+  search: string
+): readonly ChatModelOption[] => {
+  const needle = search.trim().toLowerCase()
+  return models
+    .filter((model) => `${model.id} ${model.name}`.toLowerCase().includes(needle))
+    .slice(0, MAX_LISTED_MODELS)
+}
+
+/**
+ * The model to try after one failed.
+ * @param candidates - Free models in order of preference.
+ * @param tried - Models already tried for this message.
+ * @returns The first candidate not yet tried, or undefined when none is left.
+ */
+export const nextModel = (
+  candidates: readonly string[],
+  tried: readonly string[]
+): string | undefined => candidates.find((candidate) => !tried.includes(candidate))

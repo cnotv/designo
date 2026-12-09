@@ -38,6 +38,14 @@ The chat runs on [OpenRouter](https://openrouter.ai). Paste your own OpenRouter 
 kept in this browser's local storage and goes only to OpenRouter, never to the Designo server.
 **Remove key** forgets it.
 
+**Model** above the message box picks the model: the list comes from OpenRouter, newest first, with
+only the models that can build a design (those that call tools); search it by name or id, and the
+free ones carry a **free** badge. If the chosen model cannot answer, because the key has too little
+credit, the model is busy or it is gone, the chat moves on its own to the next free model, DeepSeek
+first, then Sonnet, then Flash, then any other, says so, and keeps that model chosen. Each reply is
+capped at 8,192 tokens, so a key with little credit is not refused for the model's whole output
+limit.
+
 Describe a design and the assistant creates a new file in your account and builds it with the same
 operations an agent uses through the MCP server. The page shows each step as it happens (a spinner
 while it runs, a tick when it is done), a **Thinking** section with what the model said while it
