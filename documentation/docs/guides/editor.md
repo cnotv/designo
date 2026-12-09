@@ -30,12 +30,18 @@ come from the server's settings.
 
 ## AI chat
 
-**AI chat** in the account menu opens a chat with a model on [OpenRouter](https://openrouter.ai).
-Paste your own OpenRouter API key once: it is kept in this browser's local storage and goes only to
-OpenRouter, never to the Designo server. **Remove key** forgets it. Describe a design and the
-assistant creates a new file and builds it with the same operations an agent uses through the MCP
-server, so it appears on the canvas, undoes like any edit and belongs to your account. Where the
-server asks you to sign in the menu is there; a static demo has no account menu, so no chat.
+**AI chat** in the account menu opens a chat panel at the bottom right of the canvas. It is not a
+dialog: it stays open while you work, and the same item closes it. The chat runs on
+[OpenRouter](https://openrouter.ai). Paste your own OpenRouter API key once: it is kept in this
+browser's local storage and goes only to OpenRouter, never to the Designo server. **Remove key**
+forgets it.
+
+Describe a design and the assistant creates a new file and builds it with the same operations an
+agent uses through the MCP server, so it appears on the canvas, undoes like any edit and belongs to
+your account. The chat shows each step as it happens (a spinner while it runs, a tick when it is
+done), a **Thinking** section with what the model said while it worked, and after each change a
+preview image of the file as it stands. The conversation is cleared when you sign out. A static demo
+has no account menu, so no chat.
 
 ## Panels and files
 
