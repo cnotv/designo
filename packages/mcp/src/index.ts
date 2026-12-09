@@ -8,4 +8,4 @@ export type {
   RasterizerOptions,
   RenderLimits
 } from './types.ts'
-export { getThumbnailTool } from './tools.ts'
+export { drawFileThumbnail } from './tools.ts'

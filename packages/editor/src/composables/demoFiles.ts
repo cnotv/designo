@@ -1,3 +1,4 @@
+import { exportNodeToSvg } from '@designo/exporter'
 import {
   applyOperations,
   createDocument,
@@ -92,6 +93,13 @@ export const createDemoFiles = (state: {
 
   return {
     libraries: createDemoLibraries(readDocuments),
+    // With no server to draw a PNG, the browser draws the page's SVG.
+    thumbnailUrl: (fileId: string): string | undefined => {
+      const document = readDocuments().find((entry) => entry.id === fileId)
+      return document
+        ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(exportNodeToSvg(document, document.rootId))}`
+        : undefined
+    },
     start: (): void => {
       documents.value = createSampleDocuments()
       open(documents.value[0]?.id)

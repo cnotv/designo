@@ -22,8 +22,8 @@ const drawingQueue: { value: Promise<unknown> } = { value: Promise.resolve() }
 
 const drawThumbnail = async (dataDirectory: string, fileId: string): Promise<Buffer> => {
   // Loaded on the first thumbnail, as the MCP endpoint does: it brings a native renderer.
-  const { getThumbnailTool } = await import('@designo/mcp')
-  return getThumbnailTool(
+  const { drawFileThumbnail } = await import('@designo/mcp')
+  return drawFileThumbnail(
     { dataDirectory, generateId: createShortId },
     { fileId, width: THUMBNAIL_WIDTH }
   )

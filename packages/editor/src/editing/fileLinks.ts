@@ -7,6 +7,8 @@ import {
 } from './shareLinks.ts'
 
 const FILE_PARAMETER = 'file'
+const VIEW_PARAMETER = 'view'
+const FILES_VIEW = 'files'
 
 /**
  * Reads which file a page address asks for.
@@ -48,3 +50,35 @@ export const signInLink = (search: string): string => {
     : `/?${new URLSearchParams({ [FILE_PARAMETER]: fileId ?? '' })}`
   return `${SIGN_IN_ROUTE}?${new URLSearchParams({ return_to: returnPath })}`
 }
+
+/**
+ * Whether a page address shows the files view rather than the editor.
+ * @param search - The page's query string.
+ * @returns True for `?view=files`.
+ */
+export const isFilesViewSearch = (search: string): boolean =>
+  new URLSearchParams(search).get(VIEW_PARAMETER) === FILES_VIEW
+
+/**
+ * Builds the address of the files view, or of the editor when it closes, keeping the open file.
+ * @param href - The page's current address.
+ * @param isOpen - Whether the files view shows.
+ * @returns The full link.
+ */
+export const filesViewLink = (href: string, isOpen: boolean): string => {
+  const url = new URL(href)
+  if (isOpen) url.searchParams.set(VIEW_PARAMETER, FILES_VIEW)
+  else url.searchParams.delete(VIEW_PARAMETER)
+  return url.href
+}
+
+/**
+ * The address of a file's thumbnail. The save time is in it, so a browser keeps a picture until
+ * the file changes and then asks for the new one.
+ * @param summary - The file.
+ * @param summary.id - Its id.
+ * @param summary.updatedAt - When it was last saved.
+ * @returns The path of the PNG.
+ */
+export const thumbnailPath = (summary: { id: string; updatedAt: number }): string =>
+  `/api/files/${encodeURIComponent(summary.id)}/thumbnail?v=${summary.updatedAt}`

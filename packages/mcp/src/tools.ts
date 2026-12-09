@@ -510,20 +510,20 @@ export const getScreenshotTool = async (
 }
 
 /**
- * Draws a file's first page as a PNG no wider than asked, for a preview of the file in a list. A
- * page narrower than that is drawn at its own size.
+ * Draws a file's first page as a PNG as wide as asked, for a preview of the file in a list. A
+ * small page is drawn larger, up to the most the renderer allows, so it stays sharp.
  * @param context - Where files live and how text is laid out.
  * @param input - The file and the widest the picture may be, in pixels.
  * @returns The PNG bytes.
  */
-export const getThumbnailTool = async (
+export const drawFileThumbnail = async (
   context: DesignoToolContext,
   input: { fileId: string; width: number }
 ): Promise<Buffer> => {
   const document = await readDocument(context.dataDirectory, input.fileId)
   const page = document.nodes[document.rootId]
   const pageWidth = page ? getExportBounds(document, page).width : 0
-  const scale = pageWidth > input.width ? input.width / pageWidth : 1
+  const scale = pageWidth > 0 ? input.width / pageWidth : 1
   const image = await getScreenshotTool(context, { fileId: input.fileId, scale })
   return Buffer.from(image.data, 'base64')
 }

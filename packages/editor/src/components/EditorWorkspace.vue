@@ -7,6 +7,7 @@ import { cn } from '@/lib/utilities'
 import DesignCanvas from './DesignCanvas.vue'
 import EditorToolbar from './EditorToolbar.vue'
 import FilesPanel from './FilesPanel.vue'
+import FilesView from './FilesView.vue'
 import LayersPanel from './LayersPanel.vue'
 import PagesPanel from './PagesPanel.vue'
 import ComponentsPanel from './ComponentsPanel.vue'
@@ -20,6 +21,7 @@ import { useCanvasInteractionStore } from '../stores/canvasInteraction.ts'
 import { useEditorStore } from '../stores/editor.ts'
 import { useExportStore } from '../stores/export.ts'
 import { useFilesStore } from '../stores/files.ts'
+import { useFilesViewStore } from '../stores/filesView.ts'
 import { disposeWorkspaceStores } from '../stores/workspace.ts'
 import type { SignedInAccount } from '../editing/types.ts'
 
@@ -27,10 +29,16 @@ const props = defineProps<{ account?: SignedInAccount }>()
 const emit = defineEmits<{ accessRefused: []; signOut: [] }>()
 
 const files = useFilesStore()
+const filesView = useFilesViewStore()
 const editor = useEditorStore()
 const interaction = useCanvasInteractionStore()
 const exporter = useExportStore()
-useEditorShortcuts(editor, toRef(interaction, 'spaceHeld'), exporter.run)
+useEditorShortcuts(
+  editor,
+  toRef(interaction, 'spaceHeld'),
+  exporter.run,
+  toRef(filesView, 'isOpen')
+)
 watch(
   () => files.accessRefused,
   (refused) => {
@@ -131,6 +139,10 @@ const gridColumns = computed(
       >
         <PropertiesPanel />
       </aside>
+
+      <!-- Over the panels and the canvas rather than in their place, so closing it keeps the editor
+           as it was. -->
+      <FilesView v-if="filesView.isOpen" class="z-30 col-start-1 col-end-4 row-start-2" />
     </div>
   </TooltipProvider>
 </template>

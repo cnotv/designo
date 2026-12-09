@@ -175,13 +175,16 @@ const handlePlainKey = (editor: EditorStore, event: KeyboardEvent): boolean =>
  * @param editor - The editor state.
  * @param spaceHeld - Set while the space bar is down, which turns a drag into a pan.
  * @param exportSelection - Exports with the last-used settings.
+ * @param isCanvasHidden - True while another view covers the canvas, whose keys are then left alone.
  */
 export const useEditorShortcuts = (
   editor: EditorStore,
   spaceHeld: Ref<boolean>,
-  exportSelection: () => void
+  exportSelection: () => void,
+  isCanvasHidden: Ref<boolean>
 ): void => {
   const onKeyDown = (event: KeyboardEvent): void => {
+    if (isCanvasHidden.value) return
     if (isTypingTarget(event.target)) {
       // Escape leaves a panel field, so the next shortcut reaches the canvas.
       if (event.key === 'Escape' && event.target instanceof HTMLElement) event.target.blur()

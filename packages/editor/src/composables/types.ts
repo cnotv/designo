@@ -11,7 +11,14 @@ import type {
 } from '@designo/core'
 import type { AtsReport } from '@designo/ats'
 import type { PdfImportReport } from '@designo/pdf-import'
-import type { DocumentSummary, LibraryFile, LibraryLinks, LibraryStatus } from '@designo/storage'
+import type {
+  DocumentSummary,
+  FilesPage,
+  FilesPageRequest,
+  LibraryFile,
+  LibraryLinks,
+  LibraryStatus
+} from '@designo/storage'
 import type { LiveApplyResult, PresenceEntry, PresenceState, PresenceUser } from '@designo/sync'
 import type { ComputedRef, Ref } from 'vue'
 import type {
@@ -98,6 +105,10 @@ export interface DesignoFiles {
   renameFile: (fileId: string, typedName: string) => void
   /** Removes a file from the server; in the demo, from the list in this tab. */
   deleteFile: (fileId: string) => Promise<void>
+  /** One page of the file list; undefined when the server does not answer. */
+  fetchFilesPage: (request: FilesPageRequest) => Promise<FilesPage | undefined>
+  /** Where a picture of the file's first page, as last saved, is drawn from. */
+  thumbnailUrl: (summary: DocumentSummary) => string | undefined
   /** Sends a batch the editor has already applied locally; ignored in the demo. */
   saveOperations: (operations: readonly DesignOperation[]) => void
   /** True while the open file is live, so others' edits arrive at once. */
