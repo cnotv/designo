@@ -15,6 +15,7 @@ import {
   PanelRight,
   Redo2,
   Share2,
+  Sparkles,
   Square,
   Type,
   Undo2
@@ -30,6 +31,7 @@ import { useEditorStore } from '../stores/editor.ts'
 import { useFilesStore } from '../stores/files.ts'
 import { useIsNarrow } from '../composables/useIsNarrow.ts'
 import { useImageInsertion } from '../composables/useImageInsertion.ts'
+import { CHAT_PAGE_PATH } from '../editing/fileLinks.ts'
 import type { SignedInAccount, Tool } from '../editing/types.ts'
 import AccountMenu from './AccountMenu.vue'
 import ShareDialog from './ShareDialog.vue'
@@ -203,6 +205,16 @@ const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}
       <span v-else-if="isDemo" class="text-muted-foreground max-md:hidden"
         >Demo: edits stay in this tab</span
       >
+      <!-- The chat needs a server to save its files, which the static demo does not have. -->
+      <Tooltip v-if="!isDemo">
+        <TooltipTrigger as-child>
+          <Button as="a" :href="CHAT_PAGE_PATH" variant="ghost" size="sm" aria-label="AI chat">
+            <Sparkles />
+            <span class="max-md:hidden">AI chat</span>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Describe a design and let AI build it</TooltipContent>
+      </Tooltip>
       <SettingsMenu
         v-if="isNarrow"
         :can-share="canShare"

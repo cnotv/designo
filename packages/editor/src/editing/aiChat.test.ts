@@ -115,7 +115,7 @@ describe('buildChatTranscript', () => {
       {
         kind: 'assistant',
         thinking: ['A poster needs a frame.', 'I will make the file.'],
-        steps: [{ id: 'c1', label: 'Create the file "Poster"', status: 'done' }],
+        steps: [{ id: 'c1', label: 'Create the file "Poster"', status: 'done', fileId: 'f' }],
         answer: ''
       },
       {

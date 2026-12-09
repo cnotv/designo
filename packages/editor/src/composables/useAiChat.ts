@@ -53,7 +53,6 @@ const previewOf = async (fileId: string): Promise<string | undefined> => {
 
 const runTool = async (
   call: ChatToolCall,
-  onFileCreated: (fileId: string) => void,
   onChanged: (callId: string, fileId: string) => Promise<void>
 ): Promise<string> => {
   const read = readToolInput(call.name, call.argumentsJson)
@@ -62,7 +61,6 @@ const runTool = async (
     const response = await postJson(FILES_ROUTE, { name: read.input.fileName })
     const created = createdFileSchema.safeParse(response?.ok ? await readJson(response) : undefined)
     if (!created.success) return describeFailure(response)
-    onFileCreated(created.data.fileId)
     return JSON.stringify(created.data)
   }
   const route = `${FILES_ROUTE}/${encodeURIComponent(read.input.fileId)}/operations`
@@ -91,10 +89,9 @@ const askModel = async (
 /**
  * The AI chat: a conversation with a model on OpenRouter, using the visitor's own key, whose
  * tools create a file and change it through the same endpoints the editor saves with.
- * @param onFileCreated - Called with the id of each file the assistant creates, to open it.
  * @returns The key, the conversation and the ways to change them.
  */
-export const useAiChat = (onFileCreated: (fileId: string) => void) => {
+export const useAiChat = () => {
   const key = ref(readStored(KEY_STORAGE_NAME) ?? '')
   const model = ref(readStored(MODEL_STORAGE_NAME) ?? DEFAULT_CHAT_MODEL)
   const messages = ref<readonly ChatMessage[]>([])
@@ -144,7 +141,7 @@ export const useAiChat = (onFileCreated: (fileId: string) => void) => {
       toolCalls.map(async (call) => ({
         role: 'tool' as const,
         toolCallId: call.id,
-        content: await runTool(call, onFileCreated, recordPreview)
+        content: await runTool(call, recordPreview)
       }))
     )
     messages.value = [...messages.value, ...results]

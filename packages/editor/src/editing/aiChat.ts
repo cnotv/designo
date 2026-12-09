@@ -192,6 +192,17 @@ export const describeToolCall = (call: ChatToolCall): string => {
     : `Apply ${read.input.operations.length} operations`
 }
 
+const createdFileIdSchema = z.object({ fileId: z.string() })
+
+// A new file's id is in the result of the call that made it; a change names its file itself.
+const fileIdOfStep = (call: ChatToolCall, result: string | undefined): string | undefined => {
+  const read = readToolInput(call.name, call.argumentsJson)
+  if (!read.ok || result === undefined || result.startsWith(FAILURE_PREFIX)) return undefined
+  if (read.input.name === 'apply_operations') return read.input.fileId
+  const created = createdFileIdSchema.safeParse(parseJson(result))
+  return created.success ? created.data.fileId : undefined
+}
+
 const toStep = (
   call: ChatToolCall,
   messages: readonly ChatMessage[],
@@ -199,13 +210,16 @@ const toStep = (
 ): ChatStep => {
   const result = messages.find(
     (message) => message.role === 'tool' && message.toolCallId === call.id
-  )
-  const status = !result ? 'running' : result.content.startsWith(FAILURE_PREFIX) ? 'failed' : 'done'
+  )?.content
+  const status =
+    result === undefined ? 'running' : result.startsWith(FAILURE_PREFIX) ? 'failed' : 'done'
   const previewUrl = previews[call.id]
+  const fileId = fileIdOfStep(call, result)
   return {
     id: call.id,
     label: describeToolCall(call),
     status,
+    ...(fileId ? { fileId } : {}),
     ...(previewUrl ? { previewUrl } : {})
   }
 }

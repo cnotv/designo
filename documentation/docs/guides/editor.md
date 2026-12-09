@@ -30,18 +30,27 @@ come from the server's settings.
 
 ## AI chat
 
-**AI chat** in the account menu opens a chat panel at the bottom right of the canvas. It is not a
-dialog: it stays open while you work, and the same item closes it. The chat runs on
-[OpenRouter](https://openrouter.ai). Paste your own OpenRouter API key once: it is kept in this
-browser's local storage and goes only to OpenRouter, never to the Designo server. **Remove key**
-forgets it.
+The **AI chat** button (the sparkle in the toolbar) opens the chat page at `/?view=chat`. It is a
+page of its own, made for a phone first: it loads none of the editor, so it starts fast on a slow
+connection. The arrow at the top goes back to the editor.
 
-Describe a design and the assistant creates a new file and builds it with the same operations an
-agent uses through the MCP server, so it appears on the canvas, undoes like any edit and belongs to
-your account. The chat shows each step as it happens (a spinner while it runs, a tick when it is
-done), a **Thinking** section with what the model said while it worked, and after each change a
-preview image of the file as it stands. The conversation is cleared when you sign out. A static demo
-has no account menu, so no chat.
+The chat runs on [OpenRouter](https://openrouter.ai). Paste your own OpenRouter API key once: it is
+kept in this browser's local storage and goes only to OpenRouter, never to the Designo server.
+**Remove key** forgets it.
+
+Describe a design and the assistant creates a new file in your account and builds it with the same
+operations an agent uses through the MCP server. The page shows each step as it happens (a spinner
+while it runs, a tick when it is done), a **Thinking** section with what the model said while it
+worked, and after each change a preview of the file as it stands. **Open file**, or a tap on the
+preview, opens that file in the editor to inspect it. The static demo has no server to keep files,
+so it has no chat button.
+
+### Install it as an app
+
+The site is a web app you can install. On Android, Chrome offers **Install app** (or **Add to Home
+screen**) in its menu; on an iPhone, Safari's Share menu has **Add to Home Screen**; on a desktop,
+Chrome and Edge show an install icon in the address bar. The installed app opens straight on the
+chat page, full screen, and signing in from it brings you back to the chat.
 
 ## Panels and files
 

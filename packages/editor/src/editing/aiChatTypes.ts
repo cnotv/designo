@@ -30,6 +30,8 @@ export interface ChatStep {
   id: string
   label: string
   status: 'running' | 'done' | 'failed'
+  /** The file the step made or changed, to open it in the editor. */
+  fileId?: string
   /** An image of the file after this step changed it, as a data address. */
   previewUrl?: string
 }
