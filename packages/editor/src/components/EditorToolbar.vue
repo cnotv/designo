@@ -205,8 +205,7 @@ const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}
       <span v-else-if="isDemo" class="text-muted-foreground max-md:hidden"
         >Demo: edits stay in this tab</span
       >
-      <!-- The chat needs a server to save its files, which the static demo does not have. -->
-      <Tooltip v-if="!isDemo">
+      <Tooltip>
         <TooltipTrigger as-child>
           <Button as="a" :href="CHAT_PAGE_PATH" variant="ghost" size="sm" aria-label="AI chat">
             <Sparkles />

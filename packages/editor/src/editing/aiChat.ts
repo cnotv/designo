@@ -1,3 +1,6 @@
+import { applyOperations, type DesignDocument } from '@designo/core'
+import { prepareOperations } from '@designo/storage/prepareOperations'
+import { fileOperationBatchSchema } from '@designo/storage/schemas'
 import { z } from 'zod'
 import type {
   ChatCompletion,
@@ -250,3 +253,30 @@ export const buildChatTranscript = (
       }
     ]
   })
+
+/**
+ * Applies the operations of a chat step to a document held in the tab, as the server would to a
+ * file: checked by the same schema, nothing applied if one fails. The static demo has no server.
+ * @param document - The document as it is.
+ * @param operations - The operations as the model wrote them.
+ * @param generateId - Makes ids for created nodes that came without one.
+ * @returns The changed document and the ids it created, or the reason it was refused.
+ */
+export const applyChatOperations = (
+  document: DesignDocument,
+  operations: readonly Record<string, unknown>[],
+  generateId: (prefix: string) => string
+):
+  | { ok: true; document: DesignDocument; createdNodeIds: string[] }
+  | { ok: false; message: string } => {
+  const parsed = fileOperationBatchSchema.safeParse(operations)
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]
+    return { ok: false, message: `${issue?.path.join('.') ?? ''}: ${issue?.message ?? 'invalid'}` }
+  }
+  const prepared = prepareOperations(parsed.data, generateId)
+  const result = applyOperations(document, prepared.operations)
+  return result.ok
+    ? { ok: true, document: result.document, createdNodeIds: prepared.createdNodeIds }
+    : { ok: false, message: result.error }
+}

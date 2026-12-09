@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { createDocument } from '@designo/core'
 import {
+  applyChatOperations,
   buildChatRequestBody,
   buildChatTranscript,
   readChatCompletion,
@@ -138,5 +140,37 @@ describe('buildChatTranscript', () => {
   it('shows a step as running until its result arrives', () => {
     const [, working] = buildChatTranscript(conversation.slice(0, 2), {})
     expect(working).toMatchObject({ steps: [{ status: 'running' }] })
+  })
+})
+
+describe('applyChatOperations', () => {
+  const empty = createDocument('file-1', 'Poster', 'page-1')
+  let counter = 0
+  const generateId = (prefix: string): string => `${prefix}-${(counter += 1)}`
+
+  it('applies a batch, giving ids to nodes that came without one', () => {
+    const applied = applyChatOperations(
+      empty,
+      [
+        {
+          kind: 'create',
+          id: 'hero',
+          type: 'frame',
+          parentId: 'page-1',
+          properties: { width: 100 }
+        },
+        { kind: 'create', type: 'rectangle', parentId: 'hero' }
+      ],
+      generateId
+    )
+    expect(applied).toMatchObject({ ok: true, createdNodeIds: ['hero', 'rectangle-1'] })
+    expect(applied.ok && applied.document.nodes.hero?.width).toBe(100)
+  })
+
+  it('refuses an operation the schema rejects, and one the document cannot take', () => {
+    expect(applyChatOperations(empty, [{ kind: 'explode' }], generateId).ok).toBe(false)
+    expect(
+      applyChatOperations(empty, [{ kind: 'delete', id: 'missing' }], generateId)
+    ).toMatchObject({ ok: false })
   })
 })

@@ -1,8 +1,10 @@
+import { createDocument, type DesignDocument } from '@designo/core'
 import { exportNodeToSvg } from '@designo/exporter'
 import { storedDocumentSchema } from '@designo/storage/schemas'
-import { ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 import { z } from 'zod'
 import {
+  applyChatOperations,
   buildChatRequestBody,
   DEFAULT_CHAT_MODEL,
   MAX_TOOL_ROUNDS,
@@ -11,6 +13,7 @@ import {
   readToolInput
 } from '../editing/aiChat.ts'
 import type { ChatMessage, ChatToolCall } from '../editing/aiChatTypes.ts'
+import { createNodeId } from '../lib/nodeIds.ts'
 
 // The key never leaves this browser except in the request to OpenRouter itself.
 const KEY_STORAGE_NAME = 'designo.openrouterKey'
@@ -38,37 +41,64 @@ const describeFailure = async (response: Response | undefined): Promise<string> 
   return `Failed: ${reason.success ? reason.data.error : 'the server could not be reached'}`
 }
 
-// An image of the file as it is now, as a data address an <img> can show: an image runs no script.
-const previewOf = async (fileId: string): Promise<string | undefined> => {
+const isJsonResponse = (response: Response | undefined): response is Response =>
+  Boolean(response?.headers.get('content-type')?.includes('application/json'))
+
+// The documents of a tab with no server behind it, as on the static demo, by file id.
+type TabFiles = Ref<Readonly<Record<string, DesignDocument>>>
+
+// An image of a document, as a data address an <img> can show: an image runs no script.
+const svgDataUrl = (document: DesignDocument): string =>
+  `data:image/svg+xml;charset=utf-8,${encodeURIComponent(exportNodeToSvg(document, document.rootId))}`
+
+const previewOf = async (fileId: string, tabFiles: TabFiles): Promise<string | undefined> => {
+  const tabDocument = tabFiles.value[fileId]
+  if (tabDocument) return svgDataUrl(tabDocument)
   const response = await fetch(`${FILES_ROUTE}/${encodeURIComponent(fileId)}`).catch(
     () => undefined
   )
   const document = storedDocumentSchema.safeParse(
     response?.ok ? await readJson(response) : undefined
   )
-  if (!document.success) return undefined
-  const svg = exportNodeToSvg(document.data, document.data.rootId)
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+  return document.success ? svgDataUrl(document.data) : undefined
 }
 
-const runTool = async (
-  call: ChatToolCall,
-  onChanged: (callId: string, fileId: string) => Promise<void>
-): Promise<string> => {
-  const read = readToolInput(call.name, call.argumentsJson)
-  if (!read.ok) return `Failed: ${read.message}`
-  if (read.input.name === 'create_file') {
-    const response = await postJson(FILES_ROUTE, { name: read.input.fileName })
-    const created = createdFileSchema.safeParse(response?.ok ? await readJson(response) : undefined)
-    if (!created.success) return describeFailure(response)
-    return JSON.stringify(created.data)
+// No server answered with JSON, so the file is made in the tab instead, as the demo editor does.
+const createFile = async (fileName: string, tabFiles: TabFiles): Promise<string> => {
+  const response = await postJson(FILES_ROUTE, { name: fileName })
+  if (!isJsonResponse(response)) {
+    const fileId = createNodeId('file')
+    const pageId = createNodeId('page')
+    tabFiles.value = { ...tabFiles.value, [fileId]: createDocument(fileId, fileName, pageId) }
+    return JSON.stringify({ fileId, pageId })
   }
-  const route = `${FILES_ROUTE}/${encodeURIComponent(read.input.fileId)}/operations`
-  const response = await postJson(route, { operations: read.input.operations })
-  if (!response?.ok) return describeFailure(response)
-  const result = JSON.stringify(await readJson(response))
-  await onChanged(call.id, read.input.fileId)
-  return result
+  const created = createdFileSchema.safeParse(response.ok ? await readJson(response) : undefined)
+  return created.success ? JSON.stringify(created.data) : describeFailure(response)
+}
+
+const applyToFile = async (
+  fileId: string,
+  operations: readonly Record<string, unknown>[],
+  tabFiles: TabFiles
+): Promise<string> => {
+  const tabDocument = tabFiles.value[fileId]
+  if (tabDocument) {
+    const applied = applyChatOperations(tabDocument, operations, createNodeId)
+    if (!applied.ok) return `Failed: ${applied.message}`
+    tabFiles.value = { ...tabFiles.value, [fileId]: applied.document }
+    return JSON.stringify({ createdNodeIds: applied.createdNodeIds })
+  }
+  const route = `${FILES_ROUTE}/${encodeURIComponent(fileId)}/operations`
+  const response = await postJson(route, { operations })
+  return response?.ok ? JSON.stringify(await readJson(response)) : describeFailure(response)
+}
+
+const runTool = (call: ChatToolCall, tabFiles: TabFiles): Promise<string> => {
+  const read = readToolInput(call.name, call.argumentsJson)
+  if (!read.ok) return Promise.resolve(`Failed: ${read.message}`)
+  return read.input.name === 'create_file'
+    ? createFile(read.input.fileName, tabFiles)
+    : applyToFile(read.input.fileId, read.input.operations, tabFiles)
 }
 
 const askModel = async (
@@ -99,6 +129,9 @@ export const useAiChat = () => {
   const previews = ref<Readonly<Record<string, string>>>({})
   const isBusy = ref(false)
   const error = ref<string>()
+  const tabFiles: TabFiles = ref({})
+  // True once a file was made in the tab: there is no server file to open in the editor.
+  const isTabOnly = computed(() => Object.keys(tabFiles.value).length > 0)
 
   const saveKey = (value: string): void => {
     key.value = value.trim()
@@ -115,9 +148,16 @@ export const useAiChat = () => {
     localStorage.setItem(MODEL_STORAGE_NAME, model.value)
   }
 
-  const recordPreview = async (callId: string, fileId: string): Promise<void> => {
-    const preview = await previewOf(fileId)
-    if (preview) previews.value = { ...previews.value, [callId]: preview }
+  // A change that went through leaves a picture of its file under its step.
+  const runStep = async (call: ChatToolCall): Promise<string> => {
+    const result = await runTool(call, tabFiles)
+    const read = readToolInput(call.name, call.argumentsJson)
+    if (result.startsWith('Failed:') || !read.ok || read.input.name !== 'apply_operations') {
+      return result
+    }
+    const preview = await previewOf(read.input.fileId, tabFiles)
+    if (preview) previews.value = { ...previews.value, [call.id]: preview }
+    return result
   }
 
   // Asks, runs the tools the model called, and asks again, until it answers in words.
@@ -141,7 +181,7 @@ export const useAiChat = () => {
       toolCalls.map(async (call) => ({
         role: 'tool' as const,
         toolCallId: call.id,
-        content: await runTool(call, recordPreview)
+        content: await runStep(call)
       }))
     )
     messages.value = [...messages.value, ...results]
@@ -157,5 +197,17 @@ export const useAiChat = () => {
     isBusy.value = false
   }
 
-  return { key, model, messages, previews, isBusy, error, saveKey, clearKey, saveModel, send }
+  return {
+    key,
+    model,
+    messages,
+    previews,
+    isTabOnly,
+    isBusy,
+    error,
+    saveKey,
+    clearKey,
+    saveModel,
+    send
+  }
 }

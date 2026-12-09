@@ -41,9 +41,11 @@ kept in this browser's local storage and goes only to OpenRouter, never to the D
 Describe a design and the assistant creates a new file in your account and builds it with the same
 operations an agent uses through the MCP server. The page shows each step as it happens (a spinner
 while it runs, a tick when it is done), a **Thinking** section with what the model said while it
-worked, and after each change a preview of the file as it stands. **Open file**, or a tap on the
-preview, opens that file in the editor to inspect it. The static demo has no server to keep files,
-so it has no chat button.
+worked, and after each change a preview of the file as it stands. **Open file**, or a tap on the preview, opens that file in the editor to inspect it.
+
+On the static demo, with no Designo server behind it, the chat still works: it keeps its designs in
+the tab, says so on the page, and shows the previews without **Open file**, since there is no file
+to open. They are lost when the tab closes.
 
 ### Install it as an app
 
