@@ -34,6 +34,22 @@ describe('withoutTextOutlines', () => {
     expect(withoutTextOutlines([outline()], [text({})])).toEqual([])
   })
 
+  it('drops the outline of one word of a longer line that is held as one text', () => {
+    // Forty-five curves over a box that is a small part of a 200 wide line.
+    const word: RawShape = {
+      commands: Array.from({ length: 45 }, (_unused, index) => [
+        1,
+        60 + index,
+        22 + (index % 8)
+      ]).flat(),
+      fill: '#111827',
+      stroke: null,
+      strokeWidth: 0
+    }
+    const line = text({ text: 'A long line with a bold word', width: 200 })
+    expect(withoutTextOutlines([word], [line])).toEqual([])
+  })
+
   it('keeps a plain background rectangle behind the text', () => {
     const background: RawShape = {
       commands: [0, 0, 0, 1, 100, 0, 1, 100, 50, 1, 0, 50, 4],

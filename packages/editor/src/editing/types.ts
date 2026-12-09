@@ -429,3 +429,13 @@ export interface ThemeOption {
   value: ThemeChoice
   label: string
 }
+
+/** The part of a pasted HTML tree the editor reads: text, or an element with its inline style. */
+export type PastedNode =
+  | { kind: 'text'; text: string }
+  | {
+      kind: 'element'
+      tag: string
+      style: Readonly<Record<string, string>>
+      children: readonly PastedNode[]
+    }

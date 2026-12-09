@@ -38,6 +38,11 @@ const LINES: readonly FormattedLine[] = [
     words: [{ word: 'larger', style: { fontSize: 32 } }]
   },
   {
+    id: 'paste',
+    text: 'Paste formatted text here to keep its bold and colour.',
+    words: [{ word: 'Paste', style: { fontWeight: 700, fill: '#2a6fdb' } }]
+  },
+  {
     id: 'family',
     text: 'A serif word in a sans serif line.',
     words: [{ word: 'serif', style: { fontFamily: "'Playfair Display', serif" } }]

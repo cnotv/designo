@@ -17,7 +17,8 @@ import {
   readSelection,
   type SelectionOffsets
 } from '../editing/editableSelection.ts'
-import type { SpanStylePatch } from '../editing/types.ts'
+import { insertPastedText, readPastedText } from '../editing/pastedText.ts'
+import type { PastedNode, SpanStylePatch } from '../editing/types.ts'
 import { createBrowserFontStack } from '../rendering/text/fontFamilyList.ts'
 import { getSharedTextRuntime } from '../rendering/text/sharedTextEngine.ts'
 import FontPicker from './FontPicker.vue'
@@ -117,6 +118,37 @@ const onInput = (): void => {
   draftSpans.value = remapSpansForEdit(draftSpans.value, draft.value, next)
   draft.value = next
   repaintKeepingSelection()
+  syncSelection()
+}
+
+const toPastedNode = (domNode: Node): PastedNode =>
+  domNode instanceof HTMLElement
+    ? {
+        kind: 'element',
+        tag: domNode.tagName.toLowerCase(),
+        style: Object.fromEntries(
+          [...domNode.style].map((property) => [property, domNode.style.getPropertyValue(property)])
+        ),
+        children: [...domNode.childNodes].map(toPastedNode)
+      }
+    : { kind: 'text', text: domNode.textContent ?? '' }
+
+// The box takes plain text only, so formatted text is read from the clipboard's HTML and its
+// words keep their weight, style, colour, size and family as spans.
+const onPaste = async (event: ClipboardEvent): Promise<void> => {
+  const html = event.clipboardData?.getData('text/html')
+  const current = node.value
+  if (!html || !current) return
+  event.preventDefault()
+  const parsed = new DOMParser().parseFromString(html, 'text/html')
+  const pasted = readPastedText([...parsed.body.childNodes].map(toPastedNode), current)
+  const range = { ...readLiveSelection() }
+  const result = insertPastedText(draft.value, draftSpans.value, range, pasted)
+  draft.value = result.text
+  draftSpans.value = result.spans
+  await nextTick()
+  paint()
+  if (editable.value) placeSelection(editable.value, { start: result.caret, end: result.caret })
   syncSelection()
 }
 
@@ -306,6 +338,7 @@ const hasSpans = computed(() => draftSpans.value.length > 0)
     }"
     @keydown="onKeyDown"
     @input="onInput"
+    @paste="onPaste"
     @compositionstart="isComposing = true"
     @compositionend="onCompositionEnd"
     @blur="onBlur"
