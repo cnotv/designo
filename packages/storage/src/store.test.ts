@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { CURRENT_FORMAT_VERSION, createDocument } from '@designo/core'
@@ -27,6 +27,27 @@ describe('store', () => {
     await deleteDocument(dataDirectory, 'file-d')
     expect(await listDocuments(dataDirectory)).toEqual([])
     await expect(deleteDocument(dataDirectory, 'file-d')).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
+  it('lists an unchanged file without reading it again', async () => {
+    await writeDocument(dataDirectory, createDocument('file-c', 'Before', 'page-c'))
+    const filePath = path.join(dataDirectory, 'file-c.designo.json')
+    const stamp = new Date('2026-01-01T00:00:00Z')
+    await utimes(filePath, stamp, stamp)
+    await listDocuments(dataDirectory)
+    // Same size and stamp, so only a cached listing can still show the old name.
+    await writeFile(filePath, (await readFile(filePath, 'utf8')).replace('Before', 'Behind'))
+    await utimes(filePath, stamp, stamp)
+    expect((await listDocuments(dataDirectory)).map((summary) => summary.name)).toEqual(['Before'])
+  })
+
+  it('lists a file again once it changes', async () => {
+    await writeDocument(dataDirectory, createDocument('file-c', 'Before', 'page-c'))
+    await listDocuments(dataDirectory)
+    await writeDocument(dataDirectory, createDocument('file-c', 'After it changed', 'page-c'))
+    expect((await listDocuments(dataDirectory)).map((summary) => summary.name)).toEqual([
+      'After it changed'
+    ])
   })
 
   it('round-trips a document', async () => {

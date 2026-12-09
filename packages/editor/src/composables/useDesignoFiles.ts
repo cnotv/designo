@@ -224,9 +224,18 @@ const refreshOpenFile = async (
 }
 
 // Loads now and polls until the store is disposed; a poll waits for the saves before it.
+// A poll still running skips the next one: on a slow server they would otherwise pile up.
 const followServer = (refresh: () => Promise<void>, pendingSave: Ref<Promise<void>>): void => {
+  const isPolling = ref(false)
   const pollTimer = setInterval(() => {
-    void pendingSave.value.then(refresh)
+    if (isPolling.value) return
+    isPolling.value = true
+    void pendingSave.value
+      .then(refresh)
+      .catch(() => undefined)
+      .finally(() => {
+        isPolling.value = false
+      })
   }, POLL_INTERVAL_MILLISECONDS)
   onScopeDispose(() => clearInterval(pollTimer))
   void refresh()

@@ -73,8 +73,38 @@ export const writeDocument = async (
   await rename(temporaryPath, targetPath)
 }
 
+type CachedSummary = { stamp: string; summary: DocumentSummary | undefined }
+
+// The editor lists files every second, and reading every whole document each time grows with the
+// data directory until listing takes longer than the poll; only files whose stamp changed are read.
+// Held like a ref and replaced whole, never changed in place.
+const summaryCaches: { value: ReadonlyMap<string, ReadonlyMap<string, CachedSummary>> } = {
+  value: new Map()
+}
+
+const summarize = (document: DesignDocument): DocumentSummary => ({
+  id: document.id,
+  name: document.name,
+  nodeCount: Object.keys(document.nodes).length
+})
+
+const readCachedSummary = async (
+  dataDirectory: string,
+  fileId: string,
+  cache: ReadonlyMap<string, CachedSummary> | undefined
+): Promise<[string, CachedSummary] | undefined> => {
+  const stats = await stat(documentPath(dataDirectory, fileId)).catch(() => undefined)
+  if (!stats) return undefined
+  const stamp = `${stats.mtimeMs}:${stats.size}`
+  const cached = cache?.get(fileId)
+  if (cached?.stamp === stamp) return [fileId, cached]
+  const document = await readDocument(dataDirectory, fileId).catch(() => undefined)
+  return [fileId, { stamp, summary: document && summarize(document) }]
+}
+
 /**
- * Lists every document in the data directory.
+ * Lists every document in the data directory, reading again only the files changed since the last
+ * listing.
  * @param dataDirectory - Where Designo files live.
  * @returns A summary of each readable document, sorted by name.
  */
@@ -85,16 +115,16 @@ export const listDocuments = async (dataDirectory: string): Promise<DocumentSumm
     .filter((fileName) => fileName.endsWith(DOCUMENT_EXTENSION))
     .map((fileName) => fileName.slice(0, -DOCUMENT_EXTENSION.length))
     .filter((fileId) => fileIdSchema.safeParse(fileId).success)
-  const documents = await Promise.all(
-    fileIds.map((fileId) => readDocument(dataDirectory, fileId).catch(() => undefined))
+  const cache = summaryCaches.value.get(dataDirectory)
+  const entries = await Promise.all(
+    fileIds.map((fileId) => readCachedSummary(dataDirectory, fileId, cache))
   )
-  return documents
-    .filter((document): document is DesignDocument => document !== undefined)
-    .map((document) => ({
-      id: document.id,
-      name: document.name,
-      nodeCount: Object.keys(document.nodes).length
-    }))
+  const freshCache = new Map(
+    entries.filter((entry): entry is [string, CachedSummary] => entry !== undefined)
+  )
+  summaryCaches.value = new Map([...summaryCaches.value, [dataDirectory, freshCache]])
+  return [...freshCache.values()]
+    .flatMap(({ summary }) => (summary ? [summary] : []))
     .toSorted((first, second) => first.name.localeCompare(second.name))
 }
 
