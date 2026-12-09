@@ -64,8 +64,41 @@ interface Collected {
 const shiftSpans = (spans: readonly TextSpan[], by: number): TextSpan[] =>
   spans.map((span) => ({ ...span, start: span.start + by, end: span.end + by }))
 
+const ENTITIES: Record<string, string> = {
+  '&nbsp;': ' ',
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'"
+}
+const INVISIBLE_CHARACTERS = new Set([0xad, 0x200b, 0x200c, 0x200d, 0x2060, 0xfeff, 0x7f])
+const LINE_BREAK = 0x0a
+const FIRST_PRINTABLE = 0x20
+
+// Control characters other than the line break, plus the zero width ones and the soft hyphen.
+const isInvisible = (character: string): boolean => {
+  const code = character.codePointAt(0) ?? FIRST_PRINTABLE
+  return INVISIBLE_CHARACTERS.has(code) || (code < FIRST_PRINTABLE && code !== LINE_BREAK)
+}
+
+/**
+ * Takes the characters out of pasted text that only come from markup or the source app: invisible
+ * characters, non breaking spaces and entities that were escaped twice.
+ * @param value - The pasted text.
+ * @returns The text as the words read.
+ */
+export const cleanPastedText = (value: string): string =>
+  [
+    ...value
+      .replaceAll(/&(nbsp|amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity] ?? entity)
+      .replaceAll('\u00A0', ' ')
+  ]
+    .filter((character) => !isInvisible(character))
+    .join('')
+
 const collectText = (done: Collected, value: string, inherited: Style): Collected => {
-  const text = value.replaceAll(/\s+/g, ' ')
+  const text = cleanPastedText(value).replaceAll(/\s+/g, ' ')
   const start = done.text.length
   return {
     text: done.text + text,

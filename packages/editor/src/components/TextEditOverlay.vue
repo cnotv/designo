@@ -17,7 +17,7 @@ import {
   readSelection,
   type SelectionOffsets
 } from '../editing/editableSelection.ts'
-import { insertPastedText, readPastedText } from '../editing/pastedText.ts'
+import { cleanPastedText, insertPastedText, readPastedText } from '../editing/pastedText.ts'
 import { readPastedHtml } from '../composables/readPastedHtml.ts'
 import type { SpanStylePatch } from '../editing/types.ts'
 import { createBrowserFontStack } from '../rendering/text/fontFamilyList.ts'
@@ -126,10 +126,14 @@ const onInput = (): void => {
 // words keep their weight, style, colour, size and family as spans.
 const onPaste = async (event: ClipboardEvent): Promise<void> => {
   const html = event.clipboardData?.getData('text/html')
+  const plain = event.clipboardData?.getData('text/plain')
   const current = node.value
-  if (!html || !current) return
+  if (!current || (!html && !plain)) return
   event.preventDefault()
-  const pasted = readPastedText(readPastedHtml(html), current)
+  // Plain text is cleaned the same way: no invisible characters or non breaking spaces.
+  const pasted = html
+    ? readPastedText(readPastedHtml(html), current)
+    : { text: cleanPastedText(plain ?? ''), spans: [] }
   const range = { ...readLiveSelection() }
   const result = insertPastedText(draft.value, draftSpans.value, range, pasted)
   draft.value = result.text

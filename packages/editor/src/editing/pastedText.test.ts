@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { insertPastedText, readPastedText } from './pastedText.ts'
+import { cleanPastedText, insertPastedText, readPastedText } from './pastedText.ts'
 import type { PastedNode } from './types.ts'
 
 const base = {
@@ -67,5 +67,17 @@ describe('insertPastedText', () => {
       { start: 6, end: 10, fontWeight: 700 },
       { start: 10, end: 11, fill: '#d62828' }
     ])
+  })
+})
+
+describe('cleanPastedText', () => {
+  it('strips invisible characters, non breaking spaces and doubled entities', () => {
+    expect(cleanPastedText('a\u00A0b\u200Bc\u00ADd\uFEFF &amp; &lt;e&gt;&nbsp;f')).toBe(
+      'a bcd & <e> f'
+    )
+  })
+
+  it('keeps the line breaks', () => {
+    expect(cleanPastedText('one\ntwo\u0000')).toBe('one\ntwo')
   })
 })
