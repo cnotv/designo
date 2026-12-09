@@ -7,6 +7,7 @@ import {
   applyChatOperations,
   buildChatRequestBody,
   canTryAnotherModel,
+  describeModelSwitch,
   nextModel,
   OPENROUTER_MODELS_URL,
   rankFreeModels,
@@ -192,7 +193,7 @@ export const useAiChat = () => {
         error.value = completion.message
         return
       }
-      notice.value = `${model.value} could not answer (status ${completion.status}), so the chat switched to the free model ${fallback}.`
+      notice.value = describeModelSwitch(model.value, fallback, completion)
       saveModel(fallback)
       await converse(round, tried)
       return

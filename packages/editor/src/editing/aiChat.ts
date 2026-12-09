@@ -29,7 +29,7 @@ const HTTP_OK = 200
 /** The instruction every conversation starts with: what Designo is and how a layout is described. */
 export const SYSTEM_PROMPT = `You design in Designo, a Figma like tool. The user describes a design; you build it as a new file.
 Before each tool call, say in one short sentence what you are about to do.
-Call create_file once, then apply_operations with the layout. It returns the ids of the nodes it created, or the reason it failed: fix it and call again.
+Call create_file once, then build the layout with apply_operations in several calls of at most 30 operations each: the background and frames first, then the content section by section. It returns the ids of the nodes it created, or the reason it failed: fix it and call again.
 Operations: {"kind":"create","id":"hero","type":"frame|rectangle|ellipse|text|group|path","parentId":"<page id or frame id>","properties":{...}}, {"kind":"update","id":"hero","patch":{...}}, {"kind":"move","id":"hero","parentId":"...","order":0}, {"kind":"delete","id":"hero"}.
 Properties: x, y, width, height (absolute on the page, not relative to the parent), fill (a #rrggbb colour), stroke, strokeWidth, cornerRadius, opacity, rotation, name; text nodes also text, fontSize, fontFamily, fontWeight, textAlign, lineHeight, textWrap (true for a fixed width box that wraps).
 Give each create your own id so later nodes in the same batch can use it as parentId. Create parents before children. Keep text inside its frame.
@@ -71,6 +71,7 @@ const completionSchema = z.object({
   choices: z
     .array(
       z.object({
+        finish_reason: z.string().nullish(),
         message: z.object({
           content: z.string().nullish(),
           reasoning: z.string().nullish(),
@@ -124,6 +125,19 @@ export const buildChatRequestBody = (
   messages: [{ role: 'system' as const, content: SYSTEM_PROMPT }, ...messages].map(toWireMessage)
 })
 
+// A reply with neither words nor a tool call leaves the chat with nothing to do: some free models
+// stop that way, or a reply is cut at the token cap in the middle of a tool call.
+const describeEmptyReply = (
+  content: string | null | undefined,
+  toolCalls: readonly unknown[] | null | undefined,
+  finishReason: string | null | undefined
+): string | undefined => {
+  if (content?.trim() || (toolCalls ?? []).length > 0) return undefined
+  if (finishReason === 'length')
+    return `The reply was cut at the limit of ${MAX_REPLY_TOKENS} tokens.`
+  return `The model returned an empty reply${finishReason ? ` (${finishReason})` : ''}.`
+}
+
 /**
  * Reads OpenRouter's answer. Anything that is not clearly a completion is an error to show.
  * @param status - The HTTP status of the answer.
@@ -135,6 +149,8 @@ export const readChatCompletion = (status: number, body: unknown): ChatCompletio
   const first = completion.success ? completion.data.choices[0] : undefined
   if (status === HTTP_OK && first) {
     const { content, reasoning, tool_calls: toolCalls } = first.message
+    const emptyReason = describeEmptyReply(content, toolCalls, first.finish_reason)
+    if (emptyReason) return { kind: 'error', status, message: emptyReason }
     return {
       kind: 'reply',
       content: content ?? '',
@@ -386,3 +402,22 @@ export const nextModel = (
   candidates: readonly string[],
   tried: readonly string[]
 ): string | undefined => candidates.find((candidate) => !tried.includes(candidate))
+
+/**
+ * The note the chat shows when it moves to another model.
+ * @param failedModel - The model that could not answer.
+ * @param nextModelId - The free model the chat moved to.
+ * @param failure - What the failed model answered.
+ * @param failure.status - Its HTTP status.
+ * @param failure.message - Its message.
+ * @returns One sentence naming both models and why.
+ */
+export const describeModelSwitch = (
+  failedModel: string,
+  nextModelId: string,
+  failure: { status: number; message: string }
+): string => {
+  // An empty or cut reply arrives with status 200, so its own words say more than the status.
+  const reason = failure.status === HTTP_OK ? failure.message : `status ${failure.status}`
+  return `${failedModel} could not answer (${reason}), so the chat switched to the free model ${nextModelId}.`
+}

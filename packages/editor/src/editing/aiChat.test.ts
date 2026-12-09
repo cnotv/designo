@@ -3,6 +3,7 @@ import { createDocument } from '@designo/core'
 import {
   applyChatOperations,
   canTryAnotherModel,
+  describeModelSwitch,
   nextModel,
   rankFreeModels,
   readChatModels,
@@ -74,6 +75,19 @@ describe('readChatCompletion', () => {
     expect(answer.kind === 'error' && answer.message).toMatch(
       /^This request requires more credits Choose a cheaper model.*free/
     )
+  })
+
+  it('counts a reply with neither words nor a tool call as a failure, saying why', () => {
+    const cut = { choices: [{ finish_reason: 'length', message: { content: '' } }] }
+    expect(readChatCompletion(200, cut)).toEqual({
+      kind: 'error',
+      status: 200,
+      message: 'The reply was cut at the limit of 8192 tokens.'
+    })
+    const empty = { choices: [{ finish_reason: 'stop', message: { content: null } }] }
+    expect(readChatCompletion(200, empty)).toMatchObject({
+      message: 'The model returned an empty reply (stop).'
+    })
   })
 
   it('names the status when the answer is not a completion', () => {
@@ -274,5 +288,21 @@ describe('models', () => {
     expect(canTryAnotherModel(429)).toBe(true)
     expect(canTryAnotherModel(401)).toBe(false)
     expect(canTryAnotherModel(0)).toBe(false)
+  })
+})
+
+describe('describeModelSwitch', () => {
+  it('names the status of a refusal, and the words of an empty reply', () => {
+    expect(describeModelSwitch('a', 'b:free', { status: 402, message: 'Pay up. Choose…' })).toBe(
+      'a could not answer (status 402), so the chat switched to the free model b:free.'
+    )
+    expect(
+      describeModelSwitch('a', 'b:free', {
+        status: 200,
+        message: 'The model returned an empty reply.'
+      })
+    ).toBe(
+      'a could not answer (The model returned an empty reply.), so the chat switched to the free model b:free.'
+    )
   })
 })
