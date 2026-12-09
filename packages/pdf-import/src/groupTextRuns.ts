@@ -13,7 +13,8 @@ const canJoin = (left: RawTextItem, right: RawTextItem): boolean =>
   gapBetween(left, right) >= -SAME_SIZE * left.fontSize
 
 const needsSpace = (left: RawTextItem, right: RawTextItem): boolean =>
-  gapBetween(left, right) > SPACE_GAP * left.fontSize &&
+  // The smaller size decides, so a space between a large and a small piece is still a space.
+  gapBetween(left, right) > SPACE_GAP * Math.min(left.fontSize, right.fontSize) &&
   !/\s$/.test(left.text) &&
   !/^\s/.test(right.text)
 

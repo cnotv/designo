@@ -125,6 +125,33 @@ describe('buildImportOperations', () => {
     expect(report.texts).toBe(1)
   })
 
+  it('leaves a span family the font API lacks to the text, so the line still shapes', () => {
+    const { operations } = buildImportOperations(
+      complete({
+        pages: [
+          page({
+            texts: [
+              text('Odd', 40, 60, {
+                fontFamily: 'Zzzfont, sans-serif',
+                fontWeight: 700,
+                width: 20
+              }),
+              text('and some body words', 66, 60)
+            ]
+          })
+        ]
+      }),
+      { generateId: counter(), availableFamilies: ['Inter'], pictureAssetIds: [] }
+    )
+    const created = operations.find(
+      (operation) => operation.kind === 'create' && operation.type === 'text'
+    )
+    expect(created).toMatchObject({
+      properties: { spans: [{ start: 0, end: 3, fontWeight: 700 }] }
+    })
+    expect(JSON.stringify(created)).not.toContain('Zzzfont')
+  })
+
   it('reads a page filling rectangle as the page colour, not a layer', () => {
     const { document, report } = applied({
       pages: [

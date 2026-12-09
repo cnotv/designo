@@ -273,7 +273,7 @@ const hasSpans = computed(() => draftSpans.value.length > 0)
     role="textbox"
     aria-multiline="true"
     aria-label="Text"
-    class="absolute m-0 overflow-hidden p-0 outline-none"
+    class="absolute m-0 p-0 outline-none"
     :class="layout.isWrapping ? 'break-words whitespace-pre-wrap' : 'whitespace-pre'"
     :style="{
       left: `${layout.left}px`,

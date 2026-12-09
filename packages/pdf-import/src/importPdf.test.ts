@@ -31,7 +31,21 @@ describe('importPdf', () => {
       imageAsset: 'stored-picture'
     })
     expect(result.document.metadata?.title).toBe('Sample PDF')
-    expect(report).toMatchObject({ pages: 1, texts: 1, shapes: 2, pictures: 1 })
+    expect(report).toMatchObject({ pages: 1, texts: 2, shapes: 2, pictures: 1 })
+  })
+
+  it('brings a line with a larger, coloured word back as one text with a span', async () => {
+    const { operations } = await importPdf(await createSamplePdf(1), options)
+    const result = applyOperations(createDocument('g', 'Imported', 'page'), operations)
+    if (!result.ok) throw new Error(result.error)
+    const texts = Object.values(result.document.nodes).filter((node) => node.type === 'text')
+    const rich = texts.find((node) => node.text.includes('BIG'))
+    expect(texts.map((node) => node.text)).toEqual(expect.arrayContaining(['Page 1']))
+    expect(rich).toMatchObject({
+      text: 'small BIG small',
+      fontSize: 16,
+      spans: [{ start: 6, end: 9, fontSize: 36, fill: '#d62828' }]
+    })
   })
 
   it('refuses a file larger than the memory allows, before reading it', async () => {

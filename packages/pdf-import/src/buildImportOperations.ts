@@ -51,13 +51,26 @@ const textTop = (run: TextRun, lineHeight: number): number =>
 const getLargestFontSize = (run: TextRun): number =>
   Math.max(run.fontSize, ...run.spans.map((span) => span.fontSize ?? 0))
 
+// A family the font API does not have is left out, so the span keeps the text's own and the line
+// is still shaped with fonts that load.
+const getSpanFamily = (
+  fontFamily: string | undefined,
+  availableFamilies: readonly string[] | undefined
+): { fontFamily?: string } => {
+  if (fontFamily === undefined) return {}
+  const match = matchFontFamily(fontFamily, availableFamilies)
+  return match.status === 'not-found' ? {} : { fontFamily: match.fontFamily }
+}
+
 const textProperties = (
   run: TextRun,
   fontFamily: string,
   availableFamilies: readonly string[] | undefined
 ): DesignNodePatch => {
   const lineHeight =
-    run.lineCount > 1 ? Math.round((run.lineStep / run.fontSize) * 100) / 100 : LINE_HEIGHT
+    run.lineCount > 1
+      ? Math.round((run.lineStep / getLargestFontSize(run)) * 100) / 100
+      : LINE_HEIGHT
   return {
     name: run.text.slice(0, 40),
     x: run.x,
@@ -75,11 +88,9 @@ const textProperties = (
     lineHeight,
     ...(run.spans.length > 0
       ? {
-          spans: run.spans.map((span) => ({
+          spans: run.spans.map(({ fontFamily: spanFamily, ...span }) => ({
             ...span,
-            ...(span.fontFamily === undefined
-              ? {}
-              : { fontFamily: matchFontFamily(span.fontFamily, availableFamilies).fontFamily })
+            ...getSpanFamily(spanFamily, availableFamilies)
           }))
         }
       : {})
