@@ -1,3 +1,4 @@
+import { createClipboardText } from '../editing/clipboardText.ts'
 import {
   applyOperations,
   getBooleanOperations,
@@ -186,8 +187,18 @@ interface ClipboardState {
 }
 
 // The system clipboard is a courtesy for pasting elsewhere; the in-app one is what paste reads.
+// Copied text goes out as words and formatted HTML, never as the layers' JSON.
 const writeSystemClipboard = (content: ClipboardContent): void => {
-  navigator.clipboard?.writeText(JSON.stringify(content.nodes)).catch(() => undefined)
+  const text = createClipboardText(content.nodes)
+  if (!text) return
+  navigator.clipboard
+    ?.write([
+      new ClipboardItem({
+        'text/plain': new Blob([text.plain], { type: 'text/plain' }),
+        'text/html': new Blob([text.html], { type: 'text/html' })
+      })
+    ])
+    .catch(() => undefined)
 }
 
 type SelectionActions = Pick<
