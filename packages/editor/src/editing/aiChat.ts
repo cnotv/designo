@@ -1,5 +1,12 @@
 import { z } from 'zod'
-import type { ChatCompletion, ChatMessage, ChatToolInput } from './aiChatTypes.ts'
+import type {
+  ChatCompletion,
+  ChatMessage,
+  ChatStep,
+  ChatToolCall,
+  ChatToolInput,
+  ChatTranscriptEntry
+} from './aiChatTypes.ts'
 
 export const OPENROUTER_CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions'
 export const DEFAULT_CHAT_MODEL = 'anthropic/claude-sonnet-4.5'
@@ -9,6 +16,7 @@ const HTTP_OK = 200
 
 /** The instruction every conversation starts with: what Designo is and how a layout is described. */
 export const SYSTEM_PROMPT = `You design in Designo, a Figma like tool. The user describes a design; you build it as a new file.
+Before each tool call, say in one short sentence what you are about to do.
 Call create_file once, then apply_operations with the layout. It returns the ids of the nodes it created, or the reason it failed: fix it and call again.
 Operations: {"kind":"create","id":"hero","type":"frame|rectangle|ellipse|text|group|path","parentId":"<page id or frame id>","properties":{...}}, {"kind":"update","id":"hero","patch":{...}}, {"kind":"move","id":"hero","parentId":"...","order":0}, {"kind":"delete","id":"hero"}.
 Properties: x, y, width, height (absolute on the page, not relative to the parent), fill (a #rrggbb colour), stroke, strokeWidth, cornerRadius, opacity, rotation, name; text nodes also text, fontSize, fontFamily, fontWeight, textAlign, lineHeight, textWrap (true for a fixed width box that wraps).
@@ -53,6 +61,7 @@ const completionSchema = z.object({
       z.object({
         message: z.object({
           content: z.string().nullish(),
+          reasoning: z.string().nullish(),
           tool_calls: z
             .array(
               z.object({
@@ -112,10 +121,11 @@ export const readChatCompletion = (status: number, body: unknown): ChatCompletio
   const completion = completionSchema.safeParse(body)
   const first = completion.success ? completion.data.choices[0] : undefined
   if (status === HTTP_OK && first) {
-    const { content, tool_calls: toolCalls } = first.message
+    const { content, reasoning, tool_calls: toolCalls } = first.message
     return {
       kind: 'reply',
       content: content ?? '',
+      ...(reasoning ? { reasoning } : {}),
       toolCalls: (toolCalls ?? []).map((call) => ({
         id: call.id,
         name: call.function.name,
@@ -166,3 +176,63 @@ export const readToolInput = (
     return { ok: true, input: { name: 'apply_operations', ...apply.data } }
   return { ok: false, message: `The arguments of ${name} are not valid. Check the tool's schema.` }
 }
+
+const FAILURE_PREFIX = 'Failed:'
+
+/**
+ * Words for a tool call, as the chat shows it while the assistant works.
+ * @param call - The call the model made.
+ * @returns A short label.
+ */
+export const describeToolCall = (call: ChatToolCall): string => {
+  const read = readToolInput(call.name, call.argumentsJson)
+  if (!read.ok) return call.name
+  return read.input.name === 'create_file'
+    ? `Create the file "${read.input.fileName}"`
+    : `Apply ${read.input.operations.length} operations`
+}
+
+const toStep = (
+  call: ChatToolCall,
+  messages: readonly ChatMessage[],
+  previews: Readonly<Record<string, string>>
+): ChatStep => {
+  const result = messages.find(
+    (message) => message.role === 'tool' && message.toolCallId === call.id
+  )
+  const status = !result ? 'running' : result.content.startsWith(FAILURE_PREFIX) ? 'failed' : 'done'
+  const previewUrl = previews[call.id]
+  return {
+    id: call.id,
+    label: describeToolCall(call),
+    status,
+    ...(previewUrl ? { previewUrl } : {})
+  }
+}
+
+/**
+ * Turns the conversation into what the chat shows: what the user asked, then for each turn of the
+ * assistant what it said while working, the steps it took with the preview each left, and its answer.
+ * @param messages - The conversation, in order.
+ * @param previews - Images of the file after a step, by the id of its tool call.
+ * @returns The entries to draw; tool results are folded into their steps.
+ */
+export const buildChatTranscript = (
+  messages: readonly ChatMessage[],
+  previews: Readonly<Record<string, string>>
+): readonly ChatTranscriptEntry[] =>
+  messages.flatMap((message): readonly ChatTranscriptEntry[] => {
+    if (message.role === 'user') return [{ kind: 'user', text: message.content }]
+    if (message.role !== 'assistant') return []
+    const isWorking = message.toolCalls.length > 0
+    return [
+      {
+        kind: 'assistant',
+        thinking: [message.reasoning, isWorking ? message.content : ''].filter(
+          (text): text is string => Boolean(text)
+        ),
+        steps: message.toolCalls.map((call) => toStep(call, messages, previews)),
+        answer: isWorking ? '' : message.content
+      }
+    ]
+  })

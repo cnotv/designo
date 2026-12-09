@@ -10,8 +10,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { useAiChatStore } from '../stores/aiChat.ts'
 import type { SignedInAccount } from '../editing/types.ts'
-import AiChatDialog from './AiChatDialog.vue'
 import AccountsDialog from './AccountsDialog.vue'
 import ConnectedAgentsDialog from './ConnectedAgentsDialog.vue'
 
@@ -20,7 +20,7 @@ const emit = defineEmits<{ signOut: []; accessRefused: [] }>()
 
 const isAccountsOpen = ref(false)
 const isAgentsOpen = ref(false)
-const isChatOpen = ref(false)
+const chat = useAiChatStore()
 </script>
 
 <template>
@@ -41,7 +41,7 @@ const isChatOpen = ref(false)
         <Users />
         Accounts
       </DropdownMenuItem>
-      <DropdownMenuItem @select="isChatOpen = true">
+      <DropdownMenuItem @select="chat.isOpen = !chat.isOpen">
         <Sparkles />
         AI chat
       </DropdownMenuItem>
@@ -56,7 +56,6 @@ const isChatOpen = ref(false)
     </DropdownMenuContent>
   </DropdownMenu>
   <ConnectedAgentsDialog v-model:open="isAgentsOpen" @access-refused="emit('accessRefused')" />
-  <AiChatDialog v-model:open="isChatOpen" />
   <AccountsDialog
     v-if="account.isAdmin"
     v-model:open="isAccountsOpen"

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { buildChatRequestBody, readChatCompletion, readToolInput } from './aiChat.ts'
+import {
+  buildChatRequestBody,
+  buildChatTranscript,
+  readChatCompletion,
+  readToolInput
+} from './aiChat.ts'
+import type { ChatMessage } from './aiChatTypes.ts'
 
 describe('buildChatRequestBody', () => {
   it('starts with the system prompt and sends tool results with their call id', () => {
@@ -77,5 +83,60 @@ describe('readToolInput', () => {
     ['delete_everything', '{}']
   ])('refuses %s with %s', (name, text) => {
     expect(readToolInput(name, text).ok).toBe(false)
+  })
+})
+
+describe('buildChatTranscript', () => {
+  const create = { id: 'c1', name: 'create_file', argumentsJson: '{"name":"Poster"}' }
+  const apply = {
+    id: 'c2',
+    name: 'apply_operations',
+    argumentsJson:
+      '{"fileId":"f","operations":[{"kind":"delete","id":"a"},{"kind":"delete","id":"b"}]}'
+  }
+  const conversation: readonly ChatMessage[] = [
+    { role: 'user', content: 'a poster' },
+    {
+      role: 'assistant',
+      content: 'I will make the file.',
+      reasoning: 'A poster needs a frame.',
+      toolCalls: [create]
+    },
+    { role: 'tool', toolCallId: 'c1', content: '{"fileId":"f","pageId":"p"}' },
+    { role: 'assistant', content: '', toolCalls: [apply] },
+    { role: 'tool', toolCallId: 'c2', content: 'Failed: Unknown node a' },
+    { role: 'assistant', content: 'Done.', toolCalls: [] }
+  ]
+
+  it('folds results into steps and keeps the words of a working turn as thinking', () => {
+    const transcript = buildChatTranscript(conversation, { c2: 'data:image/svg+xml,x' })
+    expect(transcript).toEqual([
+      { kind: 'user', text: 'a poster' },
+      {
+        kind: 'assistant',
+        thinking: ['A poster needs a frame.', 'I will make the file.'],
+        steps: [{ id: 'c1', label: 'Create the file "Poster"', status: 'done' }],
+        answer: ''
+      },
+      {
+        kind: 'assistant',
+        thinking: [],
+        steps: [
+          {
+            id: 'c2',
+            label: 'Apply 2 operations',
+            status: 'failed',
+            previewUrl: 'data:image/svg+xml,x'
+          }
+        ],
+        answer: ''
+      },
+      { kind: 'assistant', thinking: [], steps: [], answer: 'Done.' }
+    ])
+  })
+
+  it('shows a step as running until its result arrives', () => {
+    const [, working] = buildChatTranscript(conversation.slice(0, 2), {})
+    expect(working).toMatchObject({ steps: [{ status: 'running' }] })
   })
 })

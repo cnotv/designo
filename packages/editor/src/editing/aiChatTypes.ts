@@ -8,13 +8,39 @@ export interface ChatToolCall {
 
 export type ChatMessage =
   | { role: 'system' | 'user'; content: string }
-  | { role: 'assistant'; content: string; toolCalls: readonly ChatToolCall[] }
+  | {
+      role: 'assistant'
+      content: string
+      /** The model's own account of its thinking, when the model returns one. */
+      reasoning?: string
+      toolCalls: readonly ChatToolCall[]
+    }
   | { role: 'tool'; toolCallId: string; content: string }
 
 export type ChatCompletion =
-  | { kind: 'reply'; content: string; toolCalls: readonly ChatToolCall[] }
+  | { kind: 'reply'; content: string; reasoning?: string; toolCalls: readonly ChatToolCall[] }
   | { kind: 'error'; message: string }
 
 export type ChatToolInput =
   | { name: 'create_file'; fileName: string }
   | { name: 'apply_operations'; fileId: string; operations: readonly Record<string, unknown>[] }
+
+/** One thing the assistant did while working: a tool call, as it is shown in the chat. */
+export interface ChatStep {
+  id: string
+  label: string
+  status: 'running' | 'done' | 'failed'
+  /** An image of the file after this step changed it, as a data address. */
+  previewUrl?: string
+}
+
+export type ChatTranscriptEntry =
+  | { kind: 'user'; text: string }
+  | {
+      kind: 'assistant'
+      /** What the model said while it worked, shown apart from its answer. */
+      thinking: readonly string[]
+      steps: readonly ChatStep[]
+      /** The answer: the words of a turn that called no tool. */
+      answer: string
+    }

@@ -1,3 +1,5 @@
+import { exportNodeToSvg } from '@designo/exporter'
+import { storedDocumentSchema } from '@designo/storage/schemas'
 import { ref } from 'vue'
 import { z } from 'zod'
 import {
@@ -32,9 +34,23 @@ const describeFailure = async (response: Response | undefined): Promise<string> 
   return `Failed: ${reason.success ? reason.data.error : 'the server could not be reached'}`
 }
 
+// An image of the file as it is now, as a data address an <img> can show: an image runs no script.
+const previewOf = async (fileId: string): Promise<string | undefined> => {
+  const response = await fetch(`${FILES_ROUTE}/${encodeURIComponent(fileId)}`).catch(
+    () => undefined
+  )
+  const document = storedDocumentSchema.safeParse(
+    response?.ok ? await readJson(response) : undefined
+  )
+  if (!document.success) return undefined
+  const svg = exportNodeToSvg(document.data, document.data.rootId)
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
+
 const runTool = async (
   call: ChatToolCall,
-  onFileCreated: (fileId: string) => void
+  onFileCreated: (fileId: string) => void,
+  onChanged: (callId: string, fileId: string) => Promise<void>
 ): Promise<string> => {
   const read = readToolInput(call.name, call.argumentsJson)
   if (!read.ok) return `Failed: ${read.message}`
@@ -47,7 +63,10 @@ const runTool = async (
   }
   const route = `${FILES_ROUTE}/${encodeURIComponent(read.input.fileId)}/operations`
   const response = await postJson(route, { operations: read.input.operations })
-  return response?.ok ? JSON.stringify(await readJson(response)) : describeFailure(response)
+  if (!response?.ok) return describeFailure(response)
+  const result = JSON.stringify(await readJson(response))
+  await onChanged(call.id, read.input.fileId)
+  return result
 }
 
 const askModel = async (
@@ -75,6 +94,8 @@ export const useAiChat = (onFileCreated: (fileId: string) => void) => {
   const key = ref(localStorage.getItem(KEY_STORAGE_NAME) ?? '')
   const model = ref(localStorage.getItem(MODEL_STORAGE_NAME) ?? DEFAULT_CHAT_MODEL)
   const messages = ref<readonly ChatMessage[]>([])
+  // Keyed by the id of the tool call that changed the file.
+  const previews = ref<Readonly<Record<string, string>>>({})
   const isBusy = ref(false)
   const error = ref<string>()
 
@@ -93,6 +114,11 @@ export const useAiChat = (onFileCreated: (fileId: string) => void) => {
     localStorage.setItem(MODEL_STORAGE_NAME, model.value)
   }
 
+  const recordPreview = async (callId: string, fileId: string): Promise<void> => {
+    const preview = await previewOf(fileId)
+    if (preview) previews.value = { ...previews.value, [callId]: preview }
+  }
+
   // Asks, runs the tools the model called, and asks again, until it answers in words.
   const converse = async (round: number): Promise<void> => {
     const completion = await askModel(key.value, model.value, messages.value)
@@ -100,8 +126,11 @@ export const useAiChat = (onFileCreated: (fileId: string) => void) => {
       error.value = completion.message
       return
     }
-    const { content, toolCalls } = completion
-    messages.value = [...messages.value, { role: 'assistant', content, toolCalls }]
+    const { content, reasoning, toolCalls } = completion
+    messages.value = [
+      ...messages.value,
+      { role: 'assistant', content, toolCalls, ...(reasoning ? { reasoning } : {}) }
+    ]
     if (toolCalls.length === 0) return
     if (round >= MAX_TOOL_ROUNDS) {
       error.value = 'The assistant stopped after too many steps. Ask it to continue.'
@@ -111,7 +140,7 @@ export const useAiChat = (onFileCreated: (fileId: string) => void) => {
       toolCalls.map(async (call) => ({
         role: 'tool' as const,
         toolCallId: call.id,
-        content: await runTool(call, onFileCreated)
+        content: await runTool(call, onFileCreated, recordPreview)
       }))
     )
     messages.value = [...messages.value, ...results]
@@ -127,5 +156,5 @@ export const useAiChat = (onFileCreated: (fileId: string) => void) => {
     isBusy.value = false
   }
 
-  return { key, model, messages, isBusy, error, saveKey, clearKey, saveModel, send }
+  return { key, model, messages, previews, isBusy, error, saveKey, clearKey, saveModel, send }
 }
