@@ -265,8 +265,9 @@ delete only what the owner asks for.
 The server carries its own skills, so an agent needs no outside skill pack to build with Designo.
 `get_skill` with no arguments lists them; with a `name` it returns that skill, and with a `file`
 one of the references it lists. The server instructions tell the agent to load the matching skill
-before it builds. There are two: `designo-template`, for artist and stationery templates (a
-picture book, zine, card, poster series or letterhead set), and `designo-components`, for designing
+before it builds. There are three: `designo-template`, for artist and stationery templates (a
+picture book, zine, card, poster series or letterhead set), `designo-practice-sheet`, for a
+printable practice sheet built from a tutorial video, and `designo-components`, for designing
 parts once and reusing them. Its repetition check tells an agent to build a repeated part as a
 component, a repeated colour as a variable and a repeated footer as a master page, as a web design
 system does, and it maps those web concepts to Designo's operations.
