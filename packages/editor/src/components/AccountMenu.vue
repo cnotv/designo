@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Bot, LogOut, UserRound, Users } from 'lucide-vue-next'
+import { Bot, LogOut, Sparkles, UserRound, Users } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { Button } from '@/components/ui/button'
 import {
@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import type { SignedInAccount } from '../editing/types.ts'
+import AiChatDialog from './AiChatDialog.vue'
 import AccountsDialog from './AccountsDialog.vue'
 import ConnectedAgentsDialog from './ConnectedAgentsDialog.vue'
 
@@ -19,6 +20,7 @@ const emit = defineEmits<{ signOut: []; accessRefused: [] }>()
 
 const isAccountsOpen = ref(false)
 const isAgentsOpen = ref(false)
+const isChatOpen = ref(false)
 </script>
 
 <template>
@@ -39,6 +41,10 @@ const isAgentsOpen = ref(false)
         <Users />
         Accounts
       </DropdownMenuItem>
+      <DropdownMenuItem @select="isChatOpen = true">
+        <Sparkles />
+        AI chat
+      </DropdownMenuItem>
       <DropdownMenuItem @select="isAgentsOpen = true">
         <Bot />
         Connected agents
@@ -50,6 +56,7 @@ const isAgentsOpen = ref(false)
     </DropdownMenuContent>
   </DropdownMenu>
   <ConnectedAgentsDialog v-model:open="isAgentsOpen" @access-refused="emit('accessRefused')" />
+  <AiChatDialog v-model:open="isChatOpen" />
   <AccountsDialog
     v-if="account.isAdmin"
     v-model:open="isAccountsOpen"

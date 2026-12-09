@@ -28,6 +28,15 @@ waiting for a decision first, and each row has **Approve**, **Block** or **Unblo
 applies on that person's next request. Admins themselves have no Block button: their addresses
 come from the server's settings.
 
+## AI chat
+
+**AI chat** in the account menu opens a chat with a model on [OpenRouter](https://openrouter.ai).
+Paste your own OpenRouter API key once: it is kept in this browser's local storage and goes only to
+OpenRouter, never to the Designo server. **Remove key** forgets it. Describe a design and the
+assistant creates a new file and builds it with the same operations an agent uses through the MCP
+server, so it appears on the canvas, undoes like any edit and belongs to your account. Where the
+server asks you to sign in the menu is there; a static demo has no account menu, so no chat.
+
 ## Panels and files
 
 The two buttons at the ends of the top bar hide and show the left panel (files, pages and layers)
