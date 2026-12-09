@@ -17,6 +17,10 @@ const KEY_STORAGE_NAME = 'designo.openrouterKey'
 const MODEL_STORAGE_NAME = 'designo.openrouterModel'
 const FILES_ROUTE = '/api/files'
 
+// The workspace's stores are also created where there is no browser storage, as in tests.
+const readStored = (name: string): string | null =>
+  typeof localStorage === 'undefined' ? null : localStorage.getItem(name)
+
 const createdFileSchema = z.object({ fileId: z.string(), pageId: z.string() })
 
 const readJson = (response: Response): Promise<unknown> => response.json().catch(() => undefined)
@@ -91,8 +95,8 @@ const askModel = async (
  * @returns The key, the conversation and the ways to change them.
  */
 export const useAiChat = (onFileCreated: (fileId: string) => void) => {
-  const key = ref(localStorage.getItem(KEY_STORAGE_NAME) ?? '')
-  const model = ref(localStorage.getItem(MODEL_STORAGE_NAME) ?? DEFAULT_CHAT_MODEL)
+  const key = ref(readStored(KEY_STORAGE_NAME) ?? '')
+  const model = ref(readStored(MODEL_STORAGE_NAME) ?? DEFAULT_CHAT_MODEL)
   const messages = ref<readonly ChatMessage[]>([])
   // Keyed by the id of the tool call that changed the file.
   const previews = ref<Readonly<Record<string, string>>>({})
