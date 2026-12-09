@@ -119,7 +119,7 @@ const createServerFile = async (handlers: {
   // Listed at once so it can be named straight away; the next poll brings the server's list.
   handlers.documentSummaries.value = [
     ...handlers.documentSummaries.value,
-    { id: fileId, name, nodeCount: 1 }
+    { id: fileId, name, nodeCount: 1, updatedAt: Date.now() }
   ]
   handlers.saveError.value = undefined
   handlers.selectFile(fileId)

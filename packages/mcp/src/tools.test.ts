@@ -36,6 +36,7 @@ import {
   getNodeTool,
   getScreenshotTool,
   getStylesTool,
+  getThumbnailTool,
   listFilesTool,
   measureTextTool,
   setPageSetupTool
@@ -850,6 +851,18 @@ describe('export tools', () => {
     expect(image.mimeType).toBe('image/png')
     expect(Buffer.from(image.data, 'base64').toString('hex', 0, 8)).toBe(PNG_SIGNATURE)
     expect(readPngSize(image.data)).toEqual({ width: 40, height: 20 })
+  })
+
+  it('draws a thumbnail of the first page no wider than asked', async () => {
+    const { fileId } = await createSquareFile()
+    const thumbnail = await getThumbnailTool(context, { fileId, width: 20 })
+    expect(readPngSize(thumbnail.toString('base64'))).toEqual({ width: 20, height: 10 })
+  })
+
+  it('never draws a thumbnail larger than the page', async () => {
+    const { fileId } = await createSquareFile()
+    const thumbnail = await getThumbnailTool(context, { fileId, width: 400 })
+    expect(readPngSize(thumbnail.toString('base64'))).toEqual({ width: 40, height: 20 })
   })
 
   it('get_screenshot asks for the fonts of the texts it draws, and draws with them', async () => {

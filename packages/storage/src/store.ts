@@ -82,10 +82,11 @@ const summaryCaches: { value: ReadonlyMap<string, ReadonlyMap<string, CachedSumm
   value: new Map()
 }
 
-const summarize = (document: DesignDocument): DocumentSummary => ({
+const summarize = (document: DesignDocument, updatedAt: number): DocumentSummary => ({
   id: document.id,
   name: document.name,
-  nodeCount: Object.keys(document.nodes).length
+  nodeCount: Object.keys(document.nodes).length,
+  updatedAt
 })
 
 const readCachedSummary = async (
@@ -99,7 +100,7 @@ const readCachedSummary = async (
   const cached = cache?.get(fileId)
   if (cached?.stamp === stamp) return [fileId, cached]
   const document = await readDocument(dataDirectory, fileId).catch(() => undefined)
-  return [fileId, { stamp, summary: document && summarize(document) }]
+  return [fileId, { stamp, summary: document && summarize(document, Math.round(stats.mtimeMs)) }]
 }
 
 /**

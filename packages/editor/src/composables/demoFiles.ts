@@ -19,7 +19,9 @@ import type { LibraryClient } from './types.ts'
 const summarizeDocument = (document: DesignDocument): DocumentSummary => ({
   id: document.id,
   name: document.name,
-  nodeCount: Object.keys(document.nodes).length
+  nodeCount: Object.keys(document.nodes).length,
+  // Nothing is saved in the demo, so its files sort by name.
+  updatedAt: 0
 })
 
 // The libraries of a page with no server: the files of this tab, which are all one's own.

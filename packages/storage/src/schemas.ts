@@ -544,9 +544,38 @@ export const storedDocumentSchema = z.object({
   nodes: z.record(z.string(), storedNodeSchema)
 })
 
-export const documentSummaryListSchema = z.array(
-  z.object({ id: fileIdSchema, name: z.string(), nodeCount: z.number() })
-)
+export const documentSummarySchema = z.object({
+  id: fileIdSchema,
+  name: z.string(),
+  nodeCount: z.number(),
+  updatedAt: z.number()
+})
+
+export const documentSummaryListSchema = z.array(documentSummarySchema)
+
+const DEFAULT_FILES_PAGE_SIZE = 24
+const MAX_FILES_PAGE_SIZE = 100
+const MAX_FILES_QUERY_LENGTH = 200
+
+/** The query of a paged file list request; anything left out takes its default. */
+export const filesPageRequestSchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_FILES_PAGE_SIZE)
+    .default(DEFAULT_FILES_PAGE_SIZE),
+  sort: z.enum(['updated', 'name']).default('updated'),
+  query: z.string().trim().max(MAX_FILES_QUERY_LENGTH).default('')
+})
+
+export const filesPageSchema = z.object({
+  items: documentSummaryListSchema,
+  total: z.number().int().min(0),
+  page: z.number().int().min(1),
+  pageSize: z.number().int().min(1)
+})
 
 export const creatableNodeTypeSchema = z.enum([
   'frame',
