@@ -7,6 +7,7 @@ import { migrateImageFit } from './migrateImageFit.ts'
 import { migrateImages } from './migrateImages.ts'
 import { migrateLibraries } from './migrateLibraries.ts'
 import { migratePageSetup } from './migratePageSetup.ts'
+import { migratePathData } from './migratePathData.ts'
 import { migrateRotationPivot } from './migrateRotationPivot.ts'
 import { migrateTextProperties } from './migrateTextProperties.ts'
 import { migrateTextStyles } from './migrateTextStyles.ts'
@@ -28,7 +29,8 @@ export const MIGRATION_STEPS: MigrationSteps = {
   8: migrateImages,
   9: migrateImageFit,
   10: migrateLinks,
-  11: migrateLibraries
+  11: migrateLibraries,
+  12: migratePathData
 }
 
 const isRawDocument = (value: unknown): value is RawDocument =>
