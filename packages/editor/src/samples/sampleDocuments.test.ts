@@ -9,6 +9,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   'Sample: components': ['library-button', 'order-button', 'brand-tag', 'button-grid'],
   'Sample: comments': ['comment-title-text', 'comment-box'],
   'Sample: scratch': ['note', 'page-background'],
+  'Sample: files list': ['files-list-note', 'page-background'],
   'Sample: brand': ['tag'],
   'Sample: text formatting': ['format-weight', 'format-style', 'format-size', 'format-family'],
   'Sample: view link': [
@@ -28,7 +29,7 @@ describe('the bundled sample files', () => {
     expect(new Set(documents.map((entry) => entry.name)).size).toBe(documents.length)
   })
 
-  it('opens the palette first', () => {
+  it('lists the palette first', () => {
     expect(documents[0]?.id).toBe('file-3f9a1c2e')
   })
 

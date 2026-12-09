@@ -34,17 +34,25 @@ The two buttons at the ends of the top bar hide and show the left panel (files, 
 and the right panel (properties). The canvas takes the room they leave. Each panel is toggled on
 its own, and both come back as they were.
 
-The **Files** row at the top of the left panel names the open file. Click it to open the files
-view: a grid of every file with a picture of its first page as last saved, the time it was last
-edited, a search field, a sort by last edited or by name, and pages of 24 files. Click a picture
-to open that file; the browser's back button returns to the grid, and **Editor** closes it. The
-view has its own address, `/?view=files`. Pictures are drawn on the server and drawn again only
-after a file changes; in the demo without a server, the browser draws them.
+Designo opens on the files list, at `/files`: a grid of every file with a picture of its first
+page as last saved, the time it was last edited, a search field, a sort by last edited or by name,
+and pages of 24 files. Click a picture to open that file in the editor, at `/files/<id>`. The
+**Files** row at the top of the editor's left panel names the open file; click it to go back to
+the list, as the browser's back button does. While the list shows, no file is loaded: the editor
+lets go of the open file, its history and its selection. Pictures are drawn on the server and drawn
+again only after a file changes; in the demo without a server, the browser draws them.
 
-**New file** in the files view creates an empty file with one page and opens it. It starts as
-`Untitled`, or `Untitled 2`, `Untitled 3` and so on when that name is taken.
+The list has its own top bar, without the drawing tools:
 
-Rename a file in the files view with **Rename** in the **…** menu on its card, or by double-clicking its name. **Enter**
+- **New file** creates an empty file with one page and opens it. It starts as `Untitled`, or
+  `Untitled 2`, `Untitled 3` and so on when that name is taken.
+- **Import PDF** makes a new file named after a PDF from disk, opens it and imports the PDF into
+  it, as [Import a PDF file](#export) does in the editor.
+- **Scan PDF** checks a PDF from disk for ATS and shows the report, with no file opened.
+
+On a phone the three show only their icons.
+
+Rename a file in the files list with **Rename** in the **…** menu on its card, or by double-clicking its name. **Enter**
 or clicking away saves the name, **Escape** keeps the old one, and a blank name is ignored. The rename
 is a `renameDocument` operation, the same one agents send through `apply_ops`. In the demo without a
 server, new files and names live in this tab only.
@@ -76,18 +84,18 @@ designs and exports keep their own colours.
 
 ## Linking to a file
 
-The address bar names the open file, as in `/?file=file-8b41d07a`, and the browser's back and forward
-buttons move between the files you opened. Choose **Copy link** in the **…** menu on a file's card
+The address bar names the open file, as in `/files/file-8b41d07a`, and the browser's back and
+forward buttons move between the list and the files you opened. An older link, `/?file=<id>`, still
+opens its file and is rewritten to the new address. Choose **Copy link** in the **…** menu on a file's card
 to copy its address. Whoever opens it lands on that file.
 
 A file address gives no access of its own. On a server with sign-in, only an approved account can
 open it; someone signed out comes back to the file after signing in. To show a design to someone
 without an account, create a [view link](#sharing-for-viewing) instead. A link to a deleted file says so and
-shows the first file. In the demo without a server, only the bundled samples have links that work
+shows the files list. In the demo without a server, only the bundled samples have links that work
 elsewhere, since files made there live in one tab.
 
-The demo's files view holds one sample per feature: palette (the file it opens, with its effects on a
-second page), PDF print, code export, shapes, components, comments, view link, CV, scratch and
+The demo's files list holds one sample per feature: palette (with its effects on a second page), PDF print, code export, shapes, components, comments, view link, CV, scratch and
 brand. Open the one for the feature you want to try or test; a variation is a design page, and a
 page with several layouts has one frame for each.
 
@@ -101,7 +109,7 @@ The two kinds of link are different:
 
 | Link         | Looks like        | Who can open it               | What they can do |
 | ------------ | ----------------- | ----------------------------- | ---------------- |
-| File address | `/?file=<id>`     | Only the account that owns it | Edit             |
+| File address | `/files/<id>`     | Only the account that owns it | Edit             |
 | View link    | `/?share=<token>` | Anyone who has the link       | Look             |
 
 ### Creating and ending a link

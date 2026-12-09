@@ -6,15 +6,15 @@ import {
   filesPageSchema,
   storedDocumentSchema
 } from '@designo/storage/schemas'
-import { computed, onScopeDispose, ref, type Ref } from 'vue'
+import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
 import { z } from 'zod'
 import { isAccessRefusal } from '../editing/accessGate.ts'
 import { serverLibraries } from '../lib/libraries.ts'
 import { thumbnailPath } from '../editing/fileLinks.ts'
 import { nextUntitledFileName, renameOperationFor, renameSummary } from '../editing/fileNames.ts'
 import { isJsonEqual } from '@designo/sync'
+import { useRouteStore } from '../stores/route.ts'
 import { createDemoFiles } from './demoFiles.ts'
-import { useFileAddress } from './useFileAddress.ts'
 import { useLiveFile } from './useLiveFile.ts'
 import type { DesignoFiles, LiveFile } from './types.ts'
 
@@ -103,14 +103,16 @@ const flagRefusal =
     return true
   }
 
-// Opens the new file once the server has it, so a failed create leaves the open file as it was.
-const createServerFile = async (handlers: {
-  documentSummaries: Ref<DocumentSummary[]>
-  saveError: Ref<string | undefined>
-  refusedAccess: (response: Response | undefined) => boolean
-  selectFile: (fileId: string) => void
-}): Promise<string | undefined> => {
-  const name = nextUntitledFileName(handlers.documentSummaries.value.map((file) => file.name))
+const createServerFile = async (
+  handlers: {
+    documentSummaries: Ref<DocumentSummary[]>
+    saveError: Ref<string | undefined>
+    refusedAccess: (response: Response | undefined) => boolean
+  },
+  requestedName: string | undefined
+): Promise<string | undefined> => {
+  const name =
+    requestedName ?? nextUntitledFileName(handlers.documentSummaries.value.map((file) => file.name))
   const response = await fetch('/api/files', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -122,13 +124,12 @@ const createServerFile = async (handlers: {
     return undefined
   }
   const { fileId } = createdFileSchema.parse(await response.json())
-  // Listed at once so it can be named straight away; the next poll brings the server's list.
+  // Listed at once so it can be opened straight away; the next poll brings the server's list.
   handlers.documentSummaries.value = [
     ...handlers.documentSummaries.value,
     { id: fileId, name, nodeCount: 1, updatedAt: Date.now() }
   ]
   handlers.saveError.value = undefined
-  handlers.selectFile(fileId)
   return fileId
 }
 
@@ -177,36 +178,52 @@ const deleteFileIn = async (
   await state.refresh()
 }
 
-// Opens the files the address asks for: the one the page came with, once there is a list to find it
-// in, and then whichever the browser's back and forward land on.
-const followFileLinks = (state: {
+// Opens the file the address names, once there is a list to find it in, and releases it when the
+// address goes back to the list. A file that is not listed sends the address to the list.
+const followRoute = (state: {
+  hasList: Ref<boolean>
   documentSummaries: Ref<DocumentSummary[]>
   selectedFileId: Ref<string | undefined>
   saveError: Ref<string | undefined>
   selectFile: (fileId: string) => void
-}): ((fallbackId: string | undefined) => string | undefined) => {
-  const isListed = (fileId: string): boolean =>
-    state.documentSummaries.value.some((summary) => summary.id === fileId)
-
-  const open = (fileId: string): void => {
-    if (!isListed(fileId)) {
+  closeFile: () => void
+}): (() => void) => {
+  const route = useRouteStore()
+  const follow = (): void => {
+    if (!state.hasList.value) return
+    const fileId = route.fileId
+    if (!fileId) {
+      if (state.selectedFileId.value) state.closeFile()
+      return
+    }
+    if (fileId === state.selectedFileId.value) return
+    if (!state.documentSummaries.value.some((summary) => summary.id === fileId)) {
       state.saveError.value = MISSING_LINKED_FILE
+      route.leaveMissingFile()
       return
     }
     if (state.saveError.value === MISSING_LINKED_FILE) state.saveError.value = undefined
     state.selectFile(fileId)
   }
-  let linkedFileId = useFileAddress(state.selectedFileId, open)
+  watch(() => route.fileId, follow)
+  return follow
+}
 
-  // The file to show first: the linked one when it is listed. The link counts only once.
-  return (fallbackId) => {
-    const requested = linkedFileId
-    linkedFileId = undefined
-    if (!requested) return fallbackId
-    if (isListed(requested)) return requested
-    state.saveError.value = MISSING_LINKED_FILE
-    return fallbackId
-  }
+// The files list holds no file: the document, its live connection and its last copy go.
+const closeFileIn = (state: {
+  isDemo: Ref<boolean>
+  demo: ReturnType<typeof createDemoFiles>
+  selectedFileId: Ref<string | undefined>
+  activeDocument: Ref<DesignDocument | undefined>
+  lastDocumentJson: Ref<string>
+  localEditGeneration: Ref<number>
+}): void => {
+  if (state.isDemo.value) state.demo.close()
+  state.selectedFileId.value = undefined
+  state.activeDocument.value = undefined
+  state.lastDocumentJson.value = ''
+  // A poll already on its way would bring the file back.
+  state.localEditGeneration.value += 1
 }
 
 // Shows the open file as the server has it, unless a local edit came after the request began.
@@ -296,6 +313,7 @@ export const useDesignoFiles = (): DesignoFiles => {
   // Bumped by every local edit: a poll that started before an edit would show the file without it.
   const localEditGeneration = ref(0)
   const pendingSave = ref<Promise<void>>(Promise.resolve())
+  const hasList = ref(false)
 
   const demo = createDemoFiles({ documentSummaries, selectedFileId, activeDocument })
   const isServerReachable = computed(() => !isDemo.value)
@@ -305,20 +323,17 @@ export const useDesignoFiles = (): DesignoFiles => {
   const refusedAccess = flagRefusal(accessRefused)
   const openFileState = { refusedAccess, lastDocumentJson, localEditGeneration, activeDocument }
 
-  // False when this round has nothing more to load: a refusal, the sample, or no files yet.
+  // False when this round has no open file to load: a refusal, the sample, or the files list.
   const refreshList = async (): Promise<boolean> => {
     const listResponse = await fetch('/api/files').catch(() => undefined)
     if (refusedAccess(listResponse)) return false
     if (!listResponse || !isJsonResponse(listResponse)) {
       isDemo.value = true
       demo.start()
-      const openingId = openingFileId(selectedFileId.value)
-      if (openingId && openingId !== selectedFileId.value) demo.select(openingId)
-      return false
-    }
-    documentSummaries.value = documentSummaryListSchema.parse(await listResponse.json())
-    selectedFileId.value ??= openingFileId(documentSummaries.value[0]?.id)
-    return selectedFileId.value !== undefined
+    } else documentSummaries.value = documentSummaryListSchema.parse(await listResponse.json())
+    hasList.value = true
+    followAddress()
+    return !isDemo.value && selectedFileId.value !== undefined
   }
 
   const refresh = async (): Promise<void> => {
@@ -350,21 +365,25 @@ export const useDesignoFiles = (): DesignoFiles => {
     }
   }
 
-  const openingFileId = followFileLinks({
+  const closeFile = (): void =>
+    closeFileIn({
+      isDemo,
+      demo,
+      selectedFileId,
+      activeDocument,
+      lastDocumentJson,
+      localEditGeneration
+    })
+
+  const followAddress = followRoute({
+    hasList,
     documentSummaries,
     selectedFileId,
     saveError,
-    selectFile
-  })
-  const handlers = {
-    documentSummaries,
-    saveError,
-    refusedAccess,
     selectFile,
-    isDemo,
-    demo,
-    queueSave
-  }
+    closeFile
+  })
+  const handlers = { documentSummaries, saveError, refusedAccess, isDemo, demo, queueSave }
   const deletion = { ...handlers, selectedFileId, activeDocument, refresh }
   followServer(refresh, pendingSave)
 
@@ -379,8 +398,9 @@ export const useDesignoFiles = (): DesignoFiles => {
     reportError: (message: string) => {
       saveError.value = message
     },
-    selectFile,
-    createFile: async () => (isDemo.value ? demo.create() : createServerFile(handlers)),
+    selectFile: (fileId: string) => useRouteStore().openFile(fileId),
+    createFile: async (name?: string) =>
+      isDemo.value ? demo.create(name) : createServerFile(handlers, name),
     renameFile: (fileId: string, typedName: string) => renameFileIn(handlers, fileId, typedName),
     deleteFile: (fileId: string) => deleteFileIn(deletion, fileId),
     ...browseFiles({ isDemo, documentSummaries, demo, refusedAccess }),

@@ -9,7 +9,7 @@ import type {
   StationeryTemplate,
   TextSpan
 } from '@designo/core'
-import type { AtsReport } from '@designo/ats'
+import type { AtsReport, PdfFacts } from '@designo/ats'
 import type { PdfImportReport } from '@designo/pdf-import'
 import type {
   DocumentSummary,
@@ -98,9 +98,13 @@ export interface DesignoFiles {
   accessRefused: Ref<boolean>
   /** Shows a failure on the error line, as for a picture that could not be added. */
   reportError: (message: string) => void
+  /** Opens a file by going to its address, `/files/<id>`; the store follows the address. */
   selectFile: (fileId: string) => void
-  /** Makes an empty file with one page and opens it; in the demo, in this tab only. */
-  createFile: () => Promise<string | undefined>
+  /**
+   * Makes an empty file with one page, named as given or "Untitled"; in the demo, in this tab
+   * only. It is opened by going to its address.
+   */
+  createFile: (name?: string) => Promise<string | undefined>
   /** Renames a file from what was typed; a blank or unchanged name saves nothing. */
   renameFile: (fileId: string, typedName: string) => void
   /** Removes a file from the server; in the demo, from the list in this tab. */
@@ -341,3 +345,8 @@ export interface SharedDocument {
 
 export type ShareViewerState =
   { status: 'loading' } | { status: 'gone' } | ({ status: 'shown' } & SharedDocument)
+
+/** The ATS rules, with a PDF reader bound to the worker pdf.js reads in. */
+export type AtsModule = typeof import('@designo/ats') & {
+  extractPdfFacts: (bytes: Uint8Array) => Promise<PdfFacts>
+}

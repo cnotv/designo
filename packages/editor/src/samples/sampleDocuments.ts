@@ -4,6 +4,7 @@ import { createCodeExportDocument } from './codeExportDocument.ts'
 import { createCommentsDocument } from './commentsDocument.ts'
 import { createComponentsDocument } from './componentsDocument.ts'
 import { createCvDocument } from './cvDocument.ts'
+import { createFilesListDocument } from './filesListDocument.ts'
 import { createPaletteDocument } from './paletteDocument.ts'
 import { createPdfDocument } from './pdfDocument.ts'
 import { createScratchDocument } from './scratchDocument.ts'
@@ -12,7 +13,8 @@ import { createTextFormattingDocument } from './textFormattingDocument.ts'
 import { createViewLinkDocument } from './viewLinkDocument.ts'
 
 /**
- * Builds every bundled sample file, one per feature, in the order the Files list shows them. The palette comes first because it is the file the editor opens.
+ * Builds every bundled sample file, one per feature, in the order the files list shows them when
+ * sorted by name, which the demo's files all tie on.
  * @returns The sample documents.
  */
 export const createSampleDocuments = (): DesignDocument[] => [
@@ -26,5 +28,6 @@ export const createSampleDocuments = (): DesignDocument[] => [
   createTextFormattingDocument(),
   createCvDocument(),
   createScratchDocument(),
+  createFilesListDocument(),
   createBrandDocument()
 ]

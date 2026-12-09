@@ -52,6 +52,7 @@ const choosePage = (id: string): void => {
 }
 const signInHref = computed(() =>
   signInLink(
+    window.location.pathname,
     chosenPageId.value
       ? new URL(sharedPageLink(window.location.href, chosenPageId.value)).search
       : window.location.search

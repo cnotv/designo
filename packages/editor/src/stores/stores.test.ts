@@ -5,6 +5,7 @@ import { useEditorStore } from './editor.ts'
 import { useExportStore } from './export.ts'
 import { useFilesStore } from './files.ts'
 import { useLibrariesStore } from './libraries.ts'
+import { useRouteStore } from './route.ts'
 import { useUploadedFontsStore } from './uploadedFonts.ts'
 import { disposeWorkspaceStores } from './workspace.ts'
 
@@ -33,28 +34,12 @@ vi.mock('../composables/useLiveFile.ts', async () => {
 const jsonResponse = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
-// With no server answering, the files fall back to the bundled samples.
-const openDemo = async () => {
-  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
-  const files = useFilesStore()
-  await vi.waitFor(() => expect(files.isDemo).toBe(true))
-  return files
-}
-
-beforeEach(() => {
-  setActivePinia(createPinia())
-})
-
-afterEach(() => {
-  disposeWorkspaceStores()
-  vi.unstubAllGlobals()
-})
-
-// A page address, with just the parts of the browser that file links touch.
-const stubAddress = (search: string) => {
-  const location = { href: `https://designo.test/${search}`, search }
+// A page address, with just the parts of the browser that the route touches.
+const stubAddress = (pathname = '/files') => {
+  const location = { href: `https://designo.test${pathname}`, pathname, search: '' }
   const write = (_state: unknown, _title: string, href: string): void => {
-    Object.assign(location, { href, search: new URL(href).search })
+    const url = new URL(href)
+    Object.assign(location, { href, pathname: url.pathname, search: url.search })
   }
   const history = { pushState: vi.fn(write), replaceState: vi.fn(write) }
   vi.stubGlobal('window', {
@@ -66,26 +51,65 @@ const stubAddress = (search: string) => {
   return { location, history }
 }
 
+const FIRST_SAMPLE_ID = 'file-3f9a1c2e'
+
+// With no server answering, the files fall back to the bundled samples.
+const openDemo = async () => {
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+  const files = useFilesStore()
+  await vi.waitFor(() => expect(files.isDemo).toBe(true))
+  return files
+}
+
+// The samples, with the address on one of them.
+const openDemoFile = async (fileId = FIRST_SAMPLE_ID) => {
+  stubAddress(`/files/${fileId}`)
+  const files = await openDemo()
+  await vi.waitFor(() => expect(files.activeDocument?.id).toBe(fileId))
+  return files
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  stubAddress()
+})
+
+afterEach(() => {
+  disposeWorkspaceStores()
+  vi.unstubAllGlobals()
+})
+
 describe('files store', () => {
   it('opens the file its address names and follows a switch', async () => {
-    const { location, history } = stubAddress('?file=file-8b41d07a')
-    const files = await openDemo()
-    expect(files.activeDocument?.id).toBe('file-8b41d07a')
+    const files = await openDemoFile('file-8b41d07a')
     files.selectFile('file-c52e96f4')
-    await vi.waitFor(() => expect(location.search).toBe('?file=file-c52e96f4'))
-    expect(history.pushState).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(files.activeDocument?.id).toBe('file-c52e96f4'))
+    expect(window.location.pathname).toBe('/files/file-c52e96f4')
+    expect(window.history.pushState).toHaveBeenCalledTimes(1)
   })
 
-  it('says a linked file is missing and shows the first one', async () => {
-    const { location } = stubAddress('?file=gone')
+  it('says a linked file is missing and shows the list instead', async () => {
+    const { location, history } = stubAddress('/files/gone')
     const files = await openDemo()
-    expect(files.selectedFileId).toBe('file-3f9a1c2e')
+    expect(files.selectedFileId).toBeUndefined()
     expect(files.saveError).toBe('This link names a file that does not exist')
-    await vi.waitFor(() => expect(location.search).toBe('?file=file-3f9a1c2e'))
+    expect(location.pathname).toBe('/files')
+    expect(history.replaceState).toHaveBeenCalledTimes(1)
   })
 
-  it('opens a linked server file instead of the first in the list', async () => {
-    stubAddress('?file=file-b')
+  it('lets go of the open file when the list shows, keeping its edits in the demo', async () => {
+    const files = await openDemoFile()
+    files.renameFile(FIRST_SAMPLE_ID, 'Kept')
+    useRouteStore().openList()
+    await vi.waitFor(() => expect(files.activeDocument).toBeUndefined())
+    expect(files.selectedFileId).toBeUndefined()
+    expect(files.documentSummaries.find((summary) => summary.id === FIRST_SAMPLE_ID)?.name).toBe(
+      'Kept'
+    )
+  })
+
+  it('opens a linked server file and no other', async () => {
+    stubAddress('/files/file-b')
     const list = ['file-a', 'file-b'].map((id) => ({ id, name: id, nodeCount: 1, updatedAt: 0 }))
     const fetchMock = vi.fn((url: string) =>
       Promise.resolve(
@@ -99,24 +123,25 @@ describe('files store', () => {
     expect(fetchMock).not.toHaveBeenCalledWith('/api/files/file-a')
   })
 
-  it('opens the bundled samples when no server answers', async () => {
+  it('lists the bundled samples when no server answers, with none open', async () => {
     const files = await openDemo()
-    expect(files.documentSummaries).toHaveLength(11)
-    expect(files.activeDocument?.id).toBe(files.selectedFileId)
+    expect(files.documentSummaries).toHaveLength(12)
+    expect(files.activeDocument).toBeUndefined()
   })
 
-  it('creates numbered untitled files in the demo and opens each', async () => {
+  it('creates numbered untitled files in the demo, or one named as asked', async () => {
     const files = await openDemo()
     await files.createFile()
     await files.createFile()
-    expect(files.documentSummaries.map((summary) => summary.name).slice(-2)).toEqual([
+    await files.createFile('Jane Doe CV')
+    expect(files.documentSummaries.map((summary) => summary.name).slice(-3)).toEqual([
       'Untitled',
-      'Untitled 2'
+      'Untitled 2',
+      'Jane Doe CV'
     ])
-    expect(files.activeDocument?.name).toBe('Untitled 2')
   })
 
-  it('creates a file on the server and opens it', async () => {
+  it('creates a file on the server', async () => {
     const existing = { id: 'file-old', name: 'Untitled', nodeCount: 1, updatedAt: 0 }
     const created = { id: 'file-new', name: 'Untitled 2', nodeCount: 1, updatedAt: 0 }
     const fetchMock = vi.fn((url: string, init?: RequestInit) => {
@@ -126,17 +151,16 @@ describe('files store', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
     const files = useFilesStore()
-    await vi.waitFor(() => expect(files.selectedFileId).toBe('file-old'))
+    await vi.waitFor(() => expect(files.documentSummaries).toHaveLength(2))
     expect(await files.createFile()).toBe('file-new')
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/files',
       expect.objectContaining({ method: 'POST', body: JSON.stringify({ name: 'Untitled 3' }) })
     )
-    expect(files.selectedFileId).toBe('file-new')
   })
 
   it('renames a file in the demo, and ignores a blank name', async () => {
-    const files = await openDemo()
+    const files = await openDemoFile()
     const [first] = files.documentSummaries
     files.renameFile(first?.id ?? '', '  Poster ')
     expect(files.documentSummaries[0]?.name).toBe('Poster')
@@ -179,7 +203,7 @@ describe('files store', () => {
 
 describe('editor store', () => {
   it('applies an edit to the open file and undoes it', async () => {
-    const files = await openDemo()
+    const files = await openDemoFile()
     const editor = useEditorStore()
     const first = Object.values(editor.document?.nodes ?? {}).find((node) => node.name)
     if (!first) throw new Error('The sample has no named node')
@@ -193,7 +217,7 @@ describe('editor store', () => {
   })
 
   it('clears the selection when another file opens', async () => {
-    const files = await openDemo()
+    const files = await openDemoFile()
     const editor = useEditorStore()
     const [nodeId] = Object.keys(editor.document?.nodes ?? {})
     editor.select(nodeId ? [nodeId] : [])
@@ -205,7 +229,7 @@ describe('editor store', () => {
   })
 
   it('pans through setViewport', async () => {
-    await openDemo()
+    await openDemoFile()
     const editor = useEditorStore()
     editor.setViewport({ offsetX: 40, offsetY: -10, scale: 2 })
     expect(editor.viewport).toEqual({ offsetX: 40, offsetY: -10, scale: 2 })
@@ -214,7 +238,7 @@ describe('editor store', () => {
 
 describe('workspace stores', () => {
   it('start again empty after the workspace closes', async () => {
-    await openDemo()
+    await openDemoFile()
     useEditorStore().setTool('rectangle')
     useCanvasInteractionStore()
     useExportStore()
@@ -253,8 +277,7 @@ const COMPONENTS_FILE_ID = 'file-b6f2c801'
 
 describe('libraries store', () => {
   it('accepts the update of the sample copy as one step that undo takes back', async () => {
-    const files = await openDemo()
-    files.selectFile(COMPONENTS_FILE_ID)
+    const files = await openDemoFile(COMPONENTS_FILE_ID)
     const editor = useEditorStore()
     const libraries = useLibrariesStore()
     const copyLabel = () => files.activeDocument?.nodes['brand-tag']?.fill
@@ -269,8 +292,7 @@ describe('libraries store', () => {
   })
 
   it('opens the source file at the original component', async () => {
-    const files = await openDemo()
-    files.selectFile(COMPONENTS_FILE_ID)
+    const files = await openDemoFile(COMPONENTS_FILE_ID)
     const editor = useEditorStore()
     const libraries = useLibrariesStore()
     const [componentId = ''] = Object.keys(files.activeDocument?.libraries ?? {})

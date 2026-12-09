@@ -8,6 +8,12 @@
 [build.environment]
   NODE_VERSION = "24"
 
+# The editor is one page: /files and /files/<id> are its routes.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]

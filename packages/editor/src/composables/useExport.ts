@@ -2,7 +2,8 @@ import { resolveMasters } from '@designo/core'
 import { exportNodeToCode, exportNodeToSvg, type CodeFile } from '@designo/exporter'
 import { loadTextLayout, toTextLayoutRequest } from '@designo/text'
 import { ref, watch } from 'vue'
-import type { AtsReport, PdfFacts } from '@designo/ats'
+import type { AtsReport } from '@designo/ats'
+import { checkPdfFileAts, loadAts } from './atsCheck.ts'
 import { usePdfImport } from './usePdfImport.ts'
 import {
   buildExportFileName,
@@ -14,7 +15,7 @@ import {
 import type { ExportSettings } from '../editing/types.ts'
 import { getSharedTextRuntime } from '../rendering/text/sharedTextEngine.ts'
 import type { EditorStore } from '../stores/types.ts'
-import type { ExportController } from './types.ts'
+import type { AtsModule, ExportController } from './types.ts'
 
 const DEFAULT_SETTINGS: ExportSettings = {
   format: 'svg',
@@ -115,10 +116,6 @@ const exportPdf = async (
   return new Blob([bytes], { type: 'application/pdf' })
 }
 
-type AtsModule = typeof import('@designo/ats') & {
-  extractPdfFacts: (bytes: Uint8Array) => Promise<PdfFacts>
-}
-
 const exportNode = async (
   settings: ExportSettings,
   exportedDocument: NonNullable<EditorStore['document']>,
@@ -168,16 +165,7 @@ export const useExport = (editor: EditorStore): ExportController => {
     isCheckingAts.value = true
     error.value = undefined
     try {
-      // Loaded on demand with the worker pdf.js reads in; nothing else in the editor needs them.
-      const [reader, rules, { default: workerSource }] = await Promise.all([
-        import('@designo/ats/extract'),
-        import('@designo/ats'),
-        import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')
-      ])
-      atsReport.value = await check({
-        extractPdfFacts: (bytes) => reader.extractPdfFacts(bytes, workerSource),
-        ...rules
-      })
+      atsReport.value = await check(await loadAts())
       isReportOfFile.value = fromFile
     } catch (caught) {
       error.value = caught instanceof Error ? caught.message : 'The ATS check failed'
@@ -200,14 +188,7 @@ export const useExport = (editor: EditorStore): ExportController => {
   }
 
   const checkPdfFile = (file: File): Promise<void> =>
-    runAtsCheck(async (ats) => {
-      const bytes = new Uint8Array(await file.arrayBuffer())
-      try {
-        return ats.checkPdfAts(await ats.extractPdfFacts(bytes))
-      } catch {
-        throw new Error('The file could not be read as a PDF; it may be damaged or protected.')
-      }
-    }, true)
+    runAtsCheck((ats) => checkPdfFileAts(ats, file), true)
 
   const run = async (): Promise<void> => {
     const storedDocument = editor.document
