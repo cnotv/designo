@@ -36,6 +36,7 @@ import {
   getNodeTool,
   getScreenshotTool,
   getStylesTool,
+  drawFileThumbnail,
   listFilesTool,
   measureTextTool,
   setPageSetupTool
@@ -96,7 +97,9 @@ describe('MCP tools', () => {
     const { fileId, pageId } = await createFileTool(context, { name: 'Sketches' })
     expect(fileId).toBe('file-1')
     expect(pageId).toBe('page-2')
-    expect(await listFilesTool(context)).toEqual([{ id: 'file-1', name: 'Sketches', nodeCount: 1 }])
+    expect(await listFilesTool(context)).toEqual([
+      { id: 'file-1', name: 'Sketches', nodeCount: 1, updatedAt: expect.any(Number) }
+    ])
   })
 
   it('applies a batch with nested ids and returns what it created', async () => {
@@ -850,6 +853,18 @@ describe('export tools', () => {
     expect(image.mimeType).toBe('image/png')
     expect(Buffer.from(image.data, 'base64').toString('hex', 0, 8)).toBe(PNG_SIGNATURE)
     expect(readPngSize(image.data)).toEqual({ width: 40, height: 20 })
+  })
+
+  it('draws a thumbnail of the first page as wide as asked', async () => {
+    const { fileId } = await createSquareFile()
+    const thumbnail = await drawFileThumbnail(context, { fileId, width: 20 })
+    expect(readPngSize(thumbnail.toString('base64'))).toEqual({ width: 20, height: 10 })
+  })
+
+  it('draws a small page larger, up to the renderer limit', async () => {
+    const { fileId } = await createSquareFile()
+    const thumbnail = await drawFileThumbnail(context, { fileId, width: 400 })
+    expect(readPngSize(thumbnail.toString('base64'))).toEqual({ width: 160, height: 80 })
   })
 
   it('get_screenshot asks for the fonts of the texts it draws, and draws with them', async () => {

@@ -86,7 +86,7 @@ describe('files store', () => {
 
   it('opens a linked server file instead of the first in the list', async () => {
     stubAddress('?file=file-b')
-    const list = ['file-a', 'file-b'].map((id) => ({ id, name: id, nodeCount: 1 }))
+    const list = ['file-a', 'file-b'].map((id) => ({ id, name: id, nodeCount: 1, updatedAt: 0 }))
     const fetchMock = vi.fn((url: string) =>
       Promise.resolve(
         url === '/api/files' ? jsonResponse(list) : new Response('{}', { status: 404 })
@@ -117,8 +117,8 @@ describe('files store', () => {
   })
 
   it('creates a file on the server and opens it', async () => {
-    const existing = { id: 'file-old', name: 'Untitled', nodeCount: 1 }
-    const created = { id: 'file-new', name: 'Untitled 2', nodeCount: 1 }
+    const existing = { id: 'file-old', name: 'Untitled', nodeCount: 1, updatedAt: 0 }
+    const created = { id: 'file-new', name: 'Untitled 2', nodeCount: 1, updatedAt: 0 }
     const fetchMock = vi.fn((url: string, init?: RequestInit) => {
       if (init?.method === 'POST') return Promise.resolve(jsonResponse({ fileId: 'file-new' }, 201))
       if (url === '/api/files') return Promise.resolve(jsonResponse([existing, created]))
@@ -147,8 +147,8 @@ describe('files store', () => {
 
   it('saves a rename to the server as an operation on that file', async () => {
     const listed = [
-      { id: 'file-a', name: 'One', nodeCount: 1 },
-      { id: 'file-b', name: 'Two', nodeCount: 1 }
+      { id: 'file-a', name: 'One', nodeCount: 1, updatedAt: 0 },
+      { id: 'file-b', name: 'Two', nodeCount: 1, updatedAt: 0 }
     ]
     const fetchMock = vi.fn((url: string) =>
       Promise.resolve(

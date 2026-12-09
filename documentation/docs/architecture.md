@@ -485,6 +485,7 @@ test in `migrations.test.ts` with a sample of the old file.
 | 10      | Every node carries `imageFit` (`stretch`, `fit` or `fill`); old files get `stretch`, so they draw as before        | `migrateImageFit.ts`       |
 | 11      | Every node carries `link`; old files get none, so they export as before                                            | `migrateLinks.ts`          |
 | 12      | A file may carry `libraries` and `sharedLibrary`; old files have neither                                           | `migrateLibraries.ts`      |
+| 13      | Every node carries `pathData`, which version 12 required without a step; old nodes get the empty path              | `migratePathData.ts`       |
 
 A new property every node carries needs a version, even with a default: the stored schema requires
 every property, so version 3 added `textAlign` (`left`), `lineHeight` (`1.2`) and `textWrap`
@@ -496,6 +497,26 @@ break only at newlines; with `textWrap` true the `width` is a wrap width, which 
 `@designo/text` breaks lines at. The SVG exporter has no shaper of its own: it breaks a fixed-width
 text where the `getTextLines` option says, and the MCP server fills that from the layout engine.
 Without the option it aligns lines inside the `width` but never wraps them.
+
+### Listing files
+
+`GET /api/files` answers every file's summary (`id`, `name`, `nodeCount`, `updatedAt`), which the
+editor polls every second and agents read through `list_files`. `listDocuments` keeps each summary
+with the file's modification time and size, and reads a file again only when either changes, so a
+poll costs a `stat` per file however large the files are. The editor skips a poll while the one
+before it is still running.
+
+The same route answers one page when the query names any of `page`, `pageSize` (at most 100),
+`sort` (`updated`, the default, or `name`) and `query` (a case-insensitive part of the name):
+`{ items, total, page, pageSize }`, cut by `pageDocumentSummaries` in `@designo/storage`, which the
+static demo runs on its samples too. A query that does not validate answers 400.
+
+`GET /api/files/<id>/thumbnail` answers a PNG of the file's first page, 480 pixels wide, drawn by
+`drawFileThumbnail` in `@designo/mcp` with the renderer `get_screenshot` uses. The editor server
+keeps each picture in memory with the file's modification time and draws one at a time, so a page
+of cards cannot start two dozen renderers at once. The files view asks with `?v=<updatedAt>`, so
+the browser keeps a picture until its file is saved again. In the static demo the browser draws
+the page's SVG instead.
 
 ## Pictures
 

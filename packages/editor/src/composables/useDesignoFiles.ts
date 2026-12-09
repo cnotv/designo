@@ -1,10 +1,16 @@
 import type { DesignDocument, DesignOperation } from '@designo/core'
-import type { DocumentSummary } from '@designo/storage'
-import { documentSummaryListSchema, storedDocumentSchema } from '@designo/storage/schemas'
+import type { DocumentSummary, FilesPage, FilesPageRequest } from '@designo/storage'
+import { pageDocumentSummaries } from '@designo/storage/filesPage'
+import {
+  documentSummaryListSchema,
+  filesPageSchema,
+  storedDocumentSchema
+} from '@designo/storage/schemas'
 import { computed, onScopeDispose, ref, type Ref } from 'vue'
 import { z } from 'zod'
 import { isAccessRefusal } from '../editing/accessGate.ts'
 import { serverLibraries } from '../lib/libraries.ts'
+import { thumbnailPath } from '../editing/fileLinks.ts'
 import { nextUntitledFileName, renameOperationFor, renameSummary } from '../editing/fileNames.ts'
 import { isJsonEqual } from '@designo/sync'
 import { createDemoFiles } from './demoFiles.ts'
@@ -119,7 +125,7 @@ const createServerFile = async (handlers: {
   // Listed at once so it can be named straight away; the next poll brings the server's list.
   handlers.documentSummaries.value = [
     ...handlers.documentSummaries.value,
-    { id: fileId, name, nodeCount: 1 }
+    { id: fileId, name, nodeCount: 1, updatedAt: Date.now() }
   ]
   handlers.saveError.value = undefined
   handlers.selectFile(fileId)
@@ -223,10 +229,49 @@ const refreshOpenFile = async (
   state.activeDocument.value = storedDocumentSchema.parse(JSON.parse(documentJson))
 }
 
+const fetchServerFilesPage = async (
+  request: FilesPageRequest,
+  refusedAccess: (response: Response | undefined) => boolean
+): Promise<FilesPage | undefined> => {
+  const query = new URLSearchParams({
+    page: String(request.page),
+    pageSize: String(request.pageSize),
+    sort: request.sort,
+    query: request.query
+  })
+  const response = await fetch(`/api/files?${query}`).catch(() => undefined)
+  if (refusedAccess(response) || !response?.ok) return undefined
+  return filesPageSchema.parse(await response.json())
+}
+
+// The files view: pages of the list and pictures of the files, from the server or the samples.
+const browseFiles = (state: {
+  isDemo: Ref<boolean>
+  documentSummaries: Ref<DocumentSummary[]>
+  demo: { thumbnailUrl: (fileId: string) => string | undefined }
+  refusedAccess: (response: Response | undefined) => boolean
+}): Pick<DesignoFiles, 'fetchFilesPage' | 'thumbnailUrl'> => ({
+  fetchFilesPage: (request) =>
+    state.isDemo.value
+      ? Promise.resolve(pageDocumentSummaries(state.documentSummaries.value, request))
+      : fetchServerFilesPage(request, state.refusedAccess),
+  thumbnailUrl: (summary) =>
+    state.isDemo.value ? state.demo.thumbnailUrl(summary.id) : thumbnailPath(summary)
+})
+
 // Loads now and polls until the store is disposed; a poll waits for the saves before it.
+// A poll still running skips the next one: on a slow server they would otherwise pile up.
 const followServer = (refresh: () => Promise<void>, pendingSave: Ref<Promise<void>>): void => {
+  const isPolling = ref(false)
   const pollTimer = setInterval(() => {
-    void pendingSave.value.then(refresh)
+    if (isPolling.value) return
+    isPolling.value = true
+    void pendingSave.value
+      .then(refresh)
+      .catch(() => undefined)
+      .finally(() => {
+        isPolling.value = false
+      })
   }, POLL_INTERVAL_MILLISECONDS)
   onScopeDispose(() => clearInterval(pollTimer))
   void refresh()
@@ -338,6 +383,7 @@ export const useDesignoFiles = (): DesignoFiles => {
     createFile: async () => (isDemo.value ? demo.create() : createServerFile(handlers)),
     renameFile: (fileId: string, typedName: string) => renameFileIn(handlers, fileId, typedName),
     deleteFile: (fileId: string) => deleteFileIn(deletion, fileId),
+    ...browseFiles({ isDemo, documentSummaries, demo, refusedAccess }),
     saveOperations: (operations: readonly DesignOperation[]) =>
       queueSave(selectedFileId.value, operations),
     isLive: live.isLive,

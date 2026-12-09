@@ -45,9 +45,24 @@ const postOperations = (body: unknown, headers: Record<string, string> = {}) =>
 describe('files API', () => {
   it('lists files and reads one', async () => {
     expect(await (await fetch(baseUrl)).json()).toEqual([
-      { id: 'file-1', name: 'One', nodeCount: 1 }
+      { id: 'file-1', name: 'One', nodeCount: 1, updatedAt: expect.any(Number) }
     ])
     expect((await (await fetch(`${baseUrl}/file-1`)).json()).rootId).toBe('page')
+  })
+
+  it('answers a page of the list when asked for one', async () => {
+    await writeDocument(dataDirectory, createDocument('file-2', 'Two posters', 'page'))
+    await writeDocument(dataDirectory, createDocument('file-3', 'Three posters', 'page'))
+    const page = await (await fetch(`${baseUrl}?sort=name&query=poster&pageSize=1&page=2`)).json()
+    expect(page).toMatchObject({ total: 2, page: 2, pageSize: 1, items: [{ id: 'file-2' }] })
+    expect((await fetch(`${baseUrl}?pageSize=0`)).status).toBe(400)
+  })
+
+  it('answers a png thumbnail of a file, and 404 for one that is not there', async () => {
+    const thumbnail = await fetch(`${baseUrl}/file-1/thumbnail`)
+    expect(thumbnail.headers.get('content-type')).toBe('image/png')
+    expect(Buffer.from(await thumbnail.arrayBuffer()).toString('hex', 0, 4)).toBe('89504e47')
+    expect((await fetch(`${baseUrl}/file-9/thumbnail`)).status).toBe(404)
   })
 
   it('deletes a file, and answers 404 for one that is gone', async () => {

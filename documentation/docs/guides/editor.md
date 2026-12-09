@@ -34,11 +34,17 @@ The two buttons at the ends of the top bar hide and show the left panel (files, 
 and the right panel (properties). The canvas takes the room they leave. Each panel is toggled on
 its own, and both come back as they were.
 
-The **+** button beside the **Files** heading creates an empty file with one page and opens it,
-with its name field ready: type a name and press **Enter**. It starts as `Untitled`, or `Untitled 2`,
-`Untitled 3` and so on when that name is taken.
+The **Files** row at the top of the left panel names the open file. Click it to open the files
+view: a grid of every file with a picture of its first page as last saved, the time it was last
+edited, a search field, a sort by last edited or by name, and pages of 24 files. Click a picture
+to open that file; the browser's back button returns to the grid, and **Editor** closes it. The
+view has its own address, `/?view=files`. Pictures are drawn on the server and drawn again only
+after a file changes; in the demo without a server, the browser draws them.
 
-Rename any file by double-clicking its name, or with the pencil button that shows on hover. **Enter**
+**New file** in the files view creates an empty file with one page and opens it. It starts as
+`Untitled`, or `Untitled 2`, `Untitled 3` and so on when that name is taken.
+
+Rename a file in the files view with **Rename** in the **…** menu on its card, or by double-clicking its name. **Enter**
 or clicking away saves the name, **Escape** keeps the old one, and a blank name is ignored. The rename
 is a `renameDocument` operation, the same one agents send through `apply_ops`. In the demo without a
 server, new files and names live in this tab only.
@@ -71,8 +77,8 @@ designs and exports keep their own colours.
 ## Linking to a file
 
 The address bar names the open file, as in `/?file=file-8b41d07a`, and the browser's back and forward
-buttons move between the files you opened. Hover a file in the **Files** list and press the link
-button to copy its address. Whoever opens it lands on that file.
+buttons move between the files you opened. Choose **Copy link** in the **…** menu on a file's card
+to copy its address. Whoever opens it lands on that file.
 
 A file address gives no access of its own. On a server with sign-in, only an approved account can
 open it; someone signed out comes back to the file after signing in. To show a design to someone
@@ -80,7 +86,7 @@ without an account, create a [view link](#sharing-for-viewing) instead. A link t
 shows the first file. In the demo without a server, only the bundled samples have links that work
 elsewhere, since files made there live in one tab.
 
-The demo's Files list holds one sample per feature: palette (the file it opens, with its effects on a
+The demo's files view holds one sample per feature: palette (the file it opens, with its effects on a
 second page), PDF print, code export, shapes, components, comments, view link, CV, scratch and
 brand. Open the one for the feature you want to try or test; a variation is a design page, and a
 page with several layouts has one frame for each.
@@ -160,7 +166,7 @@ Agents cannot create or end view links: there is no MCP tool for it.
 
 ## Deleting files
 
-Hover a file in the **Files** list to show its trash button. It asks for confirmation, then
+Choose **Delete** in the **…** menu on a file's card. It asks for confirmation, then
 deletes the file from the server; this cannot be undone. The demo without a server has two sample
 files to switch between and delete; they come back when the page reloads.
 

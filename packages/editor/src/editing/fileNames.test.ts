@@ -32,12 +32,12 @@ describe('renameOperationFor', () => {
 describe('renameSummary', () => {
   it('renames only the given file', () => {
     const summaries = [
-      { id: 'a', name: 'One', nodeCount: 1 },
-      { id: 'b', name: 'Two', nodeCount: 3 }
+      { id: 'a', name: 'One', nodeCount: 1, updatedAt: 0 },
+      { id: 'b', name: 'Two', nodeCount: 3, updatedAt: 0 }
     ]
     expect(renameSummary(summaries, 'b', 'Poster')).toEqual([
-      { id: 'a', name: 'One', nodeCount: 1 },
-      { id: 'b', name: 'Poster', nodeCount: 3 }
+      { id: 'a', name: 'One', nodeCount: 1, updatedAt: 0 },
+      { id: 'b', name: 'Poster', nodeCount: 3, updatedAt: 0 }
     ])
   })
 })

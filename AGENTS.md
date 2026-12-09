@@ -113,6 +113,10 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
 - **A popup arrow is coloured like the popup's body**: a background class on an HTML element
   (`as-child` with a `span`), never an SVG `fill`, which dark mode extensions recolour differently.
 - **Explanations go in a tooltip**, behind an icon, not as paragraphs in the editor's panels.
+- **Every UI change works on a phone.** Check it at 390 px wide with touch emulation, in light and
+  dark, before the pull request is ready. A touch screen never hovers, so no control appears only
+  on hover: actions sit in a visible button or a menu. No double-click or keyboard shortcut is the
+  only way to do something, and touch targets are at least 32 px.
 - **`@designo/core` stays pure.** No DOM, no file system, no network: the editor, the MCP server
   and the future sync server all build on it, in the browser and in Node.
 - **Every change to a document is a `DesignOperation`.** The editor, the MCP tools and sync apply
@@ -185,6 +189,7 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
 ### Done checklist
 
 - [ ] The feature's sample file has a case for the feature or the fix
+- [ ] A UI change was checked at 390 px wide with touch, in light and dark
 - [ ] A change to editing or shortcuts is reflected in `documentation/docs/guides/editor.md`
 - [ ] A new MCP tool is registered in `packages/mcp/src/server.ts`, tested, and listed in
       `documentation/docs/guides/mcp.md`

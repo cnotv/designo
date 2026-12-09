@@ -17,6 +17,27 @@ export interface DocumentSummary {
   id: string
   name: string
   nodeCount: number
+  /** When the file was last saved, in milliseconds since the epoch. */
+  updatedAt: number
+}
+
+/** The order of a page of files: the most recently saved first, or by name. */
+export type FilesSort = 'updated' | 'name'
+
+/** Which page of the file list to answer, with the files whose name contains `query`. */
+export interface FilesPageRequest {
+  page: number
+  pageSize: number
+  sort: FilesSort
+  query: string
+}
+
+/** One page of the file list, with how many files match in all. */
+export interface FilesPage {
+  items: DocumentSummary[]
+  total: number
+  page: number
+  pageSize: number
 }
 
 /** An operation as an agent or the editor sends it: a create may leave its id to the server. */

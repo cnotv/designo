@@ -5,7 +5,9 @@ import {
   createShortId,
   deleteDocument,
   fileIdSchema,
+  filesPageRequestSchema,
   listDocuments,
+  pageDocumentSummaries,
   type LibraryAccess,
   fileOperationBatchSchema,
   readDocument,
@@ -16,10 +18,12 @@ import { handleAssetsRequest, isAssetsPath } from './assetsApi.ts'
 import { handleFontsRequest, isFontsPath } from './fontsApi.ts'
 import { crossSiteProblem, readValidatedBody, sendError, sendJson } from './http.ts'
 import { handleLibrariesRequest, isLibrariesPath } from './librariesApi.ts'
+import { handleThumbnailRequest, THUMBNAIL_SUFFIX } from './thumbnailsApi.ts'
 
 export const FILES_ROUTE = '/api/files'
 
 const HTTP_OK = 200
+const HTTP_BAD_REQUEST = 400
 const HTTP_CREATED = 201
 const HTTP_FORBIDDEN = 403
 const HTTP_NOT_FOUND = 404
@@ -89,13 +93,30 @@ const handleDelete = async (
   else sendJson(response, HTTP_OK, { deleted: fileId })
 }
 
-const handleRead = async (
+// With no query the whole list, as agents and older editors ask; with one, a page of it.
+const handleList = async (
   dataDirectory: string,
-  fileId: string,
+  search: URLSearchParams,
   response: ServerResponse
 ): Promise<void> => {
+  const summaries = await listDocuments(dataDirectory)
+  if (search.size === 0) {
+    sendJson(response, HTTP_OK, summaries)
+    return
+  }
+  const request = filesPageRequestSchema.safeParse(Object.fromEntries(search))
+  if (request.success) sendJson(response, HTTP_OK, pageDocumentSummaries(summaries, request.data))
+  else sendError(response, HTTP_BAD_REQUEST, 'Invalid page request')
+}
+
+const handleRead = async (
+  dataDirectory: string,
+  target: FileRequestTarget,
+  response: ServerResponse
+): Promise<void> => {
+  const { fileId } = target
   if (fileId === '') {
-    sendJson(response, HTTP_OK, await listDocuments(dataDirectory))
+    await handleList(dataDirectory, target.search, response)
     return
   }
   try {
@@ -105,7 +126,12 @@ const handleRead = async (
   }
 }
 
-type FileRequestTarget = { fileId: string; isOperations: boolean; applyBatch: ApplyBatch }
+type FileRequestTarget = {
+  fileId: string
+  subpath: 'operations' | 'thumbnail' | undefined
+  search: URLSearchParams
+  applyBatch: ApplyBatch
+}
 
 type FileRequestHandler = (
   dataDirectory: string,
@@ -115,11 +141,11 @@ type FileRequestHandler = (
 ) => Promise<void>
 
 const readFile: FileRequestHandler = (dataDirectory, target, _request, response) =>
-  handleRead(dataDirectory, target.fileId, response)
+  handleRead(dataDirectory, target, response)
 
 // Keyed by what the path names, then the method; anything else is refused with 405.
 const fileRequestHandlers: Record<
-  'list' | 'file' | 'operations',
+  'list' | 'file' | 'operations' | 'thumbnail',
   Record<string, FileRequestHandler>
 > = {
   list: {
@@ -132,7 +158,11 @@ const fileRequestHandlers: Record<
     DELETE: (dataDirectory, target, request, response) =>
       handleDelete(dataDirectory, target.fileId, request, response)
   },
-  operations: { POST: handleOperationsPost }
+  operations: { POST: handleOperationsPost },
+  thumbnail: {
+    GET: (dataDirectory, target, _request, response) =>
+      handleThumbnailRequest(dataDirectory, target.fileId, response)
+  }
 }
 
 const routeFileRequest = async (
@@ -141,8 +171,8 @@ const routeFileRequest = async (
   request: IncomingMessage,
   response: ServerResponse
 ): Promise<void> => {
-  const { fileId, isOperations } = target
-  const pathKind = isOperations ? 'operations' : fileId === '' ? 'list' : 'file'
+  const { fileId, subpath } = target
+  const pathKind = subpath ?? (fileId === '' ? 'list' : 'file')
   const handler = fileRequestHandlers[pathKind][request.method ?? '']
   if (handler) await handler(dataDirectory, target, request, response)
   else sendError(response, HTTP_METHOD_NOT_ALLOWED, 'Method not allowed')
@@ -150,7 +180,8 @@ const routeFileRequest = async (
 
 /**
  * Answers a request under the files route. GET lists files or reads one; POST to the route itself
- * creates an empty file with one page; DELETE removes one; POST to
+ * creates an empty file with one page; DELETE removes one; GET with `page`, `pageSize`, `sort` or
+ * `query` answers one page of the list; GET `<file id>/thumbnail` a PNG of its first page; POST to
  * `<file id>/operations` applies a batch of operations to that file; `assets` stores and serves
  * pictures, `fonts` the account's uploaded fonts, and `libraries` the components of other files.
  * @param dataDirectory - Where Designo files live.
@@ -172,7 +203,8 @@ export const handleFilesRequest = async (
   server: { applyBatch: ApplyBatch; listOwners?: LibraryAccess['listOwners'] }
 ): Promise<void> => {
   const { applyBatch, listOwners } = server
-  const path = (pathAfterRoute.split('?')[0] ?? '').replace(/^\/+/, '')
+  const [pathPart = '', searchPart = ''] = pathAfterRoute.split('?')
+  const path = pathPart.replace(/^\/+/, '')
   // `assets` is the picture store's path, so a file cannot be reached under that name.
   if (isAssetsPath(path)) {
     await handleAssetsRequest(dataDirectory, request, response, path)
@@ -188,11 +220,15 @@ export const handleFilesRequest = async (
     await handleLibrariesRequest({ dataDirectory, listOwners }, request, response, path)
     return
   }
-  const isOperations = path.endsWith(OPERATIONS_SUFFIX)
-  const fileId = isOperations ? path.slice(0, -OPERATIONS_SUFFIX.length) : path
+  const subpaths = { operations: OPERATIONS_SUFFIX, thumbnail: THUMBNAIL_SUFFIX } as const
+  const subpath = (['operations', 'thumbnail'] as const).find((kind) =>
+    path.endsWith(subpaths[kind])
+  )
+  const fileId = subpath ? path.slice(0, -subpaths[subpath].length) : path
   if (fileId !== '' && !fileIdSchema.safeParse(fileId).success) {
     sendError(response, HTTP_NOT_FOUND, 'Unknown file')
     return
   }
-  await routeFileRequest(dataDirectory, { fileId, isOperations, applyBatch }, request, response)
+  const search = new URLSearchParams(searchPart)
+  await routeFileRequest(dataDirectory, { fileId, subpath, search, applyBatch }, request, response)
 }

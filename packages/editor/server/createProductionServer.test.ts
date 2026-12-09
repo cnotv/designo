@@ -184,7 +184,9 @@ describe('with sign-in off', () => {
   it('serves the files API with no login, from the data folder', async () => {
     const response = await request('/api/files')
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual([{ id: 'file-1', name: 'One', nodeCount: 1 }])
+    expect(await response.json()).toEqual([
+      { id: 'file-1', name: 'One', nodeCount: 1, updatedAt: expect.any(Number) }
+    ])
   })
 
   it('answers /api/me with authEnabled false, not an error', async () => {
@@ -611,8 +613,12 @@ describe('designs belong to accounts', () => {
   it('lists only the signed-in account’s own designs', async () => {
     const admin = await (await request('/api/files', withCookie(adminCookie))).json()
     const friend = await (await request('/api/files', withCookie(friendCookie))).json()
-    expect(admin).toEqual([{ id: 'secret-plan', name: 'Admin only', nodeCount: 1 }])
-    expect(friend).toEqual([{ id: 'friends-file', name: 'Friend only', nodeCount: 1 }])
+    expect(admin).toEqual([
+      { id: 'secret-plan', name: 'Admin only', nodeCount: 1, updatedAt: expect.any(Number) }
+    ])
+    expect(friend).toEqual([
+      { id: 'friends-file', name: 'Friend only', nodeCount: 1, updatedAt: expect.any(Number) }
+    ])
   })
 
   it('answers 404, never 403, for another account’s file, read or write', async () => {

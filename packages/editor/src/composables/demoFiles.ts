@@ -1,3 +1,4 @@
+import { exportNodeToSvg } from '@designo/exporter'
 import {
   applyOperations,
   createDocument,
@@ -19,7 +20,9 @@ import type { LibraryClient } from './types.ts'
 const summarizeDocument = (document: DesignDocument): DocumentSummary => ({
   id: document.id,
   name: document.name,
-  nodeCount: Object.keys(document.nodes).length
+  nodeCount: Object.keys(document.nodes).length,
+  // Nothing is saved in the demo, so its files sort by name.
+  updatedAt: 0
 })
 
 // The libraries of a page with no server: the files of this tab, which are all one's own.
@@ -90,6 +93,13 @@ export const createDemoFiles = (state: {
 
   return {
     libraries: createDemoLibraries(readDocuments),
+    // With no server to draw a PNG, the browser draws the page's SVG.
+    thumbnailUrl: (fileId: string): string | undefined => {
+      const document = readDocuments().find((entry) => entry.id === fileId)
+      return document
+        ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(exportNodeToSvg(document, document.rootId))}`
+        : undefined
+    },
     start: (): void => {
       documents.value = createSampleDocuments()
       open(documents.value[0]?.id)
