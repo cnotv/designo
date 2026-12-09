@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DocumentSummary, FilesPage, FilesSort } from '@designo/storage'
 import { refDebounced } from '@vueuse/core'
-import { ArrowLeft, Check, Link, Pencil, Plus, Search, Trash2 } from 'lucide-vue-next'
+import { ArrowLeft, Check, Ellipsis, Link, Pencil, Plus, Search, Trash2 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,13 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import {
   Pagination,
@@ -114,35 +121,38 @@ const total = computed(() => filesPage.value?.total ?? 0)
 
 <template>
   <section aria-label="Files" class="bg-background flex min-h-0 flex-col overflow-y-auto">
-    <header class="flex flex-wrap items-center gap-2 border-b px-4 py-3">
+    <header class="flex flex-wrap items-center gap-2 border-b px-3 py-3 sm:px-4">
       <Button variant="ghost" size="sm" @click="filesView.close()">
         <ArrowLeft />
         Editor
       </Button>
       <h1 class="text-lg font-semibold">Files</h1>
       <span class="text-muted-foreground text-sm">{{ total }}</span>
-      <div class="relative ml-auto w-full max-w-64 min-w-40 flex-1">
-        <Search
-          class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
-        />
-        <Input
-          v-model="query"
-          type="search"
-          placeholder="Search"
-          aria-label="Search files"
-          class="pl-8"
-        />
+      <!-- On a phone the search and sort take a row of their own, under the title. -->
+      <div class="order-last flex w-full gap-2 sm:order-none sm:ml-auto sm:w-auto">
+        <div class="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
+          <Search
+            class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
+          />
+          <Input
+            v-model="query"
+            type="search"
+            placeholder="Search"
+            aria-label="Search files"
+            class="pl-8"
+          />
+        </div>
+        <Select v-model="sort">
+          <SelectTrigger aria-label="Sort files" class="w-36 shrink-0">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="updated">Last edited</SelectItem>
+            <SelectItem value="name">Name</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
-      <Select v-model="sort">
-        <SelectTrigger aria-label="Sort files" class="w-36">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="updated">Last edited</SelectItem>
-          <SelectItem value="name">Name</SelectItem>
-        </SelectContent>
-      </Select>
-      <Button size="sm" @click="createFile">
+      <Button size="sm" class="ml-auto sm:ml-0" @click="createFile">
         <Plus />
         New file
       </Button>
@@ -156,21 +166,18 @@ const total = computed(() => filesPage.value?.total ?? 0)
     </p>
 
     <ul
-      class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4 p-4"
+      class="grid grid-cols-2 gap-3 p-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4 sm:p-4"
       aria-label="File list"
     >
       <li v-for="summary in filesPage?.items ?? []" :key="summary.id">
         <Card
           :class="
-            cn(
-              'group gap-0 overflow-hidden py-0',
-              summary.id === selectedFileId && 'ring-primary ring-2'
-            )
+            cn('gap-0 overflow-hidden py-0', summary.id === selectedFileId && 'ring-primary ring-2')
           "
         >
           <button
             type="button"
-            class="bg-muted focus-visible:ring-ring relative block aspect-[4/3] w-full overflow-hidden outline-none focus-visible:ring-2"
+            class="bg-canvas focus-visible:ring-ring relative block aspect-[4/3] w-full overflow-hidden outline-none focus-visible:ring-2"
             :aria-label="`Open ${summary.name}`"
             @click="openFile(summary.id)"
           >
@@ -199,43 +206,41 @@ const total = computed(() => filesPage.value?.total ?? 0)
               </p>
               <p class="text-muted-foreground truncate text-xs">{{ editedLabel(summary) }}</p>
             </div>
-            <div
-              v-if="renamingId !== summary.id"
-              class="flex opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
-            >
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                :aria-label="
-                  copiedId === summary.id
-                    ? `Link to ${summary.name} copied`
-                    : `Copy link to ${summary.name}`
-                "
-                :title="copiedId === summary.id ? 'Link copied' : 'Copy link'"
-                @click="copyLink(summary.id)"
-              >
-                <Check v-if="copiedId === summary.id" />
-                <Link v-else />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                :aria-label="`Rename ${summary.name}`"
-                title="Rename"
-                @click="startRename(summary)"
-              >
-                <Pencil />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                :aria-label="`Delete ${summary.name}`"
-                title="Delete"
-                @click="fileToDelete = { id: summary.id, name: summary.name }"
-              >
-                <Trash2 />
-              </Button>
-            </div>
+            <!-- A menu rather than buttons that show on hover, which a touch screen never does. -->
+            <DropdownMenu v-if="renamingId !== summary.id">
+              <DropdownMenuTrigger as-child>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  class="-mr-1 shrink-0"
+                  :aria-label="
+                    copiedId === summary.id ? 'Link copied' : `Actions for ${summary.name}`
+                  "
+                >
+                  <Check v-if="copiedId === summary.id" />
+                  <Ellipsis v-else />
+                </Button>
+              </DropdownMenuTrigger>
+              <!-- Focus stays where an item put it: Rename has moved it to the name field. -->
+              <DropdownMenuContent align="end" @close-auto-focus.prevent>
+                <DropdownMenuItem @select="startRename(summary)">
+                  <Pencil />
+                  Rename
+                </DropdownMenuItem>
+                <DropdownMenuItem @select="copyLink(summary.id)">
+                  <Link />
+                  Copy link
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  variant="destructive"
+                  @select="fileToDelete = { id: summary.id, name: summary.name }"
+                >
+                  <Trash2 />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </CardContent>
         </Card>
       </li>

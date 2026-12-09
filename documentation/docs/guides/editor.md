@@ -44,7 +44,7 @@ after a file changes; in the demo without a server, the browser draws them.
 **New file** in the files view creates an empty file with one page and opens it. It starts as
 `Untitled`, or `Untitled 2`, `Untitled 3` and so on when that name is taken.
 
-Rename a file in the files view by double-clicking its name, or with the pencil button that shows on hover. **Enter**
+Rename a file in the files view with **Rename** in the **…** menu on its card, or by double-clicking its name. **Enter**
 or clicking away saves the name, **Escape** keeps the old one, and a blank name is ignored. The rename
 is a `renameDocument` operation, the same one agents send through `apply_ops`. In the demo without a
 server, new files and names live in this tab only.
@@ -77,8 +77,8 @@ designs and exports keep their own colours.
 ## Linking to a file
 
 The address bar names the open file, as in `/?file=file-8b41d07a`, and the browser's back and forward
-buttons move between the files you opened. Hover a file in the files view and press the link
-button to copy its address. Whoever opens it lands on that file.
+buttons move between the files you opened. Choose **Copy link** in the **…** menu on a file's card
+to copy its address. Whoever opens it lands on that file.
 
 A file address gives no access of its own. On a server with sign-in, only an approved account can
 open it; someone signed out comes back to the file after signing in. To show a design to someone
@@ -166,7 +166,7 @@ Agents cannot create or end view links: there is no MCP tool for it.
 
 ## Deleting files
 
-Hover a file in the files view to show its trash button. It asks for confirmation, then
+Choose **Delete** in the **…** menu on a file's card. It asks for confirmation, then
 deletes the file from the server; this cannot be undone. The demo without a server has two sample
 files to switch between and delete; they come back when the page reloads.
 

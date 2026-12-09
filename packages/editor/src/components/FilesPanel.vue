@@ -23,7 +23,7 @@ const currentName = computed(
   <section aria-label="Files" class="flex shrink-0 items-center gap-1 px-1 py-1">
     <Button
       variant="ghost"
-      size="xs"
+      size="sm"
       class="min-w-0 flex-1 justify-start"
       aria-label="Show all files"
       @click="filesView.open()"
