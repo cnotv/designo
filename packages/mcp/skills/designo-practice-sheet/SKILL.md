@@ -80,7 +80,7 @@ The learner draws each study on its own, so a whole frame is not a reference.
      description lists neither, write that no store or donation page is listed and link nothing; do
      not guess an address. If the link is rebuilt from shortened text in the description, say in
      the hand off that it is unconfirmed.
-  Practice pages then start at `pdfPage` 2.
+     Practice pages then start at `pdfPage` 2.
 
 ## 4. Pictures: what the server cannot do
 
