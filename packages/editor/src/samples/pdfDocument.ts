@@ -53,13 +53,11 @@ const pageFrameOperations = (position: number): DesignOperation[] => {
   ]
 }
 
-const FORMATTED_TEXT = 'Print ready: bold, italic, coloured, larger and serif words share one line.'
+const FORMATTED_TEXT = 'Print ready: bold, italic and coloured words share one line.'
 const FORMATTED_WORDS = [
   { word: 'bold', fontWeight: 700 },
   { word: 'italic', fontStyle: 'italic' as const },
-  { word: 'coloured', fill: '#d62828' },
-  { word: 'larger', fontSize: 28 },
-  { word: 'serif', fontFamily: "'Playfair Display', serif" }
+  { word: 'coloured', fill: '#d62828' }
 ]
 
 // Spans found by their words, so editing the sentence cannot leave offsets pointing at the wrong place.

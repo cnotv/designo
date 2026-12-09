@@ -48,6 +48,14 @@ describe('importPdf', () => {
     })
   })
 
+  it('reads the real font name from the PDF, not the generic family of the reader', async () => {
+    const { operations } = await importPdf(await createSamplePdf(1), options)
+    const result = applyOperations(createDocument('g', 'Imported', 'page'), operations)
+    if (!result.ok) throw new Error(result.error)
+    const heading = Object.values(result.document.nodes).find((node) => node.text === 'Page 1')
+    expect(heading?.fontFamily).toMatch(/^Inter/)
+  })
+
   it('refuses a file larger than the memory allows, before reading it', async () => {
     await expect(
       importPdf(await createSamplePdf(1), { ...options, freeMemoryBytes: 1_000 })

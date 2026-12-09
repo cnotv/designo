@@ -139,8 +139,15 @@ const currentStyle = computed(() =>
   node.value ? getStyleAt(node.value, draftSpans.value, selection.value.start) : undefined
 )
 
+// The cached selection follows the browser's selectionchange event, which can arrive after a
+// shortcut's keydown, so an action reads the selection from the element itself.
+const readLiveSelection = (): SelectionOffsets => {
+  const element = editable.value
+  return (element ? readSelection(element) : undefined) ?? selection.value
+}
+
 const applyStyle = async (patch: SpanStylePatch): Promise<void> => {
-  const kept = { ...selection.value }
+  const kept = { ...readLiveSelection() }
   if (kept.end <= kept.start) return
   draftSpans.value = applySpanStyle(draftSpans.value, kept.start, kept.end, patch)
   await nextTick()
@@ -149,11 +156,14 @@ const applyStyle = async (patch: SpanStylePatch): Promise<void> => {
   if (editable.value) placeSelection(editable.value, kept)
 }
 
+const getLiveStyle = () =>
+  node.value ? getStyleAt(node.value, draftSpans.value, readLiveSelection().start) : undefined
+
 const toggleBold = (): Promise<void> =>
-  applyStyle({ fontWeight: (currentStyle.value?.fontWeight ?? 400) >= 600 ? 400 : 700 })
+  applyStyle({ fontWeight: (getLiveStyle()?.fontWeight ?? 400) >= 600 ? 400 : 700 })
 
 const toggleItalic = (): Promise<void> =>
-  applyStyle({ fontStyle: currentStyle.value?.fontStyle === 'italic' ? 'normal' : 'italic' })
+  applyStyle({ fontStyle: getLiveStyle()?.fontStyle === 'italic' ? 'normal' : 'italic' })
 
 const commit = (): void => editor.commitTextEdit(draft.value, draftSpans.value)
 

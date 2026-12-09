@@ -8,6 +8,7 @@ import { createPaletteDocument } from './paletteDocument.ts'
 import { createPdfDocument } from './pdfDocument.ts'
 import { createScratchDocument } from './scratchDocument.ts'
 import { createShapesDocument } from './shapesDocument.ts'
+import { createTextFormattingDocument } from './textFormattingDocument.ts'
 import { createViewLinkDocument } from './viewLinkDocument.ts'
 
 /**
@@ -22,6 +23,7 @@ export const createSampleDocuments = (): DesignDocument[] => [
   createComponentsDocument(),
   createCommentsDocument(),
   createViewLinkDocument(),
+  createTextFormattingDocument(),
   createCvDocument(),
   createScratchDocument(),
   createBrandDocument()
