@@ -68,6 +68,22 @@ inside the data folder. Designs already in the data folder stay on disk, and no 
 move a file into an account's folder to hand it over. The agent's MCP server picks an account with
 `DESIGNO_ACCOUNT` ([Connecting an agent to Designo](./mcp.md)).
 
+## Error reporting with Sentry
+
+Off unless you give it a DSN. Designo installs no Sentry package; with `DESIGNO_SENTRY_DSN` set
+to your project's DSN, the server adds Sentry's CDN loader script to the editor page when it
+starts, and the browser reports errors to your Sentry project. Without it the page has no script
+and makes no request to Sentry. The loader's options, such as tracing and replay, are set in the
+Sentry project under **Loader Script**.
+
+| Setting              | Meaning                                                                           |
+| -------------------- | --------------------------------------------------------------------------------- |
+| `DESIGNO_SENTRY_DSN` | Your project's DSN, `https://<key>@<host>/<id>`; a malformed one stops the server |
+
+In Docker set it in `.env`; the deploy workflow writes it there from the `DESIGNO_SENTRY_DSN`
+repository variable. The loader sends visitors' data to Sentry, so your privacy notice must say
+so, and in the EU the consent rules for third-party scripts apply.
+
 ## View links
 
 With sign-in on, an owner can create a [view link](./editor.md#sharing-for-viewing) that opens one

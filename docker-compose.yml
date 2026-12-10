@@ -21,6 +21,8 @@ services:
       DESIGNO_ADMIN_EMAILS: ${DESIGNO_ADMIN_EMAILS:-}
       DESIGNO_AUTO_APPROVE_EMAILS: ${DESIGNO_AUTO_APPROVE_EMAILS:-}
       DESIGNO_AUTO_APPROVE_DOMAINS: ${DESIGNO_AUTO_APPROVE_DOMAINS:-}
+      # Empty means no Sentry: the page gets its loader script only when a DSN is set.
+      DESIGNO_SENTRY_DSN: ${DESIGNO_SENTRY_DSN:-}
     volumes:
       - designo-data:/data
 
