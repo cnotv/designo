@@ -130,4 +130,11 @@ describe('the bundled skills over MCP', () => {
     ).callTool({ name: 'get_skill', arguments: { name: 'designo-components' } })
     expect(JSON.stringify(loaded.content)).toContain('# Designo Components')
   })
+
+  it('serves the diagram workflow', async () => {
+    const loaded = await (
+      await connect()
+    ).callTool({ name: 'get_skill', arguments: { name: 'designo-diagram' } })
+    expect(JSON.stringify(loaded.content)).toContain('# Designo Diagram')
+  })
 })
