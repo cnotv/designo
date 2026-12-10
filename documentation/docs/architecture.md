@@ -514,7 +514,7 @@ static demo runs on its samples too. A query that does not validate answers 400.
 `GET /api/files/<id>/thumbnail` answers a PNG of the file's first page, 480 pixels wide, drawn by
 `drawFileThumbnail` in `@designo/mcp` with the renderer `get_screenshot` uses. The editor server
 keeps each picture in memory with the file's modification time and draws one at a time, so a page
-of cards cannot start two dozen renderers at once. The files view asks with `?v=<updatedAt>`, so
+of cards cannot start two dozen renderers at once. The files list asks with `?v=<updatedAt>`, so
 the browser keeps a picture until its file is saved again. In the static demo the browser draws
 the page's SVG instead.
 

@@ -3,7 +3,6 @@ import { storeToRefs } from 'pinia'
 import { Download, FileInput, FileSearch, ScanSearch } from 'lucide-vue-next'
 import type { AcceptableValue } from 'reka-ui'
 import { computed, ref } from 'vue'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -23,8 +22,8 @@ import {
   getExportTargetIds,
   isCodeFormat
 } from '../editing/export.ts'
-import { describeFindingPlace, sortFindingsBySeverity } from '../editing/atsReport.ts'
 import { createMetadataOperations } from '../editing/pdfMetadata.ts'
+import AtsReportList from './AtsReportList.vue'
 import SidebarSection from './SidebarSection.vue'
 import type { ExportFormat, ExportSettings } from '../editing/types.ts'
 import type { DocumentMetadata } from '@designo/core'
@@ -51,8 +50,6 @@ const checkChosenFile = (event: Event): void => {
   // The same file chosen again must still count as a change.
   if (input) input.value = ''
 }
-
-const STATUS_VARIANT = { fail: 'destructive', warn: 'secondary', pass: 'outline' } as const
 
 const FORMATS: { value: ExportFormat; label: string }[] = [
   { value: 'svg', label: 'SVG' },
@@ -252,39 +249,7 @@ const setScale = (value: AcceptableValue): void => {
           aria-label="PDF file to check"
           @change="checkChosenFile"
         />
-        <section v-if="atsReport" class="flex flex-col gap-1.5" aria-label="ATS report">
-          <p class="text-muted-foreground">
-            {{ atsReport.summary.fail }} failed, {{ atsReport.summary.warn }} warnings,
-            {{ atsReport.summary.pass }} passed. Read with pdf.js and Designo's own rules, not a
-            real ATS.
-          </p>
-          <ul class="flex flex-col gap-1.5">
-            <li
-              v-for="(finding, index) in sortFindingsBySeverity(atsReport.findings)"
-              :key="index"
-              class="flex items-start gap-2"
-            >
-              <Badge :variant="STATUS_VARIANT[finding.status]">{{ finding.status }}</Badge>
-              <span>
-                <span class="font-medium">{{ finding.rule }}</span><template
-                  v-if="describeFindingPlace(editor.document, finding)"
-                >
-                  ({{ describeFindingPlace(editor.document, finding) }})</template
-                >: {{ finding.message }}
-              </span>
-            </li>
-            <li
-              v-for="entry in atsReport.notChecked"
-              :key="entry.rule"
-              class="flex items-start gap-2"
-            >
-              <Badge variant="outline">not checked</Badge>
-              <span>
-                <span class="font-medium">{{ entry.rule }}</span>: {{ entry.reason }}
-              </span>
-            </li>
-          </ul>
-        </section>
+        <AtsReportList v-if="atsReport" :report="atsReport" :document="editor.document" />
       </div>
       <Button size="sm" :disabled="isExporting || !editor.document" @click="exporter.run">
         <Download /> Export {{ settings.format.toUpperCase() }}

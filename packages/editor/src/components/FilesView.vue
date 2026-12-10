@@ -1,9 +1,21 @@
 <script setup lang="ts">
 import type { DocumentSummary, FilesPage, FilesSort } from '@designo/storage'
 import { refDebounced } from '@vueuse/core'
-import { ArrowLeft, Check, Ellipsis, Link, Pencil, Plus, Search, Trash2 } from 'lucide-vue-next'
+import type { AtsReport } from '@designo/ats'
+import {
+  Check,
+  Ellipsis,
+  FileInput,
+  Github,
+  Link,
+  Pencil,
+  Plus,
+  ScanSearch,
+  Search,
+  Trash2
+} from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import {
@@ -37,17 +49,29 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { cn } from '@/lib/utilities'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { checkPdfFileAts, loadAts } from '../composables/atsCheck.ts'
 import { useFileActions } from '../composables/useFileActions.ts'
+import { fileNameOfPdf } from '../editing/fileNames.ts'
+import type { SignedInAccount } from '../editing/types.ts'
 import { useFilesStore } from '../stores/files.ts'
-import { useFilesViewStore } from '../stores/filesView.ts'
+import { usePendingPdfImportStore } from '../stores/pendingPdfImport.ts'
+import { useRouteStore } from '../stores/route.ts'
+import AccountMenu from './AccountMenu.vue'
+import AtsReportList from './AtsReportList.vue'
+import ThemeMenu from './ThemeMenu.vue'
+
+defineProps<{ account?: SignedInAccount }>()
+const emit = defineEmits<{ accessRefused: []; signOut: [] }>()
 
 const PAGE_SIZE = 24
 const SEARCH_DELAY_MILLISECONDS = 250
+const REPOSITORY_URL = 'https://github.com/cnotv/designo'
 
 const files = useFilesStore()
-const filesView = useFilesViewStore()
-const { documentSummaries, selectedFileId } = storeToRefs(files)
+const route = useRouteStore()
+const pendingPdfImport = usePendingPdfImportStore()
+const { documentSummaries, isDemo, saveError } = storeToRefs(files)
 
 const query = ref('')
 const debouncedQuery = refDebounced(query, SEARCH_DELAY_MILLISECONDS)
@@ -87,9 +111,7 @@ const editedLabel = (summary: DocumentSummary): string =>
         timeStyle: 'short'
       })}`
 
-const openFile = (fileId: string): void => {
-  void filesView.closeIntoFile(() => files.selectFile(fileId))
-}
+const openFile = (fileId: string): void => route.openFile(fileId)
 
 const {
   renamingId,
@@ -111,9 +133,52 @@ const startRename = async (summary: DocumentSummary): Promise<void> => {
 }
 
 // A new file opens in the editor, where it is drawn on at once.
-const createFile = async (): Promise<void> => {
-  const fileId = await files.createFile()
-  if (fileId) filesView.close()
+const createFile = async (name?: string): Promise<string | undefined> => {
+  const fileId = await files.createFile(name)
+  if (fileId) openFile(fileId)
+  return fileId
+}
+
+// The chosen file is read once; clearing the field lets the same file be chosen again.
+const takeChosenFile = (event: Event): File | undefined => {
+  const input = event.target instanceof HTMLInputElement ? event.target : undefined
+  const file = input?.files?.[0]
+  if (input) input.value = ''
+  return file
+}
+
+// A PDF is imported into a new file named after it, once the editor has opened that file.
+const pdfImportInput = useTemplateRef<HTMLInputElement>('pdfImportInput')
+const importChosenPdf = async (event: Event): Promise<void> => {
+  const file = takeChosenFile(event)
+  if (!file) return
+  pendingPdfImport.file = file
+  if (!(await createFile(fileNameOfPdf(file.name)))) pendingPdfImport.file = undefined
+}
+
+const pdfScanInput = useTemplateRef<HTMLInputElement>('pdfScanInput')
+const atsReport = shallowRef<AtsReport>()
+const atsError = ref<string>()
+const isScanning = ref(false)
+const isReportOpen = computed({
+  get: () => atsReport.value !== undefined || atsError.value !== undefined,
+  set: (open: boolean) => {
+    if (open) return
+    atsReport.value = undefined
+    atsError.value = undefined
+  }
+})
+const scanChosenPdf = async (event: Event): Promise<void> => {
+  const file = takeChosenFile(event)
+  if (!file || isScanning.value) return
+  isScanning.value = true
+  try {
+    atsReport.value = await checkPdfFileAts(await loadAts(), file)
+  } catch (caught) {
+    atsError.value = caught instanceof Error ? caught.message : 'The ATS check failed'
+  } finally {
+    isScanning.value = false
+  }
 }
 
 const total = computed(() => filesPage.value?.total ?? 0)
@@ -121,15 +186,99 @@ const total = computed(() => filesPage.value?.total ?? 0)
 
 <template>
   <section aria-label="Files" class="bg-background flex min-h-0 flex-col overflow-y-auto">
-    <header class="flex flex-wrap items-center gap-2 border-b px-3 py-3 sm:px-4">
-      <Button variant="ghost" size="sm" @click="filesView.close()">
-        <ArrowLeft />
-        Editor
-      </Button>
+    <!-- The list's own bar: the editor's drawing tools have nothing to act on here. -->
+    <header class="flex min-h-11 items-center gap-1 border-b px-2 py-1 sm:gap-2">
+      <span class="px-2 text-sm font-semibold">Designo</span>
+      <div class="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
+        <span v-if="saveError" class="text-destructive truncate text-sm" role="alert">
+          {{ saveError }}
+        </span>
+        <span v-else-if="isDemo" class="text-muted-foreground text-sm max-md:hidden">
+          Demo: edits stay in this tab
+        </span>
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label="Scan a PDF for ATS"
+              :disabled="isScanning"
+              @click="pdfScanInput?.click()"
+            >
+              <ScanSearch />
+              <span class="max-md:hidden">{{ isScanning ? 'Scanning...' : 'Scan PDF' }}</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent class="max-w-56">
+            Checks a PDF from disk the way an applicant tracking system reads it.
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label="Import a PDF"
+              :disabled="pendingPdfImport.file !== undefined"
+              @click="pdfImportInput?.click()"
+            >
+              <FileInput />
+              <span class="max-md:hidden">Import PDF</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent class="max-w-56">
+            Makes a new file from a PDF, its text editable.
+          </TooltipContent>
+        </Tooltip>
+        <Button size="sm" aria-label="New file" @click="createFile()">
+          <Plus />
+          <span class="max-md:hidden">New file</span>
+        </Button>
+        <input
+          ref="pdfImportInput"
+          type="file"
+          accept="application/pdf,.pdf"
+          class="hidden"
+          aria-label="PDF file to import"
+          @change="importChosenPdf"
+        />
+        <input
+          ref="pdfScanInput"
+          type="file"
+          accept="application/pdf,.pdf"
+          class="hidden"
+          aria-label="PDF file to scan"
+          @change="scanChosenPdf"
+        />
+        <ThemeMenu />
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <Button variant="ghost" size="icon-sm" class="max-md:hidden" as-child>
+              <a
+                :href="REPOSITORY_URL"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Designo on GitHub"
+              >
+                <Github />
+              </a>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Designo on GitHub</TooltipContent>
+        </Tooltip>
+        <AccountMenu
+          v-if="account"
+          :account="account"
+          @sign-out="emit('signOut')"
+          @access-refused="emit('accessRefused')"
+        />
+      </div>
+    </header>
+    <div class="flex flex-wrap items-center gap-2 border-b px-3 py-3 sm:px-4">
       <h1 class="text-lg font-semibold">Files</h1>
       <span class="text-muted-foreground text-sm">{{ total }}</span>
       <!-- On a phone the search and sort take a row of their own, under the title. -->
-      <div class="order-last flex w-full gap-2 sm:order-none sm:ml-auto sm:w-auto">
+      <div class="flex w-full gap-2 sm:ml-auto sm:w-auto">
         <div class="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
           <Search
             class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
@@ -152,11 +301,7 @@ const total = computed(() => filesPage.value?.total ?? 0)
           </SelectContent>
         </Select>
       </div>
-      <Button size="sm" class="ml-auto sm:ml-0" @click="createFile">
-        <Plus />
-        New file
-      </Button>
-    </header>
+    </div>
 
     <p
       v-if="filesPage && filesPage.items.length === 0"
@@ -170,11 +315,7 @@ const total = computed(() => filesPage.value?.total ?? 0)
       aria-label="File list"
     >
       <li v-for="summary in filesPage?.items ?? []" :key="summary.id">
-        <Card
-          :class="
-            cn('gap-0 overflow-hidden py-0', summary.id === selectedFileId && 'ring-primary ring-2')
-          "
-        >
+        <Card class="gap-0 overflow-hidden py-0">
           <button
             type="button"
             class="bg-canvas focus-visible:ring-ring relative block aspect-[4/3] w-full overflow-hidden outline-none focus-visible:ring-2"
@@ -271,6 +412,18 @@ const total = computed(() => filesPage.value?.total ?? 0)
         <PaginationNext />
       </PaginationContent>
     </Pagination>
+
+    <Dialog v-model:open="isReportOpen">
+      <DialogContent class="max-h-[85dvh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>ATS scan</DialogTitle>
+          <DialogDescription :class="atsError && 'text-destructive'">
+            {{ atsError ?? 'How an applicant tracking system reads the PDF.' }}
+          </DialogDescription>
+        </DialogHeader>
+        <AtsReportList v-if="atsReport" :report="atsReport" class="text-sm" />
+      </DialogContent>
+    </Dialog>
 
     <Dialog v-model:open="isDeleteOpen">
       <DialogContent>

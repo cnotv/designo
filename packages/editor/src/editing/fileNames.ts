@@ -44,3 +44,11 @@ export const renameSummary = (
   name: string
 ): DocumentSummary[] =>
   summaries.map((summary) => (summary.id === fileId ? { ...summary, name } : summary))
+
+/**
+ * Names the file a PDF is imported into after the PDF, without its extension.
+ * @param pdfName - The PDF's file name.
+ * @returns The name, or undefined when nothing is left, so the file is called "Untitled".
+ */
+export const fileNameOfPdf = (pdfName: string): string | undefined =>
+  pdfName.replace(/\.pdf$/i, '').trim() || undefined

@@ -63,8 +63,8 @@ const createDemoLibraries = (readDocuments: () => readonly DesignDocument[]): Li
  * @param state.documentSummaries - The list of files.
  * @param state.selectedFileId - Id of the open file.
  * @param state.activeDocument - The open file.
- * @returns Ways to start the demo, switch file, and create, rename and delete a file, and the
- * libraries among these files.
+ * @returns Ways to start the demo, open and close a file, and create, rename and delete a file, and
+ * the libraries among these files.
  */
 export const createDemoFiles = (state: {
   documentSummaries: Ref<DocumentSummary[]>
@@ -102,18 +102,23 @@ export const createDemoFiles = (state: {
     },
     start: (): void => {
       documents.value = createSampleDocuments()
-      open(documents.value[0]?.id)
+      open(undefined)
     },
     select: (fileId: string): void => {
       keepOpenFile()
       open(fileId)
     },
-    create: (): string => {
+    // The edits stay in the list, which is the only copy a page with no server has.
+    close: (): void => {
       keepOpenFile()
-      const name = nextUntitledFileName(documents.value.map((entry) => entry.name))
-      const created = createDocument(createNodeId('file'), name, createNodeId('page'))
+      open(undefined)
+    },
+    create: (name?: string): string => {
+      keepOpenFile()
+      const fileName = name ?? nextUntitledFileName(documents.value.map((entry) => entry.name))
+      const created = createDocument(createNodeId('file'), fileName, createNodeId('page'))
       documents.value = [...documents.value, created]
-      open(created.id)
+      open(state.selectedFileId.value)
       return created.id
     },
     rename: (fileId: string, operation: DesignOperation): void => {

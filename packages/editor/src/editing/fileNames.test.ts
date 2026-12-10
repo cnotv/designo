@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { nextUntitledFileName, renameOperationFor, renameSummary } from './fileNames.ts'
+import {
+  fileNameOfPdf,
+  nextUntitledFileName,
+  renameOperationFor,
+  renameSummary
+} from './fileNames.ts'
 
 describe('nextUntitledFileName', () => {
   it('names the first new file Untitled', () => {
@@ -39,5 +44,16 @@ describe('renameSummary', () => {
       { id: 'a', name: 'One', nodeCount: 1, updatedAt: 0 },
       { id: 'b', name: 'Poster', nodeCount: 3, updatedAt: 0 }
     ])
+  })
+})
+
+describe('fileNameOfPdf', () => {
+  it.each([
+    ['Jane Doe CV.pdf', 'Jane Doe CV'],
+    ['report.PDF', 'report'],
+    ['notes', 'notes'],
+    ['.pdf', undefined]
+  ])('names the file for %j', (pdfName, name) => {
+    expect(fileNameOfPdf(pdfName)).toBe(name)
   })
 })

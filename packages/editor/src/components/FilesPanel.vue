@@ -6,12 +6,12 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useFilesStore } from '../stores/files.ts'
-import { useFilesViewStore } from '../stores/filesView.ts'
+import { useRouteStore } from '../stores/route.ts'
 
 const DOCS_SELF_HOSTING_URL = 'https://cnotv.github.io/designo/guides/self-hosting'
 
 const files = useFilesStore()
-const filesView = useFilesViewStore()
+const route = useRouteStore()
 const { documentSummaries, selectedFileId, isDemo } = storeToRefs(files)
 
 const currentName = computed(
@@ -26,7 +26,7 @@ const currentName = computed(
       size="sm"
       class="min-w-0 flex-1 justify-start"
       aria-label="Show all files"
-      @click="filesView.open()"
+      @click="route.openList()"
     >
       <LayoutGrid class="text-muted-foreground" />
       <span class="text-muted-foreground font-semibold">Files</span>
@@ -53,7 +53,7 @@ const currentName = computed(
         </Button>
       </TooltipTrigger>
       <TooltipContent class="max-w-56">
-        No files yet. Open the files view to make one, or ask an agent to call create_file through
+        No files yet. Open the files list to make one, or ask an agent to call create_file through
         the Designo MCP server.
       </TooltipContent>
     </Tooltip>

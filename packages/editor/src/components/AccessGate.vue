@@ -15,7 +15,7 @@ import type { GateScreen } from '../editing/types.ts'
 
 defineProps<{ screen: GateScreen }>()
 const emit = defineEmits<{ signOut: [] }>()
-const signInHref = signInLink(window.location.search)
+const signInHref = signInLink(window.location.pathname, window.location.search)
 </script>
 
 <template>
