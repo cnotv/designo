@@ -488,7 +488,11 @@ canvas, the layers, selection and export all work on the page you pick; the othe
 
 - **Switch:** click a page. The view fits the new page and the selection clears.
 - **See them all:** the **Show all pages** button lays the design pages out in a row on the
-  canvas. The view is read-only; pick a page to go back to editing it.
+  canvas. The view is read-only; pick a page to go back to editing it. A file with more than one
+  page, an imported PDF included, opens on this view.
+- **Link to a page:** the address follows what shows, `/files/<id>?page=all` for every page or
+  `/files/<id>?page=<page id>` for one, so a copied address opens there. A page that no longer
+  exists opens on every page.
 - **Add:** the **Add page** button puts a new page after the others and shows it.
 - **From a template:** the **Add page from a template** button next to it lists stationery
   layouts: a letterhead on A4, a business card, a DL envelope and a postcard. Each adds a page

@@ -6,8 +6,11 @@ import {
   fileIdFromAddress,
   fileLink,
   filesListLink,
-  isChatPath
+  isChatPath,
+  pageViewFromSearch,
+  pageViewLink
 } from '../editing/fileLinks.ts'
+import type { PageView } from '../editing/types.ts'
 
 const fileIdOfPage = (): string | undefined =>
   fileIdFromAddress(window.location.pathname, window.location.search)
@@ -20,14 +23,18 @@ const fileIdOfPage = (): string | undefined =>
 export const useRouteStore = defineStore('route', () => {
   const fileId = ref(fileIdOfPage())
   const isChat = ref(isChatPath(window.location.pathname))
+  // The page or all pages of the open file, as `?page=` names it.
+  const pageView = ref<PageView | undefined>(pageViewFromSearch(window.location.search))
   useEventListener(window, 'popstate', () => {
     fileId.value = fileIdOfPage()
     isChat.value = isChatPath(window.location.pathname)
+    pageView.value = pageViewFromSearch(window.location.search)
   })
   const go = (next: string | undefined, method: 'pushState' | 'replaceState'): void => {
     if (next === fileId.value && !isChat.value) return
     fileId.value = next
     isChat.value = false
+    pageView.value = undefined
     const href = next ? fileLink(window.location.href, next) : filesListLink(window.location.href)
     window.history[method](null, '', href)
   }
@@ -37,9 +44,16 @@ export const useRouteStore = defineStore('route', () => {
     isChat.value = true
     window.history.pushState(null, '', new URL(CHAT_PATH, window.location.href).href)
   }
+  // Switching pages replaces the address rather than adding to the history, so Back leaves the file.
+  const showPageView = (view: PageView): void => {
+    pageView.value = view
+    window.history.replaceState(null, '', pageViewLink(window.location.href, view))
+  }
   return {
     fileId,
     isChat,
+    pageView,
+    showPageView,
     openChat,
     openFile: (next: string): void => go(next, 'pushState'),
     openList: (): void => go(undefined, 'pushState'),

@@ -5,6 +5,8 @@ import {
   fileLink,
   filesListLink,
   isChatPath,
+  pageViewFromSearch,
+  pageViewLink,
   signInLink,
   thumbnailPath
 } from './fileLinks.ts'
@@ -66,5 +68,26 @@ describe('file links', () => {
     expect(thumbnailPath({ id: 'file 1', updatedAt: 42 })).toBe(
       '/api/files/file%201/thumbnail?v=42'
     )
+  })
+})
+
+describe('page links', () => {
+  it('reads and writes the page or all pages in the query', () => {
+    expect(pageViewFromSearch('?page=all')).toEqual({ kind: 'all' })
+    expect(pageViewFromSearch('?page=page-2')).toEqual({ kind: 'page', pageId: 'page-2' })
+    expect(pageViewFromSearch('')).toBeUndefined()
+    expect(pageViewLink('https://designo.test/files/f?a=1', { kind: 'all' })).toBe(
+      'https://designo.test/files/f?a=1&page=all'
+    )
+    expect(
+      pageViewLink('https://designo.test/files/f?page=all', { kind: 'page', pageId: 'p 2' })
+    ).toBe('https://designo.test/files/f?page=p+2')
+  })
+
+  it('leaves the page behind when another file or the list opens', () => {
+    expect(fileLink('https://designo.test/files/a?page=all', 'b')).toBe(
+      'https://designo.test/files/b'
+    )
+    expect(filesListLink('https://designo.test/files/a?page=p1')).toBe('https://designo.test/files')
   })
 })

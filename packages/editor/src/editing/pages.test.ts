@@ -13,6 +13,7 @@ import {
   createMovePageOperations,
   createRenamePageOperations,
   getPageToShowAfterDelete,
+  initialPageView,
   resolveActivePageId,
   resolveSharedPageId,
   showPage
@@ -49,6 +50,17 @@ describe('active page', () => {
     expect(resolveSharedPageId(withComponents, 'k')).toBe('a')
     expect(resolveSharedPageId(withComponents, 'gone')).toBe('a')
     expect(resolveSharedPageId(withComponents, undefined)).toBe('a')
+  })
+
+  it('opens on every page of a file with several, or on the page or view its link names', () => {
+    expect(initialPageView(three, undefined)).toEqual({ kind: 'all' })
+    expect(initialPageView(single, undefined)).toEqual({ kind: 'page', pageId: 'a' })
+    expect(initialPageView(three, { kind: 'page', pageId: 'b' })).toEqual({
+      kind: 'page',
+      pageId: 'b'
+    })
+    expect(initialPageView(three, { kind: 'page', pageId: 'gone' })).toEqual({ kind: 'all' })
+    expect(initialPageView(single, { kind: 'all' })).toEqual({ kind: 'all' })
   })
 
   it('shows a page by making it the root, leaving the nodes alone', () => {

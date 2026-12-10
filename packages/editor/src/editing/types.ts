@@ -439,3 +439,6 @@ export type PastedNode =
       style: Readonly<Record<string, string>>
       children: readonly PastedNode[]
     }
+
+/** What the editor shows of a file: every page side by side, or one page. */
+export type PageView = { kind: 'all' } | { kind: 'page'; pageId: string }

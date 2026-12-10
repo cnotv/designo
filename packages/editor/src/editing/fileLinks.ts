@@ -1,4 +1,5 @@
 import { SIGN_IN_ROUTE } from './accessGate.ts'
+import type { PageView } from './types.ts'
 import {
   shareLink,
   sharedPageFromSearch,
@@ -44,10 +45,15 @@ const movedAddress = (href: string, pathname: string): URL => {
   return url
 }
 
-// A link to follow later, which a failed sign-in's notice does not belong in.
+const PAGE_PARAMETER = 'page'
+const ALL_PAGES_VALUE = 'all'
+
+// A link to follow later, which a failed sign-in's notice, and the page of the file left, do not
+// belong in.
 const routeLink = (href: string, pathname: string): string => {
   const url = movedAddress(href, pathname)
   url.searchParams.delete('sign_in')
+  url.searchParams.delete(PAGE_PARAMETER)
   return url.href
 }
 
@@ -124,3 +130,26 @@ export const signInLink = (pathname: string, search: string): string => {
  */
 export const thumbnailPath = (summary: { id: string; updatedAt: number }): string =>
   `/api/files/${encodeURIComponent(summary.id)}/thumbnail?v=${summary.updatedAt}`
+
+/**
+ * Reads what of a file the address shows: `?page=all` for every page, `?page=<id>` for one.
+ * @param search - The page's query string.
+ * @returns The view, or undefined when the address names none.
+ */
+export const pageViewFromSearch = (search: string): PageView | undefined => {
+  const value = new URLSearchParams(search).get(PAGE_PARAMETER)
+  if (!value) return undefined
+  return value === ALL_PAGES_VALUE ? { kind: 'all' } : { kind: 'page', pageId: value }
+}
+
+/**
+ * Names a view of the file in the address, so a copied link opens on it.
+ * @param href - The page's current address.
+ * @param view - What the editor shows.
+ * @returns The full link.
+ */
+export const pageViewLink = (href: string, view: PageView): string => {
+  const url = new URL(href)
+  url.searchParams.set(PAGE_PARAMETER, view.kind === 'all' ? ALL_PAGES_VALUE : view.pageId)
+  return url.href
+}
