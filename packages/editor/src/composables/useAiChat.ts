@@ -128,14 +128,24 @@ const askModel = async (
     : { kind: 'error', status: 0, message: 'OpenRouter could not be reached.' }
 }
 
+// A setting kept in this browser; an empty value falls back.
+const useStoredText = (name: string, fallback: string) => {
+  const value = ref(readStored(name) ?? fallback)
+  const save = (next: string): void => {
+    value.value = next.trim() || fallback
+    localStorage.setItem(name, value.value)
+  }
+  return { value, save }
+}
+
 /**
  * The AI chat: a conversation with a model on OpenRouter, using the visitor's own key, whose
  * tools create a file and change it through the same endpoints the editor saves with.
  * @returns The key, the conversation and the ways to change them.
  */
 export const useAiChat = () => {
-  const key = ref(readStored(KEY_STORAGE_NAME) ?? '')
-  const model = ref(readStored(MODEL_STORAGE_NAME) ?? DEFAULT_CHAT_MODEL)
+  const { value: key, save: saveKey } = useStoredText(KEY_STORAGE_NAME, '')
+  const { value: model, save: saveModel } = useStoredText(MODEL_STORAGE_NAME, DEFAULT_CHAT_MODEL)
   const messages = ref<readonly ChatMessage[]>([])
   // Keyed by the id of the tool call that changed the file.
   const previews = ref<Readonly<Record<string, string>>>({})
@@ -147,21 +157,6 @@ export const useAiChat = () => {
   const tabFiles: TabFiles = ref({})
   // True once a file was made in the tab: there is no server file to open in the editor.
   const isTabOnly = computed(() => Object.keys(tabFiles.value).length > 0)
-
-  const saveKey = (value: string): void => {
-    key.value = value.trim()
-    localStorage.setItem(KEY_STORAGE_NAME, key.value)
-  }
-
-  const clearKey = (): void => {
-    key.value = ''
-    localStorage.removeItem(KEY_STORAGE_NAME)
-  }
-
-  const saveModel = (value: string): void => {
-    model.value = value.trim() || DEFAULT_CHAT_MODEL
-    localStorage.setItem(MODEL_STORAGE_NAME, model.value)
-  }
 
   const loadModels = async (): Promise<readonly ChatModelOption[]> => {
     if (models.value.length === 0) models.value = await fetchChatModels()
@@ -229,6 +224,14 @@ export const useAiChat = () => {
     isBusy.value = false
   }
 
+  // Shows another conversation, or a new one when given none; its pictures are not kept.
+  const replaceMessages = (next: readonly ChatMessage[]): void => {
+    messages.value = next
+    previews.value = {}
+    error.value = undefined
+    notice.value = undefined
+  }
+
   return {
     key,
     model,
@@ -241,8 +244,9 @@ export const useAiChat = () => {
     isBusy,
     error,
     saveKey,
-    clearKey,
+    clearKey: () => saveKey(''),
     saveModel,
-    send
+    send,
+    replaceMessages
   }
 }

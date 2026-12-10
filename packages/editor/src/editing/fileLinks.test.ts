@@ -4,6 +4,7 @@ import {
   fileIdFromAddress,
   fileLink,
   filesListLink,
+  isChatPath,
   signInLink,
   thumbnailPath
 } from './fileLinks.ts'
@@ -36,7 +37,9 @@ describe('file links', () => {
     ['https://designo.test/?sign_in=failed', 'https://designo.test/files?sign_in=failed'],
     ['https://designo.test/files/file-1', undefined],
     ['https://designo.test/files', undefined],
-    ['https://designo.test/?share=abc', undefined]
+    ['https://designo.test/?share=abc', undefined],
+    ['https://designo.test/?view=chat', 'https://designo.test/chat'],
+    ['https://designo.test/chat', undefined]
   ])('moves %j to its path', (href, canonical) => {
     expect(canonicalAddress(href)).toBe(canonical)
   })
@@ -46,10 +49,17 @@ describe('file links', () => {
       '/auth/google?return_to=%2Ffiles%2Ffile-8b41d07a'
     )
     expect(signInLink('/files', '?sign_in=failed')).toBe('/auth/google')
+    expect(signInLink('/chat', '')).toBe('/auth/google?return_to=%2Fchat')
     expect(signInLink('/', '?share=abc')).toBe('/auth/google?return_to=%2F%3Fshare%3Dabc')
     expect(signInLink('/', '?share=abc&page=back')).toBe(
       '/auth/google?return_to=%2F%3Fshare%3Dabc%26page%3Dback'
     )
+  })
+
+  it('knows the chat page by its path', () => {
+    expect(isChatPath('/chat')).toBe(true)
+    expect(isChatPath('/chat/')).toBe(true)
+    expect(isChatPath('/files')).toBe(false)
   })
 
   it('puts the save time in the thumbnail address', () => {

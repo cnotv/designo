@@ -31,7 +31,7 @@ import { useEditorStore } from '../stores/editor.ts'
 import { useFilesStore } from '../stores/files.ts'
 import { useIsNarrow } from '../composables/useIsNarrow.ts'
 import { useImageInsertion } from '../composables/useImageInsertion.ts'
-import { CHAT_PAGE_PATH } from '../editing/fileLinks.ts'
+import { CHAT_PATH } from '../editing/fileLinks.ts'
 import type { SignedInAccount, Tool } from '../editing/types.ts'
 import AccountMenu from './AccountMenu.vue'
 import ShareDialog from './ShareDialog.vue'
@@ -207,7 +207,7 @@ const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}
       >
       <Tooltip>
         <TooltipTrigger as-child>
-          <Button as="a" :href="CHAT_PAGE_PATH" variant="ghost" size="sm" aria-label="AI chat">
+          <Button as="a" :href="CHAT_PATH" variant="ghost" size="sm" aria-label="AI chat">
             <Sparkles />
             <span class="max-md:hidden">AI chat</span>
           </Button>

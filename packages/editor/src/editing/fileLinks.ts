@@ -11,6 +11,15 @@ const LEGACY_FILE_PARAMETER = 'file'
 const LEGACY_VIEW_PARAMETER = 'view'
 const FILES_PATH = '/files'
 const FILE_PATH_PATTERN = /^\/files\/([^/]+)\/?$/
+export const CHAT_PATH = '/chat'
+const LEGACY_CHAT_VIEW = 'chat'
+
+/**
+ * Whether a page address is the AI chat.
+ * @param pathname - The page's path.
+ * @returns True for `/chat`.
+ */
+export const isChatPath = (pathname: string): boolean => pathname.replace(/\/$/, '') === CHAT_PATH
 
 /**
  * Reads which file a page address opens: `/files/<id>`, or the older `?file=<id>`.
@@ -67,10 +76,17 @@ export const canonicalAddress = (href: string): string | undefined => {
   // A view link lives at the root and is not part of the files' routes.
   if (shareTokenFromSearch(url.search)) return undefined
   const fileId = fileIdFromAddress(url.pathname, url.search)
-  const isListView = url.searchParams.get(LEGACY_VIEW_PARAMETER) === 'files'
+  const view = url.searchParams.get(LEGACY_VIEW_PARAMETER)
+  const isListView = view === 'files'
   const isRoot = url.pathname === '/'
   const pathname =
-    fileId && !isListView ? filePath(fileId) : isRoot || isListView ? FILES_PATH : url.pathname
+    view === LEGACY_CHAT_VIEW
+      ? CHAT_PATH
+      : fileId && !isListView
+        ? filePath(fileId)
+        : isRoot || isListView
+          ? FILES_PATH
+          : url.pathname
   // The rest of the query stays: the sign-in screen reads a failed sign-in from it.
   const canonical = movedAddress(href, pathname).href
   return canonical === url.href ? undefined : canonical
@@ -85,6 +101,8 @@ export const canonicalAddress = (href: string): string | undefined => {
 export const signInLink = (pathname: string, search: string): string => {
   const fileId = fileIdFromAddress(pathname, search)
   const token = shareTokenFromSearch(search)
+  if (isChatPath(pathname))
+    return `${SIGN_IN_ROUTE}?${new URLSearchParams({ return_to: CHAT_PATH })}`
   if (!fileId && !token) return SIGN_IN_ROUTE
   const pageId = sharedPageFromSearch(search)
   const sharedLink = token ? shareLink('https://return.invalid/', token) : ''

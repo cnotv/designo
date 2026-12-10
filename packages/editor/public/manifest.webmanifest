@@ -2,7 +2,7 @@
   "name": "Designo AI chat",
   "short_name": "Designo",
   "description": "Describe a design and let AI build it in your Designo account.",
-  "start_url": "/?view=chat",
+  "start_url": "/chat",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",

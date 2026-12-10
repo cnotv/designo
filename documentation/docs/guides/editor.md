@@ -30,13 +30,20 @@ come from the server's settings.
 
 ## AI chat
 
-The **AI chat** button (the sparkle in the toolbar) opens the chat page at `/?view=chat`. It is a
+The **AI chat** button (the sparkle in the toolbar) opens the chat page at `/chat`. It is a
 page of its own, made for a phone first: it loads none of the editor, so it starts fast on a slow
 connection. The arrow at the top goes back to the editor.
 
 The chat runs on [OpenRouter](https://openrouter.ai). Paste your own OpenRouter API key once: it is
 kept in this browser's local storage and goes only to OpenRouter, never to the Designo server.
 **Remove key** forgets it.
+
+**History** keeps each conversation, listed beside the chat (behind the **History** button on a
+phone) under its first question; tap one to read it again and carry on, **New chat** starts
+another, and the bin deletes one. The list is stored only in this browser. A signed-in account can
+tick **Save to my account** to keep it on the server too, in `chat-history.json` in the account's
+folder, so it follows the account to other devices; the browser's list and the account's are
+joined when it is ticked. The pictures under the steps are not kept: **Open file** shows the design.
 
 **Model** above the message box picks the model: the list comes from OpenRouter, newest first, with
 only the models that can build a design (those that call tools); search it by name or id, and the
