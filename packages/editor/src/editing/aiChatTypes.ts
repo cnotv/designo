@@ -53,3 +53,13 @@ export interface ChatModelOption {
   name: string
   isFree: boolean
 }
+
+/** One saved chat, as the history beside the chat lists it. */
+export interface ChatConversation {
+  id: string
+  /** The first thing the user asked, shortened. */
+  title: string
+  /** Milliseconds since the epoch, of the last message. */
+  updatedAt: number
+  messages: readonly ChatMessage[]
+}
