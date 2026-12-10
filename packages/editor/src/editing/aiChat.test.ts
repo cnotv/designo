@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { SYSTEM_PROMPT, buildChatRequestBody } from './aiChatRequest.ts'
 import { applyOperations, createDocument, readLibraryComponent } from '@designo/core'
 import { designoSkillFiles } from '../lib/designoSkills.ts'
 import { createBrandDocument } from '../samples/brandDocument.ts'
@@ -8,7 +9,6 @@ import {
   changedFileIdOf,
   createPlaceComponentOperations,
   describeToolCall,
-  SYSTEM_PROMPT,
   canTryAnotherModel,
   describeModelSwitch,
   isFailedRound,
@@ -16,7 +16,6 @@ import {
   rankFreeModels,
   readChatModels,
   searchChatModels,
-  buildChatRequestBody,
   buildChatTranscript,
   readChatCompletion,
   readToolInput
