@@ -265,15 +265,18 @@ delete only what the owner asks for.
 The server carries its own skills, so an agent needs no outside skill pack to build with Designo.
 `get_skill` with no arguments lists them; with a `name` it returns that skill, and with a `file`
 one of the references it lists. The server instructions tell the agent to load the matching skill
-before it builds, and to read `designo-rules` before it builds or changes any design, a correction
-included. That one lists what must never go in a design: characters no font Designo can fetch has a
+before it builds, changes or reviews a design, and to read `designo-rules` before it builds or
+changes any design, a correction included. That one lists what must never go in a design: characters no font Designo can fetch has a
 glyph for (`↻`, `⟲` and most emoji, which the canvas draws with a system font but which stop the
 PDF export), and deleting or replacing what is stored. The others are `designo-template`, for artist and stationery templates (a
 picture book, zine, card, poster series or letterhead set), `designo-practice-sheet`, for a
-printable practice sheet built from a tutorial video, and `designo-components`, for designing
-parts once and reusing them. Its repetition check tells an agent to build a repeated part as a
-component, a repeated colour as a variable and a repeated footer as a master page, as a web design
-system does, and it maps those web concepts to Designo's operations.
+printable practice sheet built from a tutorial video, `designo-diagram`, for flowcharts, cheat
+sheets, infographics and other posters of boxes, arrows and labels, and `designo-components`, for
+designing parts once and reusing them. The components skill's repetition check tells an agent to
+build a repeated part as a component, a repeated colour as a variable and a repeated footer as a
+master page, as a web design system does, and it maps those web concepts to Designo's operations.
+The diagram skill draws connectors and decision shapes as paths, nests every container's content,
+and ends with a check on the node geometry, not only a screenshot.
 
 The built-in skill covers a short style brief, so it works alone. For deeper design craft (style
 directions, layout, colour, review), add a design skill pack next to it; the
