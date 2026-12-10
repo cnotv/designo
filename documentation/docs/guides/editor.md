@@ -58,7 +58,11 @@ newest preview of each file it made, in whichever form is lightest.
 only the models that can build a design (those that call tools); search it by name or id, and the
 free ones carry a **free** badge. If the chosen model cannot answer, because the key has too little
 credit, the model is busy or it is gone, the chat moves on its own to the next free model, DeepSeek
-first, then Sonnet, then Flash, then any other, says so, and keeps that model chosen. While it works, **Stop** (in place of Send) ends the reply and the steps after it. A model that does not answer within two minutes counts as failed and gives way to the next free model, and the chat stops by itself when every change of three rounds in a row was refused, saying so. Each reply is
+first, then Sonnet, then Flash, then any other, says so, and keeps that model chosen. When no model
+is left, it says why in words you can act on: the key's credit or today's free requests have run out
+(a key out of free requests for the day stops at once, since every free model shares that limit),
+the conversation is too long for the models to read, or the last model's own reason, with the
+provider's words in place of OpenRouter's generic `Provider returned error`. While it works, **Stop** (in place of Send) ends the reply and the steps after it. A model that does not answer within two minutes counts as failed and gives way to the next free model, and the chat stops by itself when every change of three rounds in a row was refused, saying so. Each reply is
 capped at 8,192 tokens, so a key with little credit is not refused for the model's whole output
 limit.
 

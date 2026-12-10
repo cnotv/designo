@@ -11,6 +11,7 @@ import {
   describeToolCall,
   canTryAnotherModel,
   describeModelSwitch,
+  describeChatStop,
   isFailedRound,
   nextModel,
   rankFreeModels,
@@ -106,6 +107,15 @@ describe('readChatCompletion', () => {
     const empty = { choices: [{ finish_reason: 'stop', message: { content: null } }] }
     expect(readChatCompletion(200, empty)).toMatchObject({
       message: 'The model returned an empty reply (stop).'
+    })
+  })
+
+  it("adds the provider's own reason to OpenRouter's generic one", () => {
+    const body = {
+      error: { message: 'Provider returned error', metadata: { raw: 'context length exceeded' } }
+    }
+    expect(readChatCompletion(400, body)).toMatchObject({
+      message: 'Provider returned error: context length exceeded'
     })
   })
 
@@ -302,11 +312,13 @@ describe('models', () => {
     expect(nextModel(['a'], ['a'])).toBeUndefined()
   })
 
-  it('tries another model unless the key itself was refused', () => {
-    expect(canTryAnotherModel(402)).toBe(true)
-    expect(canTryAnotherModel(429)).toBe(true)
-    expect(canTryAnotherModel(401)).toBe(false)
-    expect(canTryAnotherModel(0)).toBe(false)
+  it('tries another model unless the key itself was refused or ran out of free requests', () => {
+    expect(canTryAnotherModel({ status: 402, message: 'more credits' })).toBe(true)
+    expect(canTryAnotherModel({ status: 429, message: 'busy upstream' })).toBe(true)
+    expect(canTryAnotherModel({ status: 401, message: 'no key' })).toBe(false)
+    expect(canTryAnotherModel({ status: 0, message: 'offline' })).toBe(false)
+    const daily = 'Rate limit exceeded: free-models-per-day. Add 10 credits to unlock more.'
+    expect(canTryAnotherModel({ status: 429, message: daily })).toBe(false)
   })
 })
 
@@ -322,6 +334,37 @@ describe('describeModelSwitch', () => {
       })
     ).toBe(
       'a could not answer (The model returned an empty reply.), so the chat switched to the free model b:free.'
+    )
+  })
+})
+
+describe('describeChatStop', () => {
+  const failure = (model: string, status: number, message: string) => ({ model, status, message })
+
+  it('says the credit or the free requests ran out when any model was refused for it', () => {
+    const message = describeChatStop([
+      failure('a', 402, 'This request requires more credits'),
+      failure('b:free', 400, 'Provider returned error')
+    ])
+    expect(message).toMatch(/^Your OpenRouter credit or today's free requests have run out/)
+    expect(message).toContain('https://openrouter.ai/settings/credits')
+    expect(describeChatStop([failure('a', 429, 'free-models-per-day')])).toMatch(/run out/)
+  })
+
+  it('asks for a new chat when the conversation is too long for the models', () => {
+    const tooLong = failure('a', 400, "This endpoint's maximum context length is 32768 tokens")
+    expect(describeChatStop([tooLong])).toMatch(/^The conversation is too long.*new chat/)
+  })
+
+  it('names the last model and its reason otherwise, and keeps a refused key as it is', () => {
+    expect(
+      describeChatStop([
+        failure('a', 503, 'busy'),
+        failure('b:free', 400, 'Provider returned error')
+      ])
+    ).toBe('No model could answer. The last one tried, b:free, said: Provider returned error')
+    expect(describeChatStop([failure('a', 401, 'No auth credentials found')])).toBe(
+      'No auth credentials found'
     )
   })
 })

@@ -12,6 +12,7 @@ import { z } from 'zod'
 import type {
   ChatCompletion,
   ChatMessage,
+  ChatModelFailure,
   ChatModelOption,
   ChatStep,
   ChatToolCall,
@@ -144,7 +145,22 @@ const completionSchema = z.object({
     .min(1)
 })
 
-const errorSchema = z.object({ error: z.object({ message: z.string() }) })
+const errorSchema = z.object({
+  error: z.object({
+    message: z.string(),
+    metadata: z.object({ raw: z.unknown() }).partial().optional()
+  })
+})
+
+// OpenRouter wraps what the model's provider refused as "Provider returned error", with the
+// provider's own words, such as a context too long, in metadata.raw.
+const MAX_RAW_REASON_LENGTH = 300
+const readErrorMessage = (error: z.infer<typeof errorSchema>['error']): string => {
+  const raw = error.metadata?.raw
+  return typeof raw === 'string' && raw.trim()
+    ? `${error.message}: ${raw.trim().slice(0, MAX_RAW_REASON_LENGTH)}`
+    : error.message
+}
 
 // A reply with neither words nor a tool call leaves the chat with nothing to do: some free models
 // stop that way, or a reply is cut at the token cap in the middle of a tool call.
@@ -185,7 +201,7 @@ export const readChatCompletion = (status: number, body: unknown): ChatCompletio
   }
   const failure = errorSchema.safeParse(body)
   const message = failure.success
-    ? failure.data.error.message
+    ? readErrorMessage(failure.data.error)
     : `OpenRouter answered with status ${status}.`
   return {
     kind: 'error',
@@ -387,13 +403,48 @@ export const applyChatOperations = (
 const HTTP_UNAUTHORIZED = 401
 const HTTP_FORBIDDEN = 403
 
+const HTTP_TOO_MANY_REQUESTS = 429
+// OpenRouter's daily cap on free requests counts the whole key, not one model.
+const DAILY_FREE_LIMIT_PATTERN = /free-models-per-day/i
+const CONTEXT_TOO_LONG_PATTERN = /context (length|window)|too many tokens|prompt is too long/i
+
+const isKeyRefused = (status: number): boolean =>
+  status === 0 || status === HTTP_UNAUTHORIZED || status === HTTP_FORBIDDEN
+
+const isOutOfCredit = (failure: { status: number; message: string }): boolean =>
+  failure.status === HTTP_PAYMENT_REQUIRED ||
+  (failure.status === HTTP_TOO_MANY_REQUESTS && DAILY_FREE_LIMIT_PATTERN.test(failure.message))
+
 /**
- * Whether another model could answer where this one failed. A rejected key fails on every model.
- * @param status - The status OpenRouter answered with; 0 when it could not be reached.
+ * Whether another model could answer where this one failed. A rejected key, or a key out of free
+ * requests for the day, fails on every model.
+ * @param failure - What OpenRouter answered.
+ * @param failure.status - Its status; 0 when it could not be reached.
+ * @param failure.message - Its message.
  * @returns True when trying the next model makes sense.
  */
-export const canTryAnotherModel = (status: number): boolean =>
-  status !== 0 && status !== HTTP_UNAUTHORIZED && status !== HTTP_FORBIDDEN
+export const canTryAnotherModel = (failure: { status: number; message: string }): boolean =>
+  !isKeyRefused(failure.status) && !DAILY_FREE_LIMIT_PATTERN.test(failure.message)
+
+const OUT_OF_CREDIT_MESSAGE =
+  "Your OpenRouter credit or today's free requests have run out, so no model could answer. Add credit at https://openrouter.ai/settings/credits, or try again tomorrow."
+const CONTEXT_TOO_LONG_MESSAGE =
+  'The conversation is too long for the models to read. Start a new chat and name the file to change.'
+
+/**
+ * What the chat says when it stops because no model is left to answer.
+ * @param failures - Each model that failed for this message, in the order tried; at least one.
+ * @returns The cause in words the visitor can act on, out of credit first.
+ */
+export const describeChatStop = (failures: readonly ChatModelFailure[]): string => {
+  const last = failures.at(-1)
+  if (!last) return 'No model could answer.'
+  if (isKeyRefused(last.status)) return last.message
+  if (failures.some(isOutOfCredit)) return OUT_OF_CREDIT_MESSAGE
+  if (failures.some((failure) => CONTEXT_TOO_LONG_PATTERN.test(failure.message)))
+    return CONTEXT_TOO_LONG_MESSAGE
+  return `No model could answer. The last one tried, ${last.model}, said: ${last.message}`
+}
 
 const modelListSchema = z.object({
   data: z.array(

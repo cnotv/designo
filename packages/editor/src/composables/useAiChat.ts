@@ -10,6 +10,7 @@ import {
   changedFileIdOf,
   createPlaceComponentOperations,
   canTryAnotherModel,
+  describeChatStop,
   describeModelSwitch,
   nextModel,
   OPENROUTER_MODELS_URL,
@@ -25,6 +26,7 @@ import {
 } from '../editing/aiChat.ts'
 import type {
   ChatMessage,
+  ChatModelFailure,
   ChatModelOption,
   ChatToolCall,
   ChatToolInput
@@ -225,12 +227,16 @@ const useChatModels = () => {
   return { models, loadModels }
 }
 
+// The free model to try after the last of these failures, unless no other model could answer.
 const nextFreeModel = async (
-  status: number,
-  tried: readonly string[],
+  failures: readonly ChatModelFailure[],
   loadModels: () => Promise<readonly ChatModelOption[]>
-): Promise<string | undefined> =>
-  canTryAnotherModel(status) ? nextModel(rankFreeModels(await loadModels()), tried) : undefined
+): Promise<string | undefined> => {
+  const last = failures.at(-1)
+  if (!last || !canTryAnotherModel(last)) return undefined
+  const tried = failures.map((failure) => failure.model)
+  return nextModel(rankFreeModels(await loadModels()), tried)
+}
 
 const runToolCalls = (
   toolCalls: readonly ChatToolCall[],
@@ -296,21 +302,22 @@ export const useAiChat = (libraries: () => LibraryClient) => {
   // fails (no credit, busy, gone) gives way to the next free one, which then stays chosen.
   const converse = async (
     round: number,
-    triedModels: readonly string[],
+    failures: readonly ChatModelFailure[],
     failedRounds: number,
     stopSignal: AbortSignal
   ): Promise<void> => {
     const completion = await askModel(key.value, model.value, messages.value, stopSignal)
     if (completion.kind === 'error') {
-      const tried = [...triedModels, model.value]
-      const fallback = await nextFreeModel(completion.status, tried, loadModels)
+      const { status, message } = completion
+      const failed = [...failures, { model: model.value, status, message }]
+      const fallback = await nextFreeModel(failed, loadModels)
       if (!fallback) {
-        error.value = completion.message
+        error.value = describeChatStop(failed)
         return
       }
       notice.value = describeModelSwitch(model.value, fallback, completion)
       saveModel(fallback)
-      await converse(round, tried, failedRounds, stopSignal)
+      await converse(round, failed, failedRounds, stopSignal)
       return
     }
     const { content, reasoning, toolCalls } = completion
