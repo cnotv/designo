@@ -48,9 +48,11 @@ import {
   createMovePageOperations,
   createRenamePageOperations,
   getPageToShowAfterDelete,
+  initialPageView,
   resolveActivePageId,
   showPage
 } from '../editing/pages.ts'
+import { useRouteStore } from '../stores/route.ts'
 import { createLayerOrderOperations } from '../editing/stacking.ts'
 import { usePathActions } from './usePathEdit.ts'
 import {
@@ -492,6 +494,34 @@ const resetOnFileChange = (
   )
 }
 
+// A file opens on the view its address names, else on every page when it has several; switching
+// pages afterwards writes the view back to the address, so a copied link opens on it.
+const followPageAddress = (
+  wholeDocument: Readonly<Ref<DesignDocument | undefined>>,
+  state: {
+    chosenPageId: Ref<string | undefined>
+    isAllPages: Ref<boolean>
+    activePageId: Readonly<Ref<string>>
+  }
+): void => {
+  const route = useRouteStore()
+  watch(
+    () => wholeDocument.value?.id,
+    (fileId) => {
+      if (!fileId || !wholeDocument.value) return
+      const view = initialPageView(wholeDocument.value, route.pageView)
+      state.isAllPages.value = view.kind === 'all'
+      if (view.kind === 'page') state.chosenPageId.value = view.pageId
+      if (route.fileId) route.showPageView(view)
+    },
+    { immediate: true }
+  )
+  watch([state.isAllPages, state.activePageId], ([isAll, pageId]) => {
+    if (!route.fileId || !wholeDocument.value) return
+    route.showPageView(isAll ? { kind: 'all' } : { kind: 'page', pageId })
+  })
+}
+
 // The rest of the editor reads the shown page as the document's root; edits go to the whole. The
 // all pages view is a read-only copy with the pages in a row, so edits are refused while it shows:
 // the coordinates in it are not the pages' own.
@@ -566,6 +596,7 @@ export const useEditor = (files: FilesStore, measureTextBox: TextBoxMeasurer): E
   }
 
   resetOnFileChange(files, { chosenPageId, selection, history, isAllPages })
+  followPageAddress(wholeDocument, { chosenPageId, isAllPages, activePageId })
 
   // Nodes an agent or an undo removed drop out of the selection.
   watch(document, (current) => {

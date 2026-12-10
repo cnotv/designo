@@ -79,6 +79,30 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('route store', () => {
+  it('moves to the chat and back to the list inside the page', () => {
+    const { location, history } = stubAddress('/files')
+    const route = useRouteStore()
+    route.openChat()
+    expect([route.isChat, location.pathname]).toEqual([true, '/chat'])
+    route.openList()
+    expect([route.isChat, route.fileId, location.pathname]).toEqual([false, undefined, '/files'])
+    expect(history.pushState).toHaveBeenCalledTimes(2)
+  })
+
+  it('opens the chat on a conversation and names the one shown in the address', () => {
+    const { location, history } = stubAddress('/files/file-a')
+    const route = useRouteStore()
+    route.openChat('chat-1')
+    expect([route.chatId, location.search]).toEqual(['chat-1', '?chat=chat-1'])
+    route.showChat('chat-2')
+    expect([route.chatId, location.search]).toEqual(['chat-2', '?chat=chat-2'])
+    expect([history.pushState, history.replaceState].map((call) => call.mock.calls.length)).toEqual(
+      [1, 1]
+    )
+  })
+})
+
 describe('files store', () => {
   it('opens the file its address names and follows a switch', async () => {
     const files = await openDemoFile('file-8b41d07a')
@@ -205,6 +229,8 @@ describe('editor store', () => {
   it('applies an edit to the open file and undoes it', async () => {
     const files = await openDemoFile()
     const editor = useEditorStore()
+    // A file with several pages opens on all of them, which takes no edits.
+    editor.showPage(editor.pages[0]?.id ?? '')
     const first = Object.values(editor.document?.nodes ?? {}).find((node) => node.name)
     if (!first) throw new Error('The sample has no named node')
 
@@ -214,6 +240,30 @@ describe('editor store', () => {
 
     editor.undo()
     expect(files.activeDocument?.nodes[first.id]?.name).toBe(first.name)
+  })
+
+  it('opens a file with several pages on all of them, and keeps the view in the address', async () => {
+    const files = await openDemoFile()
+    const editor = useEditorStore()
+    await vi.waitFor(() => expect(editor.isAllPages).toBe(true))
+    expect(files.activeDocument?.id).toBe(FIRST_SAMPLE_ID)
+    await vi.waitFor(() => expect(window.location.search).toBe('?page=all'))
+    const second = editor.pages[1]?.id ?? ''
+    editor.showPage(second)
+    await vi.waitFor(() => expect(window.location.search).toBe(`?page=${second}`))
+  })
+
+  it('opens on the page its link names', async () => {
+    await openDemoFile()
+    const second = useEditorStore().pages[1]?.id ?? ''
+    disposeWorkspaceStores()
+    setActivePinia(createPinia())
+    const { location } = stubAddress(`/files/${FIRST_SAMPLE_ID}`)
+    Object.assign(location, { search: `?page=${second}` })
+    await openDemo()
+    const editor = useEditorStore()
+    await vi.waitFor(() => expect(editor.activePageId).toBe(second))
+    expect(editor.isAllPages).toBe(false)
   })
 
   it('clears the selection when another file opens', async () => {
@@ -279,6 +329,7 @@ describe('libraries store', () => {
   it('accepts the update of the sample copy as one step that undo takes back', async () => {
     const files = await openDemoFile(COMPONENTS_FILE_ID)
     const editor = useEditorStore()
+    editor.showPage(editor.pages[0]?.id ?? '')
     const libraries = useLibrariesStore()
     const copyLabel = () => files.activeDocument?.nodes['brand-tag']?.fill
     const [componentId = ''] = Object.keys(files.activeDocument?.libraries ?? {})
@@ -294,6 +345,7 @@ describe('libraries store', () => {
   it('opens the source file at the original component', async () => {
     const files = await openDemoFile(COMPONENTS_FILE_ID)
     const editor = useEditorStore()
+    editor.showPage(editor.pages[0]?.id ?? '')
     const libraries = useLibrariesStore()
     const [componentId = ''] = Object.keys(files.activeDocument?.libraries ?? {})
     libraries.goToOriginal(componentId)

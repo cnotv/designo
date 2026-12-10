@@ -13,6 +13,7 @@ import {
 import { createSyncHub, type SyncHub } from '@designo/sync/server'
 import { handleAdminRoute, isAdminRoute } from './adminRoutes.ts'
 import { accountFromRequest, sendAccountRefusal } from './authentication.ts'
+import { handleChatHistoryRoute, isChatHistoryRoute } from './chatHistoryRoute.ts'
 import { handleAuthRoute, ME_ROUTE } from './authRoutes.ts'
 import { handleConnectionsRoute, isConnectionsRoute } from './connectionsRoutes.ts'
 import { handleOAuthRoute } from './oauthRoutes.ts'
@@ -122,6 +123,10 @@ const routeWithSignIn = async (
   }
   if (isFilesRoute(pathname)) {
     await handleAccountFiles(context, options.dataDirectory, request, response)
+    return
+  }
+  if (isChatHistoryRoute(pathname)) {
+    await handleChatHistoryRoute(context, request, response)
     return
   }
   options.serveStatic(request, response)

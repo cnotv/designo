@@ -28,6 +28,51 @@ waiting for a decision first, and each row has **Approve**, **Block** or **Unblo
 applies on that person's next request. Admins themselves have no Block button: their addresses
 come from the server's settings.
 
+## AI chat
+
+The **AI chat** button (the sparkle in the editor toolbar and in the files page navbar) opens the chat page at `/chat`. Moving between the chat, the files and the editor stays in the page, so a chat that is working goes on working while you look at its design; only **Stop** ends it. It is a
+page of its own, made for a phone first: it loads none of the editor, so it starts fast on a slow
+connection. The arrow at the top goes back to the editor.
+
+The chat runs on [OpenRouter](https://openrouter.ai). Paste your own OpenRouter API key once: it is
+kept in this browser's local storage and goes only to OpenRouter, never to the Designo server.
+**Remove key** forgets it.
+
+**History** keeps each conversation from its first message, saved again after every step, listed beside the chat (behind the **History** button on a
+phone) under its first question; tap one to read it again and carry on, **New chat** starts
+another, and the bin deletes one. A chat that is working keeps working while you read or start
+another (a spinner marks it in the list); you can write in another once it is done. The list is stored only in this browser. A signed-in account can
+tick **Save to my account** to keep it on the server too, in `chat-history.json` in the account's
+folder, so it follows the account to other devices; the browser's list and the account's are
+joined when it is ticked. A saved chat keeps the newest preview of each file it made.
+
+**Model** above the message box picks the model: the list comes from OpenRouter, newest first, with
+only the models that can build a design (those that call tools); search it by name or id, and the
+free ones carry a **free** badge. If the chosen model cannot answer, because the key has too little
+credit, the model is busy or it is gone, the chat moves on its own to the next free model, DeepSeek
+first, then Sonnet, then Flash, then any other, says so, and keeps that model chosen. While it works, **Stop** (in place of Send) ends the reply and the steps after it. A model that does not answer within two minutes counts as failed and gives way to the next free model, and the chat stops by itself when every change of three rounds in a row was refused, saying so. Each reply is
+capped at 8,192 tokens, so a key with little credit is not refused for the model's whole output
+limit.
+
+Describe a design and the assistant creates a new file in your account and builds it with the same
+operations an agent uses through the MCP server. The page shows each step as it happens (a spinner
+while it runs, a tick when it is done), a **Thinking** section with what the model said while it
+worked, and after each change a preview of the file as it stands. **Open in Designo**, on the newest step of each file, opens that file in the editor; a tap on a preview shows it full size, with **Open in Designo** under it. The way back is as short: a file the AI made carries the sparkles mark in the files list, and the
+editor's **AI chat** button reads **Its AI chat** on it; both open the chat it came from, until that
+chat is deleted. The address names the chat shown, as `/chat?chat=<id>`, so a chat can be linked to.
+
+On the static demo, with no Designo server behind it, the chat still works: it keeps its designs in
+this browser (the newest twenty, in its local storage), says so on the page, and the demo editor
+lists them beside the samples, so **Open in Designo** opens them there too. Edits made in the demo
+editor stay in that tab, and the demo editor takes each newer copy the chat makes of its files.
+
+### Install it as an app
+
+The site is a web app you can install. On Android, Chrome offers **Install app** (or **Add to Home
+screen**) in its menu; on an iPhone, Safari's Share menu has **Add to Home Screen**; on a desktop,
+Chrome and Edge show an install icon in the address bar. The installed app opens straight on the
+chat page, full screen, and signing in from it brings you back to the chat.
+
 ## Panels and files
 
 The two buttons at the ends of the top bar hide and show the left panel (files, pages and layers)
@@ -446,7 +491,11 @@ canvas, the layers, selection and export all work on the page you pick; the othe
 
 - **Switch:** click a page. The view fits the new page and the selection clears.
 - **See them all:** the **Show all pages** button lays the design pages out in a row on the
-  canvas. The view is read-only; pick a page to go back to editing it.
+  canvas. The view is read-only; pick a page to go back to editing it. A file with more than one
+  page, an imported PDF included, opens on this view.
+- **Link to a page:** the address follows what shows, `/files/<id>?page=all` for every page or
+  `/files/<id>?page=<page id>` for one, so a copied address opens there. A page that no longer
+  exists opens on every page.
 - **Add:** the **Add page** button puts a new page after the others and shows it.
 - **From a template:** the **Add page from a template** button next to it lists stationery
   layouts: a letterhead on A4, a business card, a DL envelope and a postcard. Each adds a page

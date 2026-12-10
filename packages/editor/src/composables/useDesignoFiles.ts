@@ -187,10 +187,12 @@ const followRoute = (state: {
   saveError: Ref<string | undefined>
   selectFile: (fileId: string) => void
   closeFile: () => void
+  includeNewFiles: () => void
 }): (() => void) => {
   const route = useRouteStore()
   const follow = (): void => {
     if (!state.hasList.value) return
+    state.includeNewFiles()
     const fileId = route.fileId
     if (!fileId) {
       if (state.selectedFileId.value) state.closeFile()
@@ -205,7 +207,7 @@ const followRoute = (state: {
     if (state.saveError.value === MISSING_LINKED_FILE) state.saveError.value = undefined
     state.selectFile(fileId)
   }
-  watch(() => route.fileId, follow)
+  watch(() => [route.fileId, route.isChat], follow)
   return follow
 }
 
@@ -381,7 +383,9 @@ export const useDesignoFiles = (): DesignoFiles => {
     selectedFileId,
     saveError,
     selectFile,
-    closeFile
+    closeFile,
+    // The chat may have made files in this tab since the demo list was read.
+    includeNewFiles: () => (isDemo.value ? demo.includeNewChatDocuments() : undefined)
   })
   const handlers = { documentSummaries, saveError, refusedAccess, isDemo, demo, queueSave }
   const deletion = { ...handlers, selectedFileId, activeDocument, refresh }

@@ -4,6 +4,7 @@ import {
   type DesignDocument,
   type DesignOperation
 } from '@designo/core'
+import type { PageView } from './types.ts'
 
 /**
  * Keeps the page being edited, or falls back to the first when it is gone or none was chosen.
@@ -145,4 +146,21 @@ export const getPageToShowAfterDelete = (document: DesignDocument, pageId: strin
   const pages = getPageNodes(document)
   const index = pages.findIndex((page) => page.id === pageId)
   return (pages[index - 1] ?? pages[index + 1])?.id ?? document.rootId
+}
+
+/**
+ * What a file shows when it opens: the page or the view its link names, else every page side by
+ * side when it has more than one, so an opened or imported file shows all of itself.
+ * @param document - The file.
+ * @param linked - The view the address names, if any.
+ * @returns The view to open on.
+ */
+export const initialPageView = (
+  document: DesignDocument,
+  linked: PageView | undefined
+): PageView => {
+  const pages = getPageNodes(document)
+  if (linked?.kind === 'page' && pages.some((page) => page.id === linked.pageId)) return linked
+  if (linked?.kind === 'all' || pages.length > 1) return { kind: 'all' }
+  return { kind: 'page', pageId: resolveActivePageId(document, undefined) }
 }

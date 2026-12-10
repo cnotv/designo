@@ -307,6 +307,18 @@ which is how `get_selection` answers from the stdio server; a file older than 60
 Deployment files: `Dockerfile`, `docker-compose.yml`, `netlify.toml` and the workflows in
 `.github/workflows`. How to use them: the self-hosting guide.
 
+## AI chat
+
+`/chat` is a page of the editor that designs with the visitor's own OpenRouter key, which stays in
+the browser. The model calls two tools, `create_file` and `apply_operations`, which go through the
+same files API and `applyOperations` as the editor, so the chat is one more writer of
+`DesignOperation`s rather than a path of its own. The pure parts (requests, model ranking, the
+transcript, the history) live in `src/editing/aiChat*.ts`; the `aiChat` store holds the chat, its
+history and the request in flight, so moving between pages never ends it. The history is kept in
+localStorage and, when the account asks, in `chat-history.json` in the account's folder through
+`/api/chat-history`. On the static demo the chat's files are kept in localStorage too, and the
+demo's file list reads them from there. Why it is built this way: the AI chat journey page.
+
 ## View links
 
 A view link lets someone without an account look at one file. It exists only with sign-in on.

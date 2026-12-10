@@ -15,6 +15,7 @@ import { ref, type Ref } from 'vue'
 import { nextUntitledFileName } from '../editing/fileNames.ts'
 import { createNodeId } from '../lib/nodeIds.ts'
 import { createSampleDocuments } from '../samples/sampleDocuments.ts'
+import { readChatTabDocuments } from './chatTabDocuments.ts'
 import type { LibraryClient } from './types.ts'
 
 const summarizeDocument = (document: DesignDocument): DocumentSummary => ({
@@ -72,6 +73,14 @@ export const createDemoFiles = (state: {
   activeDocument: Ref<DesignDocument | undefined>
 }) => {
   const documents = ref<DesignDocument[]>([])
+  // The chat's copy of each of its files as last taken into the list, to tell a newer one apart.
+  const seenChatDocuments = ref<Readonly<Record<string, string>>>({})
+  const markSeen = (entries: readonly DesignDocument[]): void => {
+    seenChatDocuments.value = {
+      ...seenChatDocuments.value,
+      ...Object.fromEntries(entries.map((entry) => [entry.id, JSON.stringify(entry)]))
+    }
+  }
 
   const keepOpenFile = (): void => {
     const open = state.activeDocument.value
@@ -101,8 +110,30 @@ export const createDemoFiles = (state: {
         : undefined
     },
     start: (): void => {
-      documents.value = createSampleDocuments()
+      const chatDocuments = Object.values(readChatTabDocuments())
+      markSeen(chatDocuments)
+      documents.value = [...chatDocuments, ...createSampleDocuments()]
       open(undefined)
+    },
+    // The chat keeps working on its files after the list read them, so each newer chat copy
+    // replaces the listed one; a file the chat has not changed since keeps the edits made here.
+    includeNewChatDocuments: (): void => {
+      const chatDocuments = Object.values(readChatTabDocuments())
+      const changed = chatDocuments.filter(
+        (entry) => seenChatDocuments.value[entry.id] !== JSON.stringify(entry)
+      )
+      if (changed.length === 0) return
+      keepOpenFile()
+      markSeen(changed)
+      const changedIds = new Set(changed.map((entry) => entry.id))
+      const known = new Set(documents.value.map((entry) => entry.id))
+      documents.value = [
+        ...changed.filter((entry) => !known.has(entry.id)),
+        ...documents.value.map((entry) =>
+          changedIds.has(entry.id) ? (changed.find((next) => next.id === entry.id) ?? entry) : entry
+        )
+      ]
+      open(state.selectedFileId.value)
     },
     select: (fileId: string): void => {
       keepOpenFile()

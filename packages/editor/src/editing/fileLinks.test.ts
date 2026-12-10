@@ -4,6 +4,11 @@ import {
   fileIdFromAddress,
   fileLink,
   filesListLink,
+  chatIdFromSearch,
+  chatLink,
+  isChatPath,
+  pageViewFromSearch,
+  pageViewLink,
   signInLink,
   thumbnailPath
 } from './fileLinks.ts'
@@ -36,7 +41,9 @@ describe('file links', () => {
     ['https://designo.test/?sign_in=failed', 'https://designo.test/files?sign_in=failed'],
     ['https://designo.test/files/file-1', undefined],
     ['https://designo.test/files', undefined],
-    ['https://designo.test/?share=abc', undefined]
+    ['https://designo.test/?share=abc', undefined],
+    ['https://designo.test/?view=chat', 'https://designo.test/chat'],
+    ['https://designo.test/chat', undefined]
   ])('moves %j to its path', (href, canonical) => {
     expect(canonicalAddress(href)).toBe(canonical)
   })
@@ -46,15 +53,48 @@ describe('file links', () => {
       '/auth/google?return_to=%2Ffiles%2Ffile-8b41d07a'
     )
     expect(signInLink('/files', '?sign_in=failed')).toBe('/auth/google')
+    expect(signInLink('/chat', '')).toBe('/auth/google?return_to=%2Fchat')
     expect(signInLink('/', '?share=abc')).toBe('/auth/google?return_to=%2F%3Fshare%3Dabc')
     expect(signInLink('/', '?share=abc&page=back')).toBe(
       '/auth/google?return_to=%2F%3Fshare%3Dabc%26page%3Dback'
     )
   })
 
+  it('knows the chat page by its path', () => {
+    expect(isChatPath('/chat')).toBe(true)
+    expect(isChatPath('/chat/')).toBe(true)
+    expect(chatLink('https://x.test/files/a?page=all', 'c-1')).toBe('https://x.test/chat?chat=c-1')
+    expect(chatLink('https://x.test/files')).toBe('https://x.test/chat')
+    expect(chatIdFromSearch('?chat=c-1')).toBe('c-1')
+    expect(chatIdFromSearch('')).toBeUndefined()
+    expect(filesListLink('https://x.test/chat?chat=c-1')).toBe('https://x.test/files')
+    expect(isChatPath('/files')).toBe(false)
+  })
+
   it('puts the save time in the thumbnail address', () => {
     expect(thumbnailPath({ id: 'file 1', updatedAt: 42 })).toBe(
       '/api/files/file%201/thumbnail?v=42'
     )
+  })
+})
+
+describe('page links', () => {
+  it('reads and writes the page or all pages in the query', () => {
+    expect(pageViewFromSearch('?page=all')).toEqual({ kind: 'all' })
+    expect(pageViewFromSearch('?page=page-2')).toEqual({ kind: 'page', pageId: 'page-2' })
+    expect(pageViewFromSearch('')).toBeUndefined()
+    expect(pageViewLink('https://designo.test/files/f?a=1', { kind: 'all' })).toBe(
+      'https://designo.test/files/f?a=1&page=all'
+    )
+    expect(
+      pageViewLink('https://designo.test/files/f?page=all', { kind: 'page', pageId: 'p 2' })
+    ).toBe('https://designo.test/files/f?page=p+2')
+  })
+
+  it('leaves the page behind when another file or the list opens', () => {
+    expect(fileLink('https://designo.test/files/a?page=all', 'b')).toBe(
+      'https://designo.test/files/b'
+    )
+    expect(filesListLink('https://designo.test/files/a?page=p1')).toBe('https://designo.test/files')
   })
 })

@@ -32,6 +32,8 @@ import { useIsNarrow } from '../composables/useIsNarrow.ts'
 import { useImageInsertion } from '../composables/useImageInsertion.ts'
 import type { SignedInAccount, Tool } from '../editing/types.ts'
 import AccountMenu from './AccountMenu.vue'
+import AiChatButton from './AiChatButton.vue'
+import { useRouteStore } from '../stores/route.ts'
 import ShareDialog from './ShareDialog.vue'
 import HistoryButton from './HistoryButton.vue'
 import SettingsMenu from './SettingsMenu.vue'
@@ -42,6 +44,7 @@ import type { ToolEntry } from './types.ts'
 const props = defineProps<{ account?: SignedInAccount }>()
 const isShareOpen = ref(false)
 const emit = defineEmits<{ signOut: []; accessRefused: [] }>()
+const route = useRouteStore()
 const isLeftPanelOpen = defineModel<boolean>('leftPanelOpen', { required: true })
 const isRightPanelOpen = defineModel<boolean>('rightPanelOpen', { required: true })
 
@@ -203,6 +206,7 @@ const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}
       <span v-else-if="isDemo" class="text-muted-foreground max-md:hidden"
         >Demo: edits stay in this tab</span
       >
+      <AiChatButton variant="ghost" :file-id="route.fileId" />
       <SettingsMenu
         v-if="isNarrow"
         :can-share="canShare"

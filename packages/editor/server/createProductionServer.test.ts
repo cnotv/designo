@@ -1120,3 +1120,30 @@ describe('view links', () => {
     expect(await (await request('/api/shared/anything', {}, open)).text()).toBe('static editor')
   })
 })
+
+describe('the AI chat history', () => {
+  const history = [
+    { id: 'chat-1', title: 'a CV', updatedAt: 1, messages: [{ role: 'user', content: 'a CV' }] }
+  ]
+  const save = (cookie: string, body: unknown) =>
+    request('/api/chat-history', {
+      method: 'PUT',
+      body: JSON.stringify(body),
+      ...withCookie(cookie, { 'Content-Type': 'application/json' })
+    })
+
+  it('keeps one history per account, starting empty', async () => {
+    const admin = await signInAs('admin')
+    const friend = await signInAs('friend')
+    expect(await (await request('/api/chat-history', withCookie(admin))).json()).toEqual([])
+    expect((await save(admin, history)).status).toBe(204)
+    expect(await (await request('/api/chat-history', withCookie(admin))).json()).toEqual(history)
+    expect(await (await request('/api/chat-history', withCookie(friend))).json()).toEqual([])
+  })
+
+  it('refuses a body that is not a history, and anyone signed out', async () => {
+    const admin = await signInAs('admin')
+    expect((await save(admin, [{ id: 'x' }])).status).toBe(400)
+    expect((await request('/api/chat-history')).status).toBe(401)
+  })
+})

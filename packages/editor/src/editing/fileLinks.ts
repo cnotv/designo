@@ -1,4 +1,5 @@
 import { SIGN_IN_ROUTE } from './accessGate.ts'
+import type { PageView } from './types.ts'
 import {
   shareLink,
   sharedPageFromSearch,
@@ -11,6 +12,37 @@ const LEGACY_FILE_PARAMETER = 'file'
 const LEGACY_VIEW_PARAMETER = 'view'
 const FILES_PATH = '/files'
 const FILE_PATH_PATTERN = /^\/files\/([^/]+)\/?$/
+export const CHAT_PATH = '/chat'
+const LEGACY_CHAT_VIEW = 'chat'
+
+/**
+ * Whether a page address is the AI chat.
+ * @param pathname - The page's path.
+ * @returns True for `/chat`.
+ */
+export const isChatPath = (pathname: string): boolean => pathname.replace(/\/$/, '') === CHAT_PATH
+
+const CHAT_PARAMETER = 'chat'
+
+/**
+ * Reads which conversation a chat address names.
+ * @param search - The page's query string.
+ * @returns The conversation's id, or undefined when it names none.
+ */
+export const chatIdFromSearch = (search: string): string | undefined =>
+  new URLSearchParams(search).get(CHAT_PARAMETER) ?? undefined
+
+/**
+ * The address of the AI chat, on one conversation when one is given.
+ * @param href - Any address of the page.
+ * @param chatId - The conversation to show.
+ * @returns `/chat`, or `/chat?chat=<id>`.
+ */
+export const chatLink = (href: string, chatId?: string): string => {
+  const url = new URL(CHAT_PATH, href)
+  if (chatId) url.searchParams.set(CHAT_PARAMETER, chatId)
+  return url.href
+}
 
 /**
  * Reads which file a page address opens: `/files/<id>`, or the older `?file=<id>`.
@@ -35,10 +67,16 @@ const movedAddress = (href: string, pathname: string): URL => {
   return url
 }
 
-// A link to follow later, which a failed sign-in's notice does not belong in.
+const PAGE_PARAMETER = 'page'
+const ALL_PAGES_VALUE = 'all'
+
+// A link to follow later, which a failed sign-in's notice, the page of the file left and the
+// chat left do not belong in.
 const routeLink = (href: string, pathname: string): string => {
   const url = movedAddress(href, pathname)
   url.searchParams.delete('sign_in')
+  url.searchParams.delete(PAGE_PARAMETER)
+  url.searchParams.delete(CHAT_PARAMETER)
   return url.href
 }
 
@@ -67,10 +105,17 @@ export const canonicalAddress = (href: string): string | undefined => {
   // A view link lives at the root and is not part of the files' routes.
   if (shareTokenFromSearch(url.search)) return undefined
   const fileId = fileIdFromAddress(url.pathname, url.search)
-  const isListView = url.searchParams.get(LEGACY_VIEW_PARAMETER) === 'files'
+  const view = url.searchParams.get(LEGACY_VIEW_PARAMETER)
+  const isListView = view === 'files'
   const isRoot = url.pathname === '/'
   const pathname =
-    fileId && !isListView ? filePath(fileId) : isRoot || isListView ? FILES_PATH : url.pathname
+    view === LEGACY_CHAT_VIEW
+      ? CHAT_PATH
+      : fileId && !isListView
+        ? filePath(fileId)
+        : isRoot || isListView
+          ? FILES_PATH
+          : url.pathname
   // The rest of the query stays: the sign-in screen reads a failed sign-in from it.
   const canonical = movedAddress(href, pathname).href
   return canonical === url.href ? undefined : canonical
@@ -85,6 +130,8 @@ export const canonicalAddress = (href: string): string | undefined => {
 export const signInLink = (pathname: string, search: string): string => {
   const fileId = fileIdFromAddress(pathname, search)
   const token = shareTokenFromSearch(search)
+  if (isChatPath(pathname))
+    return `${SIGN_IN_ROUTE}?${new URLSearchParams({ return_to: CHAT_PATH })}`
   if (!fileId && !token) return SIGN_IN_ROUTE
   const pageId = sharedPageFromSearch(search)
   const sharedLink = token ? shareLink('https://return.invalid/', token) : ''
@@ -106,3 +153,26 @@ export const signInLink = (pathname: string, search: string): string => {
  */
 export const thumbnailPath = (summary: { id: string; updatedAt: number }): string =>
   `/api/files/${encodeURIComponent(summary.id)}/thumbnail?v=${summary.updatedAt}`
+
+/**
+ * Reads what of a file the address shows: `?page=all` for every page, `?page=<id>` for one.
+ * @param search - The page's query string.
+ * @returns The view, or undefined when the address names none.
+ */
+export const pageViewFromSearch = (search: string): PageView | undefined => {
+  const value = new URLSearchParams(search).get(PAGE_PARAMETER)
+  if (!value) return undefined
+  return value === ALL_PAGES_VALUE ? { kind: 'all' } : { kind: 'page', pageId: value }
+}
+
+/**
+ * Names a view of the file in the address, so a copied link opens on it.
+ * @param href - The page's current address.
+ * @param view - What the editor shows.
+ * @returns The full link.
+ */
+export const pageViewLink = (href: string, view: PageView): string => {
+  const url = new URL(href)
+  url.searchParams.set(PAGE_PARAMETER, view.kind === 'all' ? ALL_PAGES_VALUE : view.pageId)
+  return url.href
+}
