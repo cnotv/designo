@@ -62,4 +62,6 @@ export interface ChatConversation {
   /** Milliseconds since the epoch, of the last message. */
   updatedAt: number
   messages: readonly ChatMessage[]
+  /** The newest picture of each file, by the id of the tool call that made it. */
+  previews?: Readonly<Record<string, string>>
 }

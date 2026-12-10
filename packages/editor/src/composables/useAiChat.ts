@@ -1,7 +1,7 @@
 import { createDocument, type DesignDocument } from '@designo/core'
 import { exportNodeToSvg } from '@designo/exporter'
 import { storedDocumentSchema } from '@designo/storage/schemas'
-import { computed, ref, type Ref } from 'vue'
+import { computed, ref, watch, type Ref } from 'vue'
 import { z } from 'zod'
 import {
   applyChatOperations,
@@ -20,6 +20,7 @@ import {
 } from '../editing/aiChat.ts'
 import type { ChatMessage, ChatModelOption, ChatToolCall } from '../editing/aiChatTypes.ts'
 import { createNodeId } from '../lib/nodeIds.ts'
+import { readChatTabDocuments, writeChatTabDocuments } from './chatTabDocuments.ts'
 
 // The key never leaves this browser except in the request to OpenRouter itself.
 const KEY_STORAGE_NAME = 'designo.openrouterKey'
@@ -154,7 +155,8 @@ export const useAiChat = () => {
   const models = ref<readonly ChatModelOption[]>([])
   // Says which model the chat moved to, and why, after one failed.
   const notice = ref<string>()
-  const tabFiles: TabFiles = ref({})
+  const tabFiles: TabFiles = ref(readChatTabDocuments())
+  watch(tabFiles, writeChatTabDocuments)
   // True once a file was made in the tab: there is no server file to open in the editor.
   const isTabOnly = computed(() => Object.keys(tabFiles.value).length > 0)
 
@@ -224,10 +226,13 @@ export const useAiChat = () => {
     isBusy.value = false
   }
 
-  // Shows another conversation, or a new one when given none; its pictures are not kept.
-  const replaceMessages = (next: readonly ChatMessage[]): void => {
+  // Shows another conversation, or a new one when given none.
+  const replaceMessages = (
+    next: readonly ChatMessage[],
+    nextPreviews: Readonly<Record<string, string>> = {}
+  ): void => {
     messages.value = next
-    previews.value = {}
+    previews.value = nextPreviews
     error.value = undefined
     notice.value = undefined
   }

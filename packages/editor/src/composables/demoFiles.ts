@@ -15,6 +15,7 @@ import { ref, type Ref } from 'vue'
 import { nextUntitledFileName } from '../editing/fileNames.ts'
 import { createNodeId } from '../lib/nodeIds.ts'
 import { createSampleDocuments } from '../samples/sampleDocuments.ts'
+import { readChatTabDocuments } from './chatTabDocuments.ts'
 import type { LibraryClient } from './types.ts'
 
 const summarizeDocument = (document: DesignDocument): DocumentSummary => ({
@@ -101,7 +102,7 @@ export const createDemoFiles = (state: {
         : undefined
     },
     start: (): void => {
-      documents.value = createSampleDocuments()
+      documents.value = [...Object.values(readChatTabDocuments()), ...createSampleDocuments()]
       open(undefined)
     },
     select: (fileId: string): void => {

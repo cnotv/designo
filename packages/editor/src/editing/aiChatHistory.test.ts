@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   mergeChatHistories,
+  newestPreviews,
   readChatHistory,
   saveConversation,
   titleOfConversation
@@ -51,5 +52,29 @@ describe('chat history', () => {
     expect(readChatHistory([conversation('a', 1)])).toHaveLength(1)
     expect(readChatHistory({ nope: true })).toEqual([])
     expect(readChatHistory([{ id: 'a' }])).toEqual([])
+  })
+})
+
+describe('newestPreviews', () => {
+  it('keeps only the newest picture of each file', () => {
+    const apply = (id: string, fileId: string) => ({
+      id,
+      name: 'apply_operations',
+      argumentsJson: JSON.stringify({ fileId, operations: [{ kind: 'deleteNode', nodeId: 'n' }] })
+    })
+    const messages = [
+      { role: 'user' as const, content: 'two posters' },
+      {
+        role: 'assistant' as const,
+        content: '',
+        toolCalls: [apply('call-1', 'file-a'), apply('call-2', 'file-a'), apply('call-3', 'file-b')]
+      },
+      { role: 'tool' as const, toolCallId: 'call-1', content: '{}' },
+      { role: 'tool' as const, toolCallId: 'call-2', content: '{}' },
+      { role: 'tool' as const, toolCallId: 'call-3', content: '{}' }
+    ]
+    expect(
+      newestPreviews(messages, { 'call-1': 'old', 'call-2': 'new', 'call-3': 'other' })
+    ).toEqual({ 'call-2': 'new', 'call-3': 'other' })
   })
 })

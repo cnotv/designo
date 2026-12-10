@@ -36,7 +36,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAiChat } from '../composables/useAiChat.ts'
 import { useChatHistory } from '../composables/useChatHistory.ts'
-import { titleOfConversation } from '../editing/aiChatHistory.ts'
+import { newestPreviews, titleOfConversation } from '../editing/aiChatHistory.ts'
 import type { ChatConversation } from '../editing/aiChatTypes.ts'
 import { buildChatTranscript, searchChatModels } from '../editing/aiChat.ts'
 import { fileLink, filesListLink } from '../editing/fileLinks.ts'
@@ -75,13 +75,14 @@ watch(isBusy, (busy) => {
     id: conversationId.value,
     title: titleOfConversation(messages.value),
     updatedAt: Date.now(),
-    messages: messages.value
+    messages: messages.value,
+    previews: newestPreviews(messages.value, previews.value)
   })
 })
 
 const openConversation = (conversation?: ChatConversation): void => {
   conversationId.value = conversation?.id ?? crypto.randomUUID()
-  chat.replaceMessages(conversation?.messages ?? [])
+  chat.replaceMessages(conversation?.messages ?? [], conversation?.previews)
   isHistoryOpen.value = false
 }
 
@@ -101,6 +102,18 @@ const transcriptElement = ref<HTMLElement>()
 
 const transcript = computed(() => buildChatTranscript(messages.value, previews.value))
 const editorHome = filesListLink(window.location.href)
+// One link per file, on the step that left it as it is now, rather than one on every step.
+const newestStepIds = computed(
+  () =>
+    new Set(
+      new Map(
+        transcript.value
+          .flatMap((entry) => (entry.kind === 'assistant' ? entry.steps : []))
+          .filter((step) => step.fileId)
+          .map((step) => [step.fileId, step.id])
+      ).values()
+    )
+)
 const editorLinkOf = (fileId: string): string => fileLink(editorHome, fileId)
 
 // The newest step or preview is the one being waited for, so the page follows it.
@@ -286,39 +299,30 @@ const submitPrompt = (): void => {
                       <CircleAlert v-else class="text-destructive size-4" />
                       <span class="flex-1">{{ step.label }}</span>
                       <Button
-                        v-if="step.fileId && !isTabOnly"
+                        v-if="step.fileId && newestStepIds.has(step.id)"
                         as="a"
                         :href="editorLinkOf(step.fileId)"
                         variant="ghost"
                         size="sm"
                       >
                         <ExternalLink />
-                        Open file
+                        Open in Designo
                       </Button>
                     </div>
-                    <a
-                      v-if="step.previewUrl && step.fileId && !isTabOnly"
-                      :href="editorLinkOf(step.fileId)"
-                    >
+                    <a v-if="step.previewUrl && step.fileId" :href="editorLinkOf(step.fileId)">
                       <img
                         :src="step.previewUrl"
                         alt="Preview of the design after this step; opens the file in the editor"
                         class="max-h-80 w-full rounded-lg border bg-white object-contain"
                       />
                     </a>
-                    <img
-                      v-else-if="step.previewUrl"
-                      :src="step.previewUrl"
-                      alt="Preview of the design after this step"
-                      class="max-h-80 w-full rounded-lg border bg-white object-contain"
-                    />
                   </div>
                   <p v-if="entry.answer !== ''">{{ entry.answer }}</p>
                 </div>
               </template>
               <p v-if="isTabOnly" class="text-muted-foreground">
-                No Designo server is behind this page, so designs stay in this tab and are lost when
-                it closes. Self-host Designo to keep them as files.
+                No Designo server is behind this page, so designs are kept in this browser only,
+                where the demo editor opens them. Self-host Designo to keep them as files.
               </p>
               <p v-if="isBusy" class="text-muted-foreground flex items-center gap-2">
                 <LoaderCircle class="size-4 animate-spin" />

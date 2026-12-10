@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { buildChatTranscript } from './aiChat.ts'
 import type { ChatConversation, ChatMessage } from './aiChatTypes.ts'
 
 export const CHAT_HISTORY_ROUTE = '/api/chat-history'
@@ -25,7 +26,8 @@ export const chatHistorySchema = z
       id: z.string().min(1).max(100),
       title: z.string().max(200),
       updatedAt: z.number(),
-      messages: z.array(messageSchema)
+      messages: z.array(messageSchema),
+      previews: z.record(z.string(), z.string()).optional()
     })
   )
   .max(MAX_SAVED_CONVERSATIONS)
@@ -82,3 +84,25 @@ export const mergeChatHistories = (
   first: readonly ChatConversation[],
   second: readonly ChatConversation[]
 ): readonly ChatConversation[] => newestFirst([...first, ...second])
+
+/**
+ * The pictures worth keeping with a saved conversation: the newest of each file, as a chat that is
+ * opened again shows the design as it was left.
+ * @param messages - The conversation.
+ * @param previews - Every picture taken, by the id of the tool call that made it.
+ * @returns The newest picture of each file, by the same ids.
+ */
+export const newestPreviews = (
+  messages: readonly ChatMessage[],
+  previews: Readonly<Record<string, string>>
+): Readonly<Record<string, string>> => {
+  const steps = buildChatTranscript(messages, previews).flatMap((entry) =>
+    entry.kind === 'assistant' ? entry.steps : []
+  )
+  const newestStepOfFile = new Map(
+    steps.filter((step) => step.fileId && step.previewUrl).map((step) => [step.fileId, step])
+  )
+  return Object.fromEntries(
+    [...newestStepOfFile.values()].map((step) => [step.id, step.previewUrl ?? ''])
+  )
+}

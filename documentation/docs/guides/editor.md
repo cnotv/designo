@@ -43,7 +43,7 @@ phone) under its first question; tap one to read it again and carry on, **New ch
 another, and the bin deletes one. The list is stored only in this browser. A signed-in account can
 tick **Save to my account** to keep it on the server too, in `chat-history.json` in the account's
 folder, so it follows the account to other devices; the browser's list and the account's are
-joined when it is ticked. The pictures under the steps are not kept: **Open file** shows the design.
+joined when it is ticked. A saved chat keeps the newest preview of each file it made.
 
 **Model** above the message box picks the model: the list comes from OpenRouter, newest first, with
 only the models that can build a design (those that call tools); search it by name or id, and the
@@ -56,11 +56,12 @@ limit.
 Describe a design and the assistant creates a new file in your account and builds it with the same
 operations an agent uses through the MCP server. The page shows each step as it happens (a spinner
 while it runs, a tick when it is done), a **Thinking** section with what the model said while it
-worked, and after each change a preview of the file as it stands. **Open file**, or a tap on the preview, opens that file in the editor to inspect it.
+worked, and after each change a preview of the file as it stands. **Open in Designo**, on the newest step of each file, or a tap on a preview, opens that file in the editor.
 
 On the static demo, with no Designo server behind it, the chat still works: it keeps its designs in
-the tab, says so on the page, and shows the previews without **Open file**, since there is no file
-to open. They are lost when the tab closes.
+this browser (the newest twenty, in its local storage), says so on the page, and the demo editor
+lists them beside the samples, so **Open in Designo** opens them there too. Edits made in the demo
+editor stay in that tab.
 
 ### Install it as an app
 
