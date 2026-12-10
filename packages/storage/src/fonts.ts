@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fontIdSchema } from './schemas.ts'
+import { writeAtomically } from './writeAtomically.ts'
 
 /** The largest font file the store keeps, in bytes. */
 export const MAX_FONT_BYTES = 10_485_760
@@ -50,9 +51,7 @@ export const writeFontFile = async (dataDirectory: string, bytes: Uint8Array): P
   const fontId = `${createHash('sha256').update(bytes).digest('hex')}.${extension}`
   const targetPath = fontPath(dataDirectory, fontId)
   await mkdir(path.dirname(targetPath), { recursive: true })
-  const temporaryPath = `${targetPath}.${process.pid}.tmp`
-  await writeFile(temporaryPath, bytes)
-  await rename(temporaryPath, targetPath)
+  await writeAtomically(targetPath, bytes)
   return fontId
 }
 

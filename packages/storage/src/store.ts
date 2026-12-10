@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rm, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import {
@@ -9,6 +9,7 @@ import {
 import { parseStoredDocument } from './migrations.ts'
 import { fileIdSchema } from './schemas.ts'
 import type { DocumentSummary } from './types.ts'
+import { writeAtomically } from './writeAtomically.ts'
 
 const DOCUMENT_EXTENSION = '.designo.json'
 
@@ -68,9 +69,7 @@ export const writeDocument = async (
 ): Promise<void> => {
   await mkdir(dataDirectory, { recursive: true })
   const targetPath = documentPath(dataDirectory, document.id)
-  const temporaryPath = `${targetPath}.${process.pid}.tmp`
-  await writeFile(temporaryPath, `${JSON.stringify(document, undefined, 2)}\n`, 'utf8')
-  await rename(temporaryPath, targetPath)
+  await writeAtomically(targetPath, `${JSON.stringify(document, undefined, 2)}\n`)
 }
 
 type CachedSummary = { stamp: string; summary: DocumentSummary | undefined }

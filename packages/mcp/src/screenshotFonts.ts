@@ -19,9 +19,9 @@ import {
   createCachingFetch,
   fetchFontBytes,
   fetchWithTimeout,
-  readLocalOrFetch,
-  writeAtomically
+  readLocalOrFetch
 } from './fontNetwork.ts'
+import { writeAtomically } from '@designo/storage'
 import type {
   LoadScreenshotFonts,
   ScreenshotFontLoaderOptions,

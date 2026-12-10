@@ -43,6 +43,13 @@ describe('assets on disk', () => {
     expect(await writeAsset(directory, PNG)).toBe(await writeAsset(directory, PNG))
   })
 
+  // An import that repeats a picture uploads it several times at once.
+  it('stores the same picture written several times at once', async () => {
+    const ids = await Promise.all([PNG, PNG, PNG].map((bytes) => writeAsset(directory, bytes)))
+    expect(new Set(ids).size).toBe(1)
+    expect(await readAsset(directory, ids[0] ?? '')).toEqual({ bytes: PNG, mimeType: 'image/png' })
+  })
+
   it('refuses bytes that are not a picture', async () => {
     await expect(writeAsset(directory, new TextEncoder().encode('hello'))).rejects.toThrow(
       /PNG, JPEG, WebP or GIF/
