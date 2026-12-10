@@ -316,7 +316,9 @@ same files API and `applyOperations` as the editor, so the chat is one more writ
 transcript, the history) live in `src/editing/aiChat*.ts`; the `aiChat` store holds the chat, its
 history and the request in flight, so moving between pages never ends it. The history is kept in
 localStorage and, when the account asks, in `chat-history.json` in the account's folder through
-`/api/chat-history`. On the static demo the chat's files are kept in localStorage too, and the
+`/api/chat-history`, which takes the whole history in one body of up to 8 MiB rather than the
+1 MiB the other JSON routes allow, since previews make a single design chat larger than that. On
+the static demo the chat's files are kept in localStorage too, and the
 demo's file list reads them from there. Why it is built this way: the AI chat journey page.
 
 ## View links

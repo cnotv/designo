@@ -157,23 +157,25 @@ export const readJsonBody = async (
  * @param request - The incoming request.
  * @param response - Where a refusal goes.
  * @param schema - What the body must match.
+ * @param maxBytes - The most bytes to accept.
  * @returns The checked body, or undefined once the request has been refused.
  */
 export const readValidatedBody = async <Schema extends z.ZodType>(
   request: IncomingMessage,
   response: ServerResponse,
-  schema: Schema
+  schema: Schema,
+  maxBytes: number = MAX_BODY_BYTES
 ): Promise<z.infer<Schema> | undefined> => {
   const problem = jsonRequestProblem(request)
   if (problem) {
     sendError(response, problem.status, problem.message)
     return undefined
   }
-  if (Number(request.headers['content-length'] ?? 0) > MAX_BODY_BYTES) {
+  if (Number(request.headers['content-length'] ?? 0) > maxBytes) {
     sendError(response, HTTP_PAYLOAD_TOO_LARGE, 'Body too large')
     return undefined
   }
-  const body = await readJsonBody(request).catch((error: unknown) => error)
+  const body = await readJsonBody(request, maxBytes).catch((error: unknown) => error)
   if (body instanceof RangeError) {
     sendError(response, HTTP_PAYLOAD_TOO_LARGE, body.message)
     return undefined

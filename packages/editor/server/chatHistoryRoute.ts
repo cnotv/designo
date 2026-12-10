@@ -14,6 +14,8 @@ import type { AuthContext } from './types.ts'
 
 const HTTP_METHOD_NOT_ALLOWED = 405
 const HISTORY_FILE_NAME = 'chat-history.json'
+// A browser's own storage holds about 5 MB, so any history it kept fits under this.
+const MAX_HISTORY_BYTES = 8_388_608
 
 /**
  * Whether a path is the AI chat's history.
@@ -53,9 +55,9 @@ export const handleChatHistoryRoute = async (
     sendError(response, HTTP_METHOD_NOT_ALLOWED, 'Method not allowed')
     return
   }
-  // ponytail: the whole history is one body under the server's 1 MiB limit; long histories with
-  // big designs are refused and stay in the browser. Save conversations one by one if that bites.
-  const history = await readValidatedBody(request, response, chatHistorySchema)
+  // ponytail: the whole history is one body, so every save sends every conversation. Save them
+  // one by one if the upload time bites on slow connections.
+  const history = await readValidatedBody(request, response, chatHistorySchema, MAX_HISTORY_BYTES)
   if (!history) return
   await mkdir(path.dirname(file), { recursive: true })
   await writeAtomically(file, JSON.stringify(history))

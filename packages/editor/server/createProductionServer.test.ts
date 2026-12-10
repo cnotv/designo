@@ -1146,4 +1146,14 @@ describe('the AI chat history', () => {
     expect((await save(admin, [{ id: 'x' }])).status).toBe(400)
     expect((await request('/api/chat-history')).status).toBe(401)
   })
+
+  // Previews and the model's operations make one design chat pass 1 MiB; the browser keeps ~5 MB.
+  it('saves a history past the 1 MiB other routes allow, up to what a browser can hold', async () => {
+    const admin = await signInAs('admin')
+    const historyOfSize = (bytes: number) => [
+      { ...history[0], previews: { call: `data:image/svg+xml,${'a'.repeat(bytes)}` } }
+    ]
+    expect((await save(admin, historyOfSize(2_000_000))).status).toBe(204)
+    expect((await save(admin, historyOfSize(9_000_000))).status).toBe(413)
+  })
 })
