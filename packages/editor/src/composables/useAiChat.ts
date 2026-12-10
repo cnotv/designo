@@ -1,4 +1,5 @@
 import { applyOperations, createDocument, type DesignDocument } from '@designo/core'
+import { buildChatRequestBody } from '../editing/aiChatRequest.ts'
 import { exportNodeToSvg } from '@designo/exporter'
 import { storedDocumentSchema } from '@designo/storage/schemas'
 import { computed, ref, watch, type Ref } from 'vue'
@@ -6,7 +7,6 @@ import { z } from 'zod'
 import {
   answerSkillTool,
   applyChatOperations,
-  buildChatRequestBody,
   changedFileIdOf,
   createPlaceComponentOperations,
   canTryAnotherModel,
