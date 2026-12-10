@@ -2,7 +2,7 @@
 # app, like generative-art. It needs the DEPLOY_HOST, DEPLOY_USERNAME and DEPLOY_SSH_KEY secrets.
 # Sign-in with Google is off unless the DESIGNO_AUTH variable is google; the settings it needs are
 # listed in documentation/docs/guides/self-hosting.md. Sentry is off unless the DESIGNO_SENTRY_DSN
-# variable holds a DSN.
+# secret holds a DSN.
 name: Deploy to server
 
 on:
@@ -96,7 +96,7 @@ jobs:
           DESIGNO_AUTO_APPROVE_EMAILS: ${{ secrets.DESIGNO_AUTO_APPROVE_EMAILS }}
           DESIGNO_SESSION_SECRET: ${{ secrets.DESIGNO_SESSION_SECRET }}
           # Sentry in the browser, off unless the variable holds a DSN.
-          DESIGNO_SENTRY_DSN: ${{ vars.DESIGNO_SENTRY_DSN }}
+          DESIGNO_SENTRY_DSN: ${{ secrets.DESIGNO_SENTRY_DSN }}
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USERNAME }}

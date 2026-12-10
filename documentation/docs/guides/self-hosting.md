@@ -81,7 +81,7 @@ Sentry project under **Loader Script**.
 | `DESIGNO_SENTRY_DSN` | Your project's DSN, `https://<key>@<host>/<id>`; a malformed one stops the server |
 
 In Docker set it in `.env`; the deploy workflow writes it there from the `DESIGNO_SENTRY_DSN`
-repository variable. The loader sends visitors' data to Sentry, so your privacy notice must say
+repository secret. The loader sends visitors' data to Sentry, so your privacy notice must say
 so, and in the EU the consent rules for third-party scripts apply.
 
 ## View links
