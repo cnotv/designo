@@ -141,9 +141,11 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
   A new feature gets its own sample file, listed in `sampleDocuments.ts` and in the sample test,
   created in the same step as the feature and before the pull request is marked ready; never
   tuck it into another feature's file.
-- **One open pull request at a time.** While one is open, every further request, fix or follow-up
-  goes on its branch and into it. Open another branch, pull request or side session only when the
-  owner asks for it or allows it after being asked.
+- **One open pull request per session.** While a session has a pull request open, every further
+  request, fix or follow-up in that session goes on its branch and into it. Open another branch,
+  pull request or side session from that session only when the owner asks for it or allows it
+  after being asked. A new session starts its own issue and pull request, even while pull requests
+  from other sessions are open.
 - **One feature, one issue, one pull request.** A feature that ships together is a single issue,
   branch and pull request, however many steps it has: the steps are a checklist in the issue and
   commits in the pull request. Never open a sub-issue or a pull request per step; split only when

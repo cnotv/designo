@@ -30,3 +30,6 @@ look at the editor, not somewhere to keep work.
 One-time setup: in Netlify, **Add new project → Import an existing project → GitHub →
 cnotv/designo**. Netlify reads the build settings from `netlify.toml`. It then deploys `main` and
 builds a preview for every pull request, and skips builds when nothing the editor uses changed.
+
+Sentry is off unless the Netlify project's environment has `DESIGNO_SENTRY_DSN`: the build then
+adds Sentry's loader script to the page ([Error reporting with Sentry](./self-hosting.md#error-reporting-with-sentry)).
