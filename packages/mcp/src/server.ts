@@ -54,7 +54,7 @@ import type { DesignoToolContext, PdfFile, ScreenshotImage } from './types.ts'
 const SERVER_VERSION = '0.0.0'
 // Designo carries its own skills so an agent needs no outside skill pack to build with it.
 const SERVER_INSTRUCTIONS =
-  'Designo is a design tool. Before building a template, a picture book, a zine, a card or a stationery set, call get_skill with no arguments to list the skills, then get_skill with the matching name and follow it. The skill states what this version of the tools supports. When changing an existing design, edit its file in place: never delete it or make a new file in its place, and delete only what the owner asks you to.'
+  'Designo is a design tool. Before building or changing any design, a correction included, call get_skill with the name designo-rules and follow it: it lists what must never go in a design. Before building a template, a picture book, a zine, a card or a stationery set, call get_skill with no arguments to list the skills, then get_skill with the matching name and follow it. The skill states what this version of the tools supports. When changing an existing design, edit its file in place: never delete it or make a new file in its place, and delete only what the owner asks you to.'
 const MAX_TREE_DEPTH = 50
 const MAX_COMBINED_NODES = 100
 const MAX_MEASURED_TEXT_LENGTH = 100_000

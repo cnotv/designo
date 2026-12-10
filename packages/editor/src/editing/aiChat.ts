@@ -2,6 +2,7 @@ import { applyOperations, type DesignDocument } from '@designo/core'
 import { prepareOperations } from '@designo/storage/prepareOperations'
 import { fileOperationBatchSchema } from '@designo/storage/schemas'
 import { z } from 'zod'
+import designRulesSkill from '@designo/mcp/skills/designo-rules/SKILL.md?raw'
 import type {
   ChatCompletion,
   ChatMessage,
@@ -26,14 +27,24 @@ const CREDIT_HINT = ' Choose a cheaper model in the list below, or a free one, m
 
 const HTTP_OK = 200
 
-/** The instruction every conversation starts with: what Designo is and how a layout is described. */
+// The MCP server's skill is the one list of what an agent must never do, so the chat and an MCP
+// agent follow the same rules; the frontmatter is for skill pickers, not the model.
+const DESIGN_RULES = designRulesSkill.split('---').slice(2).join('---').trim()
+
+/**
+ * The instruction sent with every request, a correction later in the conversation included: what
+ * Designo is, how a layout is described, and what must never go in it.
+ */
 export const SYSTEM_PROMPT = `You design in Designo, a Figma like tool. The user describes a design; you build it as a new file.
 Before each tool call, say in one short sentence what you are about to do.
-Call create_file once, then build the layout with apply_operations in several calls of at most 30 operations each: the background and frames first, then the content section by section. It returns the ids of the nodes it created, or the reason it failed: fix it and call again.
+When the user asks to change or correct a design made earlier in this conversation, edit that file: its fileId is in the earlier tool results. Use apply_operations on the nodes that are there and never call create_file for it.
+For a new design, call create_file once, then build the layout with apply_operations in several calls of at most 30 operations each: the background and frames first, then the content section by section. It returns the ids of the nodes it created, or the reason it failed: fix it and call again.
 Operations: {"kind":"create","id":"hero","type":"frame|rectangle|ellipse|text|group|path","parentId":"<page id or frame id>","properties":{...}}, {"kind":"update","id":"hero","patch":{...}}, {"kind":"move","id":"hero","parentId":"...","order":0}, {"kind":"delete","id":"hero"}.
 Properties: x, y, width, height (absolute on the page, not relative to the parent), fill (a #rrggbb colour), stroke, strokeWidth, cornerRadius, opacity, rotation, name; text nodes also text, fontSize, fontFamily, fontWeight, textAlign, lineHeight, textWrap (true for a fixed width box that wraps).
 Give each create your own id so later nodes in the same batch can use it as parentId. Create parents before children. Keep text inside its frame.
-When the design is done, say in one or two sentences what you made.`
+When the design is done, say in one or two sentences what you made.
+
+${DESIGN_RULES}`
 
 /** The tools the model may call, in OpenRouter's function format. */
 export const CHAT_TOOLS = [

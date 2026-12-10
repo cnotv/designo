@@ -114,6 +114,16 @@ describe('the bundled skills over MCP', () => {
     expect(JSON.stringify(loaded.content)).toContain('# Designo Template')
   })
 
+  it('tells every agent to read the rules before any design, a correction included', async () => {
+    const client = await connect()
+    expect(client.getInstructions()).toContain('designo-rules')
+    const loaded = await client.callTool({
+      name: 'get_skill',
+      arguments: { name: 'designo-rules' }
+    })
+    expect(JSON.stringify(loaded.content)).toContain('Never write a character no font has')
+  })
+
   it('serves the components workflow', async () => {
     const loaded = await (
       await connect()

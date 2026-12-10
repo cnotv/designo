@@ -9,7 +9,8 @@
     "designo-mcp": "./src/main.ts"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./skills/*": "./skills/*"
   },
   "scripts": {
     "start": "tsx src/main.ts",
