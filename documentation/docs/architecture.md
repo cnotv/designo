@@ -317,7 +317,9 @@ transcript, the history) live in `src/editing/aiChat*.ts`; the `aiChat` store ho
 history and the request in flight, so moving between pages never ends it. The history is kept in
 localStorage and, when the account asks, in `chat-history.json` in the account's folder through
 `/api/chat-history`, which takes the whole history in one body of up to 8 MiB rather than the
-1 MiB the other JSON routes allow, since previews make a single design chat larger than that. On
+1 MiB the other JSON routes allow. Before a conversation is saved, each preview is kept in its
+lightest form: the SVG in base64, or a WebP at most 1024 pixels long (JPEG where the browser has
+no WebP encoder, as in Safari), whichever is smaller (`src/rendering/compactPreview.ts`). On
 the static demo the chat's files are kept in localStorage too, and the
 demo's file list reads them from there. Why it is built this way: the AI chat journey page.
 

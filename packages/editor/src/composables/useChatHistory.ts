@@ -6,6 +6,7 @@ import {
   saveConversation
 } from '../editing/aiChatHistory.ts'
 import type { ChatConversation } from '../editing/aiChatTypes.ts'
+import { compactPreview } from '../rendering/compactPreview.ts'
 
 const HISTORY_STORAGE_NAME = 'designo.chatHistory'
 const SAVE_TO_ACCOUNT_STORAGE_NAME = 'designo.chatHistoryToAccount'
@@ -29,6 +30,24 @@ const writeLocalHistory = (history: readonly ChatConversation[]): void => {
   }
 }
 
+const compactConversation = async (conversation: ChatConversation): Promise<ChatConversation> =>
+  conversation.previews
+    ? {
+        ...conversation,
+        previews: Object.fromEntries(
+          await Promise.all(
+            Object.entries(conversation.previews).map(
+              async ([callId, url]) => [callId, await compactPreview(url)] as const
+            )
+          )
+        )
+      }
+    : conversation
+
+const compactHistory = (
+  history: readonly ChatConversation[]
+): Promise<readonly ChatConversation[]> => Promise.all(history.map(compactConversation))
+
 const readJson = async (response: Response): Promise<unknown> =>
   response.json().catch(() => undefined)
 
@@ -43,6 +62,12 @@ export const useChatHistory = (isSignedIn: Ref<boolean>) => {
   const wantsAccountCopy = ref(localStorage.getItem(SAVE_TO_ACCOUNT_STORAGE_NAME) === 'true')
   const isSavedToAccount = computed(() => isSignedIn.value && wantsAccountCopy.value)
   const accountError = ref<string>()
+
+  // Histories saved before previews were shrunk get lighter once; a newer save still wins.
+  void compactHistory(history.value).then((compacted) => {
+    history.value = mergeChatHistories(compacted, history.value)
+    writeLocalHistory(history.value)
+  })
 
   const keep = async (next: readonly ChatConversation[]): Promise<void> => {
     history.value = next
@@ -64,7 +89,8 @@ export const useChatHistory = (isSignedIn: Ref<boolean>) => {
       accountError.value = ACCOUNT_SAVE_FAILED
       return
     }
-    await keep(mergeChatHistories(history.value, readChatHistory(await readJson(response))))
+    const accountHistory = await compactHistory(readChatHistory(await readJson(response)))
+    await keep(mergeChatHistories(await compactHistory(history.value), accountHistory))
   }
 
   const setSavedToAccount = async (value: boolean): Promise<void> => {
@@ -80,7 +106,12 @@ export const useChatHistory = (isSignedIn: Ref<boolean>) => {
     accountError,
     pullFromAccount,
     setSavedToAccount,
-    save: (conversation: ChatConversation) => keep(saveConversation(history.value, conversation)),
+    // The pictures are shrunk before the history is read, so a save that finishes late still
+    // joins the newest history; the newest copy of each conversation wins.
+    save: async (conversation: ChatConversation) => {
+      const compacted = await compactConversation(conversation)
+      await keep(saveConversation(history.value, compacted))
+    },
     remove: (id: string) => keep(history.value.filter((conversation) => conversation.id !== id))
   }
 }

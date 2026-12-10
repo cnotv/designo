@@ -21,6 +21,7 @@ import {
 } from '../editing/export.ts'
 import type { ExportSettings } from '../editing/types.ts'
 import { loadPictureBlob } from '../rendering/imageCache.ts'
+import { loadImage } from '../rendering/loadImage.ts'
 import { getSharedTextRuntime } from '../rendering/text/sharedTextEngine.ts'
 import type { EditorStore } from '../stores/types.ts'
 import type { AtsModule, ExportController } from './types.ts'
@@ -49,15 +50,6 @@ const downloadCodeFiles = (files: readonly CodeFile[]): Promise<void> =>
       ),
     Promise.resolve()
   )
-
-const loadImage = (url: string): Promise<HTMLImageElement> =>
-  new Promise((resolve, reject) => {
-    const image: HTMLImageElement = Object.assign(new Image(), {
-      onload: () => resolve(image),
-      onerror: () => reject(new Error('The browser could not draw the SVG')),
-      src: url
-    })
-  })
 
 const canvasToBlob = (canvas: HTMLCanvasElement): Promise<Blob> =>
   new Promise((resolve, reject) => {
