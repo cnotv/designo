@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { prettifyError, type z } from 'zod'
 
 const HTTP_OK = 200
@@ -41,6 +42,30 @@ export const sendError = (response: ServerResponse, status: number, error: strin
  */
 export const sendOk = (response: ServerResponse, body: unknown): void => {
   sendJson(response, HTTP_OK, body)
+}
+
+/**
+ * Answers 200 with a JSON body, gzipped when the browser accepts it: the reverse proxy compresses
+ * only HTML, and a large body such as the chat history shrinks many times over.
+ * @param request - The incoming request, for what it accepts.
+ * @param response - Where the answer goes.
+ * @param body - Anything JSON-serialisable.
+ */
+export const sendCompressedOk = (
+  request: IncomingMessage,
+  response: ServerResponse,
+  body: unknown
+): void => {
+  if (!/\bgzip\b/.test(request.headers['accept-encoding'] ?? '')) {
+    sendOk(response, body)
+    return
+  }
+  response.statusCode = HTTP_OK
+  response.setHeader('Content-Type', 'application/json')
+  response.setHeader('Content-Encoding', 'gzip')
+  response.setHeader('Vary', 'Accept-Encoding')
+  response.setHeader('Cache-Control', 'no-store')
+  response.end(gzipSync(JSON.stringify(body)))
 }
 
 /**
@@ -96,17 +121,10 @@ export const jsonRequestProblem = (
   return message ? { status: HTTP_FORBIDDEN, message } : undefined
 }
 
-/**
- * Reads a request body as text, giving up as soon as it passes the limit instead of buffering
- * whatever a client cares to send. A body that is too long is not read further.
- * @param request - The incoming request.
- * @param maxBytes - The most bytes to accept.
- * @returns The body, or undefined when it is over the limit.
- */
-export const readLimitedText = (
+const readLimitedBytes = (
   request: IncomingMessage,
   maxBytes: number
-): Promise<string | undefined> =>
+): Promise<Buffer | undefined> =>
   new Promise((resolve, reject) => {
     if (Number(request.headers['content-length'] ?? 0) > maxBytes) {
       request.resume()
@@ -130,26 +148,48 @@ export const readLimitedText = (
     request.on('end', () => {
       if (isSettled) return
       isSettled = true
-      resolve(Buffer.concat(chunks).toString('utf8'))
+      resolve(Buffer.concat(chunks))
     })
     request.on('error', reject)
   })
 
 /**
- * Reads a request body as JSON, refusing one over the size limit.
+ * Reads a request body as text, giving up as soon as it passes the limit instead of buffering
+ * whatever a client cares to send. A body that is too long is not read further.
+ * @param request - The incoming request.
+ * @param maxBytes - The most bytes to accept.
+ * @returns The body, or undefined when it is over the limit.
+ */
+export const readLimitedText = async (
+  request: IncomingMessage,
+  maxBytes: number
+): Promise<string | undefined> => (await readLimitedBytes(request, maxBytes))?.toString('utf8')
+
+// A gzipped body is unpacked only up to the same limit, so a small bomb cannot fill the memory.
+const decodeBody = (request: IncomingMessage, bytes: Buffer, maxBytes: number): string => {
+  const encoding = (request.headers['content-encoding'] ?? 'identity').trim().toLowerCase()
+  if (encoding === 'identity') return bytes.toString('utf8')
+  if (encoding === 'gzip') return gunzipSync(bytes, { maxOutputLength: maxBytes }).toString('utf8')
+  throw new Error(`Unsupported content encoding: ${encoding}`)
+}
+
+/**
+ * Reads a request body as JSON, refusing one over the size limit. A gzipped body is unpacked, and
+ * the limit holds for what it unpacks to.
  * @param request - The incoming request.
  * @param maxBytes - The most bytes to accept.
  * @returns The parsed body, which is unvalidated.
  * @throws {RangeError} When the body is too large.
  * @throws {SyntaxError} When the body is not JSON.
+ * @throws {Error} When the body is in an encoding other than gzip, or is broken gzip.
  */
 export const readJsonBody = async (
   request: IncomingMessage,
   maxBytes: number = MAX_BODY_BYTES
 ): Promise<unknown> => {
-  const body = await readLimitedText(request, maxBytes)
-  if (body === undefined) throw new RangeError('Body too large')
-  return JSON.parse(body)
+  const bytes = await readLimitedBytes(request, maxBytes)
+  if (bytes === undefined) throw new RangeError('Body too large')
+  return JSON.parse(decodeBody(request, bytes, maxBytes))
 }
 
 /**
@@ -157,23 +197,25 @@ export const readJsonBody = async (
  * @param request - The incoming request.
  * @param response - Where a refusal goes.
  * @param schema - What the body must match.
+ * @param maxBytes - The most bytes to accept.
  * @returns The checked body, or undefined once the request has been refused.
  */
 export const readValidatedBody = async <Schema extends z.ZodType>(
   request: IncomingMessage,
   response: ServerResponse,
-  schema: Schema
+  schema: Schema,
+  maxBytes: number = MAX_BODY_BYTES
 ): Promise<z.infer<Schema> | undefined> => {
   const problem = jsonRequestProblem(request)
   if (problem) {
     sendError(response, problem.status, problem.message)
     return undefined
   }
-  if (Number(request.headers['content-length'] ?? 0) > MAX_BODY_BYTES) {
+  if (Number(request.headers['content-length'] ?? 0) > maxBytes) {
     sendError(response, HTTP_PAYLOAD_TOO_LARGE, 'Body too large')
     return undefined
   }
-  const body = await readJsonBody(request).catch((error: unknown) => error)
+  const body = await readJsonBody(request, maxBytes).catch((error: unknown) => error)
   if (body instanceof RangeError) {
     sendError(response, HTTP_PAYLOAD_TOO_LARGE, body.message)
     return undefined

@@ -44,7 +44,8 @@ another, and the bin deletes one. A chat that is working keeps working while you
 another (a spinner marks it in the list); you can write in another once it is done. The list is stored only in this browser. A signed-in account can
 tick **Save to my account** to keep it on the server too, in `chat-history.json` in the account's
 folder, so it follows the account to other devices; the browser's list and the account's are
-joined when it is ticked. A saved chat keeps the newest preview of each file it made.
+joined when it is ticked. A chat goes to the account once it finishes. A saved chat keeps the
+newest preview of each file it made, in whichever form is lightest.
 
 **Model** above the message box picks the model: the list comes from OpenRouter, newest first, with
 only the models that can build a design (those that call tools); search it by name or id, and the

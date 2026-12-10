@@ -19,18 +19,25 @@ const messageSchema = z.union([
   z.object({ role: z.literal('tool'), toolCallId: z.string(), content: z.string() })
 ])
 
+/** What one saved conversation must look like, in the browser and on the server alike. */
+export const chatConversationSchema = z.object({
+  id: z.string().min(1).max(100),
+  title: z.string().max(200),
+  updatedAt: z.number(),
+  messages: z.array(messageSchema),
+  previews: z.record(z.string(), z.string()).optional()
+})
+
 /** What a saved history must look like, in the browser and on the server alike. */
-export const chatHistorySchema = z
-  .array(
-    z.object({
-      id: z.string().min(1).max(100),
-      title: z.string().max(200),
-      updatedAt: z.number(),
-      messages: z.array(messageSchema),
-      previews: z.record(z.string(), z.string()).optional()
-    })
-  )
-  .max(MAX_SAVED_CONVERSATIONS)
+export const chatHistorySchema = z.array(chatConversationSchema).max(MAX_SAVED_CONVERSATIONS)
+
+/**
+ * Where one conversation of the history is saved or deleted.
+ * @param id - The conversation's id.
+ * @returns The route.
+ */
+export const chatConversationRoute = (id: string): string =>
+  `${CHAT_HISTORY_ROUTE}/${encodeURIComponent(id)}`
 
 /**
  * Reads a saved history; anything that is not one reads as empty.
