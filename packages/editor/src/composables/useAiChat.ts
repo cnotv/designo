@@ -145,7 +145,7 @@ const placeComponent = async (
     libraryPageId: createNodeId('page')
   })
   if (!placed.ok) return `Failed: ${placed.message}`
-  const answer = JSON.stringify({ instanceId, componentId: component.componentId })
+  const answer = JSON.stringify({ instanceId })
   if (isTabFile) {
     const applied = applyOperations(document, placed.operations)
     if (!applied.ok) return `Failed: ${applied.error}`
