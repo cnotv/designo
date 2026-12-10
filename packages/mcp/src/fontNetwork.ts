@@ -1,8 +1,9 @@
-import { createHash, randomUUID } from 'node:crypto'
-import { readFile, rename, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { FontFetch } from '@designo/fonts'
+import { writeAtomically } from '@designo/storage'
 import { z } from 'zod'
 
 const REQUEST_TIMEOUT_MILLISECONDS = 10_000
@@ -17,21 +18,6 @@ const cachedAnswerSchema = z.object({ status: z.number(), body: z.unknown() })
  * @returns A name that is the same for the same address and safe on disk.
  */
 export const cacheKey = (url: string): string => createHash('sha256').update(url).digest('hex')
-
-/**
- * Writes a file beside its final name and renames it, so a screenshot running alongside never
- * reads half a file.
- * @param path - Where the file goes.
- * @param content - What it holds.
- */
-export const writeAtomically = async (
-  path: string,
-  content: string | Uint8Array
-): Promise<void> => {
-  const temporary = `${path}.${randomUUID()}.part`
-  await writeFile(temporary, content)
-  await rename(temporary, path)
-}
 
 const answerFromCache = (status: number, body: unknown) => ({
   ok: status === HTTP_OK,

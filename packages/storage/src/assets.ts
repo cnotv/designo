@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { assetIdSchema } from './schemas.ts'
+import { writeAtomically } from './writeAtomically.ts'
 
 /** The largest picture the asset store keeps, in bytes. */
 export const MAX_ASSET_BYTES = 20_971_520
@@ -68,9 +69,7 @@ export const writeAsset = async (dataDirectory: string, bytes: Uint8Array): Prom
   const assetId = `${createHash('sha256').update(bytes).digest('hex')}.${type.extension}`
   const targetPath = assetPath(dataDirectory, assetId)
   await mkdir(path.dirname(targetPath), { recursive: true })
-  const temporaryPath = `${targetPath}.${process.pid}.tmp`
-  await writeFile(temporaryPath, bytes)
-  await rename(temporaryPath, targetPath)
+  await writeAtomically(targetPath, bytes)
   return assetId
 }
 

@@ -14,9 +14,9 @@ import {
   createCachingFetch,
   fetchFontBytes,
   fetchWithTimeout,
-  readLocalOrFetch,
-  writeAtomically
+  readLocalOrFetch
 } from './fontNetwork.ts'
+import { writeAtomically } from '@designo/storage'
 import { DEFAULT_FONT_CACHE_DIRECTORY } from './screenshotFonts.ts'
 import type { LayoutText, NodeLayoutText, TextLayoutFetchers } from './types.ts'
 

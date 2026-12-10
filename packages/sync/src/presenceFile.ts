@@ -1,5 +1,6 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
+import { writeAtomically } from '@designo/storage'
 import { fileIdSchema } from '@designo/storage/schemas'
 import { z } from 'zod'
 import { presenceStateSchema } from './presence.ts'
@@ -41,9 +42,7 @@ export const writePresenceFile = async (
 ): Promise<void> => {
   const target = presencePath(dataDirectory, fileId)
   await mkdir(path.dirname(target), { recursive: true })
-  const temporary = `${target}.${process.pid}.tmp`
-  await writeFile(temporary, JSON.stringify({ updatedAt: now, entries }), 'utf8')
-  await rename(temporary, target)
+  await writeAtomically(target, JSON.stringify({ updatedAt: now, entries }))
 }
 
 /**
