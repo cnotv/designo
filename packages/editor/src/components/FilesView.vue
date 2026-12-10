@@ -58,6 +58,7 @@ import { useFilesStore } from '../stores/files.ts'
 import { usePendingPdfImportStore } from '../stores/pendingPdfImport.ts'
 import { useRouteStore } from '../stores/route.ts'
 import AccountMenu from './AccountMenu.vue'
+import AiChatButton from './AiChatButton.vue'
 import AtsReportList from './AtsReportList.vue'
 import ThemeMenu from './ThemeMenu.vue'
 
@@ -196,6 +197,7 @@ const total = computed(() => filesPage.value?.total ?? 0)
         <span v-else-if="isDemo" class="text-muted-foreground text-sm max-md:hidden">
           Demo: edits stay in this tab
         </span>
+        <AiChatButton variant="outline" />
         <Tooltip>
           <TooltipTrigger as-child>
             <Button
