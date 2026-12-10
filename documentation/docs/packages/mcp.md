@@ -17,6 +17,8 @@ this page is about how the package is built.
   `export_code`, `check_ats`, `import_pdf`, comments, selection and page setup.
 - **Skills** (`skills/`, served by `get_skill`): instructions an agent loads before a template, a
   picture book or a card, so how an agent edits designs lives in markdown, not in the tools.
+  Listing and reading them is the pure `skillFiles.ts`, exported as `@designo/mcp/skillFiles`, which
+  the editor's AI chat uses on the same files bundled into the page.
 - **Screenshots**: SVG from `@designo/exporter`, rasterised by resvg in a worker
   (`rasterizeWorker.ts`) so a slow draw does not block other tools.
 - **Text**: `textLayout.ts` runs the `@designo/text` engine over the fonts of the data directory.

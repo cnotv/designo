@@ -38,6 +38,13 @@ The chat runs on [OpenRouter](https://openrouter.ai). Paste your own OpenRouter 
 kept in this browser's local storage and goes only to OpenRouter, never to the Designo server.
 **Remove key** forgets it.
 
+The chat designs the way an agent on the MCP server does. It reads the Designo skill that fits the
+request first (a template, a component set, a practice sheet), and it builds every part a library
+of yours has a component for, such as a button or a card, from an instance of that component,
+drawing only what no component covers. Its steps say so: **Read the skill designo-template**,
+**List the libraries**, **Place the component …**. On the static demo the libraries are the demo's
+own files, such as the brand sample.
+
 **History** keeps each conversation from its first message, saved again after every step, listed beside the chat (behind the **History** button on a
 phone) under its first question; tap one to read it again and carry on, **New chat** starts
 another, and the bin deletes one. A chat that is working keeps working while you read or start
