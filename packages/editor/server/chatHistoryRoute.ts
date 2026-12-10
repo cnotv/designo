@@ -1,7 +1,8 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { accountDirectory } from '@designo/auth'
+import { writeAtomically } from '@designo/storage'
 import {
   CHAT_HISTORY_ROUTE,
   chatHistorySchema,
@@ -56,9 +57,7 @@ export const handleChatHistoryRoute = async (
   // big designs are refused and stay in the browser. Save conversations one by one if that bites.
   const history = await readValidatedBody(request, response, chatHistorySchema)
   if (!history) return
-  // Written beside it and renamed, so a crash never leaves half a file.
   await mkdir(path.dirname(file), { recursive: true })
-  await writeFile(`${file}.tmp`, JSON.stringify(history))
-  await rename(`${file}.tmp`, file)
+  await writeAtomically(file, JSON.stringify(history))
   sendNoContent(response)
 }
