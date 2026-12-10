@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  conversationOfFile,
   mergeChatHistories,
   newestPreviews,
   readChatHistory,
@@ -76,5 +77,39 @@ describe('newestPreviews', () => {
     expect(
       newestPreviews(messages, { 'call-1': 'old', 'call-2': 'new', 'call-3': 'other' })
     ).toEqual({ 'call-2': 'new', 'call-3': 'other' })
+  })
+})
+
+describe('conversationOfFile', () => {
+  it('finds the newest chat with a step on the file, and none for a file no chat touched', () => {
+    const changing = (id: string, fileId: string): ChatConversation => ({
+      ...conversation(id, 1),
+      messages: [
+        { role: 'user', content: id },
+        {
+          role: 'assistant',
+          content: '',
+          toolCalls: [
+            {
+              id: `${id}-call`,
+              name: 'apply_operations',
+              argumentsJson: JSON.stringify({
+                fileId,
+                operations: [{ kind: 'deleteNode', nodeId: 'n' }]
+              })
+            }
+          ]
+        },
+        { role: 'tool', toolCallId: `${id}-call`, content: '{}' }
+      ]
+    })
+    const history = [
+      changing('newer', 'file-a'),
+      changing('older', 'file-a'),
+      changing('b', 'file-b')
+    ]
+    expect(conversationOfFile(history, 'file-a')?.id).toBe('newer')
+    expect(conversationOfFile(history, 'file-b')?.id).toBe('b')
+    expect(conversationOfFile(history, 'file-c')).toBeUndefined()
   })
 })

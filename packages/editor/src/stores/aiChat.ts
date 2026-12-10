@@ -2,7 +2,11 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { useAiChat } from '../composables/useAiChat.ts'
 import { useChatHistory } from '../composables/useChatHistory.ts'
-import { newestPreviews, titleOfConversation } from '../editing/aiChatHistory.ts'
+import {
+  conversationOfFile,
+  newestPreviews,
+  titleOfConversation
+} from '../editing/aiChatHistory.ts'
 import type { ChatConversation } from '../editing/aiChatTypes.ts'
 
 /**
@@ -66,8 +70,13 @@ export const useAiChatStore = defineStore('aiChat', () => {
       : (savedConversation(shownConversationId.value)?.previews ?? {})
   )
 
+  // A file the AI made leads back to its chat while that chat is kept.
+  const chatOfFile = (fileId: string): ChatConversation | undefined =>
+    conversationOfFile(chatHistory.history.value, fileId)
+
   return {
     ...chat,
+    chatOfFile,
     ...chatHistory,
     isSignedIn,
     conversationId,

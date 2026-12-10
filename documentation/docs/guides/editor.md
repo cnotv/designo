@@ -57,7 +57,9 @@ limit.
 Describe a design and the assistant creates a new file in your account and builds it with the same
 operations an agent uses through the MCP server. The page shows each step as it happens (a spinner
 while it runs, a tick when it is done), a **Thinking** section with what the model said while it
-worked, and after each change a preview of the file as it stands. **Open in Designo**, on the newest step of each file, opens that file in the editor; a tap on a preview shows it full size, with **Open in Designo** under it.
+worked, and after each change a preview of the file as it stands. **Open in Designo**, on the newest step of each file, opens that file in the editor; a tap on a preview shows it full size, with **Open in Designo** under it. The way back is as short: a file the AI made carries the sparkles mark in the files list, and the
+editor's **AI chat** button reads **Its AI chat** on it; both open the chat it came from, until that
+chat is deleted. The address names the chat shown, as `/chat?chat=<id>`, so a chat can be linked to.
 
 On the static demo, with no Designo server behind it, the chat still works: it keeps its designs in
 this browser (the newest twenty, in its local storage), says so on the page, and the demo editor

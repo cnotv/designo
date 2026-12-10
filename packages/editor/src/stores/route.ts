@@ -2,7 +2,8 @@ import { useEventListener } from '@vueuse/core'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import {
-  CHAT_PATH,
+  chatIdFromSearch,
+  chatLink,
   fileIdFromAddress,
   fileLink,
   filesListLink,
@@ -23,11 +24,14 @@ const fileIdOfPage = (): string | undefined =>
 export const useRouteStore = defineStore('route', () => {
   const fileId = ref(fileIdOfPage())
   const isChat = ref(isChatPath(window.location.pathname))
+  // The conversation the chat's address names, as `?chat=` gives it.
+  const chatId = ref(chatIdFromSearch(window.location.search))
   // The page or all pages of the open file, as `?page=` names it.
   const pageView = ref<PageView | undefined>(pageViewFromSearch(window.location.search))
   useEventListener(window, 'popstate', () => {
     fileId.value = fileIdOfPage()
     isChat.value = isChatPath(window.location.pathname)
+    chatId.value = chatIdFromSearch(window.location.search)
     pageView.value = pageViewFromSearch(window.location.search)
   })
   const go = (next: string | undefined, method: 'pushState' | 'replaceState'): void => {
@@ -38,11 +42,17 @@ export const useRouteStore = defineStore('route', () => {
     const href = next ? fileLink(window.location.href, next) : filesListLink(window.location.href)
     window.history[method](null, '', href)
   }
-  const openChat = (): void => {
-    if (isChat.value) return
+  const openChat = (nextChatId?: string): void => {
+    if (isChat.value && (nextChatId === undefined || nextChatId === chatId.value)) return
     fileId.value = undefined
     isChat.value = true
-    window.history.pushState(null, '', new URL(CHAT_PATH, window.location.href).href)
+    chatId.value = nextChatId
+    window.history.pushState(null, '', chatLink(window.location.href, nextChatId))
+  }
+  // The conversation picked in the chat names itself in the address, without a history entry.
+  const showChat = (nextChatId: string): void => {
+    chatId.value = nextChatId
+    window.history.replaceState(null, '', chatLink(window.location.href, nextChatId))
   }
   // Switching pages replaces the address rather than adding to the history, so Back leaves the file.
   const showPageView = (view: PageView): void => {
@@ -52,6 +62,8 @@ export const useRouteStore = defineStore('route', () => {
   return {
     fileId,
     isChat,
+    chatId,
+    showChat,
     pageView,
     showPageView,
     openChat,

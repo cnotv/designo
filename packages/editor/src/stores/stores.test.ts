@@ -89,6 +89,18 @@ describe('route store', () => {
     expect([route.isChat, route.fileId, location.pathname]).toEqual([false, undefined, '/files'])
     expect(history.pushState).toHaveBeenCalledTimes(2)
   })
+
+  it('opens the chat on a conversation and names the one shown in the address', () => {
+    const { location, history } = stubAddress('/files/file-a')
+    const route = useRouteStore()
+    route.openChat('chat-1')
+    expect([route.chatId, location.search]).toEqual(['chat-1', '?chat=chat-1'])
+    route.showChat('chat-2')
+    expect([route.chatId, location.search]).toEqual(['chat-2', '?chat=chat-2'])
+    expect([history.pushState, history.replaceState].map((call) => call.mock.calls.length)).toEqual(
+      [1, 1]
+    )
+  })
 })
 
 describe('files store', () => {

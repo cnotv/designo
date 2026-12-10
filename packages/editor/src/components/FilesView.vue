@@ -12,7 +12,8 @@ import {
   Plus,
   ScanSearch,
   Search,
-  Trash2
+  Trash2,
+  Sparkles
 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
@@ -59,6 +60,9 @@ import { usePendingPdfImportStore } from '../stores/pendingPdfImport.ts'
 import { useRouteStore } from '../stores/route.ts'
 import AccountMenu from './AccountMenu.vue'
 import AiChatButton from './AiChatButton.vue'
+import { useAiChatStore } from '../stores/aiChat.ts'
+import { chatLink } from '../editing/fileLinks.ts'
+import { followInApp } from '../lib/inAppLink.ts'
 import AtsReportList from './AtsReportList.vue'
 import ThemeMenu from './ThemeMenu.vue'
 
@@ -183,6 +187,15 @@ const scanChosenPdf = async (event: Event): Promise<void> => {
 }
 
 const total = computed(() => filesPage.value?.total ?? 0)
+const chat = useAiChatStore()
+const pageHref = window.location.href
+// The chat each listed file came from, looked up once per list rather than once per use.
+const chatIdOfFile = computed(
+  () =>
+    new Map(
+      (filesPage.value?.items ?? []).map((summary) => [summary.id, chat.chatOfFile(summary.id)?.id])
+    )
+)
 </script>
 
 <template>
@@ -349,6 +362,22 @@ const total = computed(() => filesPage.value?.total ?? 0)
               </p>
               <p class="text-muted-foreground truncate text-xs">{{ editedLabel(summary) }}</p>
             </div>
+            <Tooltip v-if="chatIdOfFile.get(summary.id)">
+              <TooltipTrigger as-child>
+                <Button
+                  as="a"
+                  variant="ghost"
+                  size="icon-sm"
+                  class="shrink-0"
+                  :href="chatLink(pageHref, chatIdOfFile.get(summary.id))"
+                  :aria-label="`AI chat that made ${summary.name}`"
+                  @click="followInApp($event, () => route.openChat(chatIdOfFile.get(summary.id)))"
+                >
+                  <Sparkles />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>AI made this file: open the chat it came from</TooltipContent>
+            </Tooltip>
             <!-- A menu rather than buttons that show on hover, which a touch screen never does. -->
             <DropdownMenu v-if="renamingId !== summary.id">
               <DropdownMenuTrigger as-child>

@@ -85,6 +85,26 @@ const historyHint = computed(() =>
     : 'Stored only in this browser. A signed-in account can turn on Save to my account to keep it on the server.'
 )
 
+const route = useRouteStore()
+
+// The address names the conversation shown, so a file's link to its chat opens that one.
+watch(
+  () => [route.chatId, chat.history] as const,
+  ([chatId, history]) => {
+    const linked = history.find((conversation) => conversation.id === chatId)
+    if (linked && linked.id !== chat.shownConversationId) chat.openConversation(linked)
+  },
+  { immediate: true }
+)
+watch(
+  () => [chat.shownConversationId, chat.history] as const,
+  ([id, history]) => {
+    if (id !== route.chatId && history.some((conversation) => conversation.id === id))
+      route.showChat(id)
+  },
+  { immediate: true }
+)
+
 onMounted(() => {
   chat.isSignedIn = props.isSignedIn
   void chat.loadModels()
@@ -122,7 +142,6 @@ const newestStepIds = computed(
     )
 )
 const editorLinkOf = (fileId: string): string => fileLink(editorHome, fileId)
-const route = useRouteStore()
 
 // The newest step or preview is the one being waited for, so the page follows it.
 watch(

@@ -106,3 +106,19 @@ export const newestPreviews = (
     [...newestStepOfFile.values()].map((step) => [step.id, step.previewUrl ?? ''])
   )
 }
+
+/**
+ * Finds the chat that made or changed a file, so the file can lead back to it.
+ * @param history - The saved conversations, newest first.
+ * @param fileId - The file.
+ * @returns The newest conversation with a step on the file, or undefined when none is left.
+ */
+export const conversationOfFile = (
+  history: readonly ChatConversation[],
+  fileId: string
+): ChatConversation | undefined =>
+  history.find((conversation) =>
+    buildChatTranscript(conversation.messages, {}).some(
+      (entry) => entry.kind === 'assistant' && entry.steps.some((step) => step.fileId === fileId)
+    )
+  )

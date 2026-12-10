@@ -22,6 +22,28 @@ const LEGACY_CHAT_VIEW = 'chat'
  */
 export const isChatPath = (pathname: string): boolean => pathname.replace(/\/$/, '') === CHAT_PATH
 
+const CHAT_PARAMETER = 'chat'
+
+/**
+ * Reads which conversation a chat address names.
+ * @param search - The page's query string.
+ * @returns The conversation's id, or undefined when it names none.
+ */
+export const chatIdFromSearch = (search: string): string | undefined =>
+  new URLSearchParams(search).get(CHAT_PARAMETER) ?? undefined
+
+/**
+ * The address of the AI chat, on one conversation when one is given.
+ * @param href - Any address of the page.
+ * @param chatId - The conversation to show.
+ * @returns `/chat`, or `/chat?chat=<id>`.
+ */
+export const chatLink = (href: string, chatId?: string): string => {
+  const url = new URL(CHAT_PATH, href)
+  if (chatId) url.searchParams.set(CHAT_PARAMETER, chatId)
+  return url.href
+}
+
 /**
  * Reads which file a page address opens: `/files/<id>`, or the older `?file=<id>`.
  * @param pathname - The page's path.
@@ -48,12 +70,13 @@ const movedAddress = (href: string, pathname: string): URL => {
 const PAGE_PARAMETER = 'page'
 const ALL_PAGES_VALUE = 'all'
 
-// A link to follow later, which a failed sign-in's notice, and the page of the file left, do not
-// belong in.
+// A link to follow later, which a failed sign-in's notice, the page of the file left and the
+// chat left do not belong in.
 const routeLink = (href: string, pathname: string): string => {
   const url = movedAddress(href, pathname)
   url.searchParams.delete('sign_in')
   url.searchParams.delete(PAGE_PARAMETER)
+  url.searchParams.delete(CHAT_PARAMETER)
   return url.href
 }
 

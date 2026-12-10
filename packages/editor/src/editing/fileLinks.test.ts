@@ -4,6 +4,8 @@ import {
   fileIdFromAddress,
   fileLink,
   filesListLink,
+  chatIdFromSearch,
+  chatLink,
   isChatPath,
   pageViewFromSearch,
   pageViewLink,
@@ -61,6 +63,11 @@ describe('file links', () => {
   it('knows the chat page by its path', () => {
     expect(isChatPath('/chat')).toBe(true)
     expect(isChatPath('/chat/')).toBe(true)
+    expect(chatLink('https://x.test/files/a?page=all', 'c-1')).toBe('https://x.test/chat?chat=c-1')
+    expect(chatLink('https://x.test/files')).toBe('https://x.test/chat')
+    expect(chatIdFromSearch('?chat=c-1')).toBe('c-1')
+    expect(chatIdFromSearch('')).toBeUndefined()
+    expect(filesListLink('https://x.test/chat?chat=c-1')).toBe('https://x.test/files')
     expect(isChatPath('/files')).toBe(false)
   })
 
