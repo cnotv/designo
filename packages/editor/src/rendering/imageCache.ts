@@ -13,10 +13,20 @@ export const imageAssetUrl = (assetId: string): string => `${filesRoute()}/asset
 const pictures = new Map<string, ImageBitmap | undefined>()
 const listeners = new Set<() => void>()
 
-const loadPicture = async (assetId: string): Promise<void> => {
+/**
+ * Reads the encoded bytes of a stored picture, from this tab or from the server.
+ * @param assetId - The id of the picture.
+ * @returns The picture, or undefined when it cannot be loaded.
+ */
+export const loadPictureBlob = async (assetId: string): Promise<Blob | undefined> => {
   const local = getLocalPicture(assetId)
-  const response = local ? undefined : await fetch(imageAssetUrl(assetId)).catch(() => undefined)
-  const blob = local ?? (response?.ok ? await response.blob() : undefined)
+  if (local) return local
+  const response = await fetch(imageAssetUrl(assetId)).catch(() => undefined)
+  return response?.ok ? response.blob() : undefined
+}
+
+const loadPicture = async (assetId: string): Promise<void> => {
+  const blob = await loadPictureBlob(assetId)
   const bitmap = blob ? await createImageBitmap(blob).catch(() => undefined) : undefined
   pictures.set(assetId, bitmap)
   if (bitmap) listeners.forEach((listener) => listener())
