@@ -2,6 +2,7 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { request as httpRequest, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { gzipSync } from 'node:zlib'
 import {
   accountDirectory,
   createAccountStore,
@@ -1155,5 +1156,84 @@ describe('the AI chat history', () => {
     ]
     expect((await save(admin, historyOfSize(2_000_000))).status).toBe(204)
     expect((await save(admin, historyOfSize(9_000_000))).status).toBe(413)
+  })
+
+  const conversationRequest = (
+    cookie: string,
+    method: string,
+    id: string,
+    body?: BodyInit,
+    headers: Record<string, string> = {}
+  ) =>
+    request(`/api/chat-history/${id}`, {
+      method,
+      ...(body === undefined ? {} : { body }),
+      ...withCookie(cookie, { 'Content-Type': 'application/json', ...headers })
+    })
+
+  it('saves and deletes one conversation without sending the others', async () => {
+    const admin = await signInAs('admin')
+    await save(admin, history)
+    const second = { ...history[0], id: 'chat-2', title: 'a poster', updatedAt: 2 }
+    expect((await conversationRequest(admin, 'PUT', 'chat-2', JSON.stringify(second))).status).toBe(
+      204
+    )
+    expect(await (await request('/api/chat-history', withCookie(admin))).json()).toEqual([
+      second,
+      history[0]
+    ])
+    expect((await conversationRequest(admin, 'DELETE', 'chat-1')).status).toBe(204)
+    expect(await (await request('/api/chat-history', withCookie(admin))).json()).toEqual([second])
+  })
+
+  it('refuses a conversation saved under another id', async () => {
+    const admin = await signInAs('admin')
+    const body = JSON.stringify(history[0])
+    expect((await conversationRequest(admin, 'PUT', 'chat-9', body)).status).toBe(400)
+  })
+
+  it('keeps every conversation when several are saved at once', async () => {
+    const admin = await signInAs('admin')
+    const ids = Array.from({ length: 8 }, (_, index) => `chat-${index}`)
+    await Promise.all(
+      ids.map((id, index) =>
+        conversationRequest(
+          admin,
+          'PUT',
+          id,
+          JSON.stringify({ ...history[0], id, updatedAt: index })
+        )
+      )
+    )
+    const saved = await (await request('/api/chat-history', withCookie(admin))).json()
+    expect(saved.map((conversation: { id: string }) => conversation.id).toSorted()).toEqual(ids)
+  })
+
+  it('reads a gzipped body, and refuses one that unpacks past the limit', async () => {
+    const admin = await signInAs('admin')
+    const gzip = { 'Content-Encoding': 'gzip' }
+    const body = new Uint8Array(gzipSync(JSON.stringify(history[0])))
+    expect((await conversationRequest(admin, 'PUT', 'chat-1', body, gzip)).status).toBe(204)
+    const bomb = new Uint8Array(
+      gzipSync(
+        JSON.stringify({ ...history[0], title: 'x', previews: { a: 'a'.repeat(9_000_000) } })
+      )
+    )
+    expect(bomb.length).toBeLessThan(100_000)
+    expect((await conversationRequest(admin, 'PUT', 'chat-1', bomb, gzip)).status).toBe(413)
+    expect(
+      (await conversationRequest(admin, 'PUT', 'chat-1', body, { 'Content-Encoding': 'br' })).status
+    ).toBe(400)
+  })
+
+  it('sends the history gzipped to a browser that accepts it', async () => {
+    const admin = await signInAs('admin')
+    await save(admin, history)
+    const response = await request(
+      '/api/chat-history',
+      withCookie(admin, { 'Accept-Encoding': 'gzip' })
+    )
+    expect(response.headers.get('content-encoding')).toBe('gzip')
+    expect(await response.json()).toEqual(history)
   })
 })

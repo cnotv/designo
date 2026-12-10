@@ -1,6 +1,7 @@
-import { computed, ref, type Ref } from 'vue'
+import { computed, ref, shallowRef, type Ref } from 'vue'
 import {
   CHAT_HISTORY_ROUTE,
+  chatConversationRoute,
   mergeChatHistories,
   readChatHistory,
   saveConversation
@@ -51,6 +52,29 @@ const compactHistory = (
 const readJson = async (response: Response): Promise<unknown> =>
   response.json().catch(() => undefined)
 
+const gzipJson = (body: unknown): Promise<Blob> =>
+  new Response(
+    new Blob([JSON.stringify(body)]).stream().pipeThrough(new CompressionStream('gzip'))
+  ).blob()
+
+// A body goes gzipped: a chat's text shrinks many times over, and the server unpacks it.
+const sendToAccount = async (
+  url: string,
+  method: 'PUT' | 'DELETE',
+  body?: unknown
+): Promise<boolean> => {
+  const init: RequestInit =
+    body === undefined
+      ? { method }
+      : {
+          method,
+          headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' },
+          body: await gzipJson(body)
+        }
+  const response = await fetch(url, init).catch(() => undefined)
+  return response?.ok === true
+}
+
 /**
  * The AI chat's saved conversations. They live in this browser; a signed-in account can choose to
  * keep them on the server too, so they follow it to other devices.
@@ -63,34 +87,38 @@ export const useChatHistory = (isSignedIn: Ref<boolean>) => {
   const isSavedToAccount = computed(() => isSignedIn.value && wantsAccountCopy.value)
   const accountError = ref<string>()
 
-  // Histories saved before previews were shrunk get lighter once; a newer save still wins.
-  void compactHistory(history.value).then((compacted) => {
-    history.value = mergeChatHistories(compacted, history.value)
-    writeLocalHistory(history.value)
-  })
-
-  const keep = async (next: readonly ChatConversation[]): Promise<void> => {
+  const keepLocally = (next: readonly ChatConversation[]): void => {
     history.value = next
     writeLocalHistory(next)
-    if (!isSavedToAccount.value) return
-    const response = await fetch(CHAT_HISTORY_ROUTE, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(next)
-    }).catch(() => undefined)
-    accountError.value = response?.ok ? undefined : ACCOUNT_SAVE_FAILED
   }
+  const reportAccountSave = (isSaved: boolean): void => {
+    accountError.value = isSaved ? undefined : ACCOUNT_SAVE_FAILED
+  }
+
+  // Saves run one after another, so an upload waits for the save before it and sends the
+  // conversation as it was last saved.
+  const lastSave = shallowRef<Promise<void>>(Promise.resolve())
+  const afterLastSave = (task: () => Promise<void>): Promise<void> => {
+    lastSave.value = lastSave.value.then(task, task)
+    return lastSave.value
+  }
+
+  // Histories saved before previews were shrunk get lighter once.
+  void afterLastSave(async () => keepLocally(await compactHistory(history.value)))
 
   // The account's copy and this browser's are joined, so neither loses a conversation.
   const pullFromAccount = async (): Promise<void> => {
     if (!isSavedToAccount.value) return
     const response = await fetch(CHAT_HISTORY_ROUTE).catch(() => undefined)
     if (!response?.ok) {
-      accountError.value = ACCOUNT_SAVE_FAILED
+      reportAccountSave(false)
       return
     }
     const accountHistory = await compactHistory(readChatHistory(await readJson(response)))
-    await keep(mergeChatHistories(await compactHistory(history.value), accountHistory))
+    await afterLastSave(async () => {
+      keepLocally(mergeChatHistories(await compactHistory(history.value), accountHistory))
+      reportAccountSave(await sendToAccount(CHAT_HISTORY_ROUTE, 'PUT', history.value))
+    })
   }
 
   const setSavedToAccount = async (value: boolean): Promise<void> => {
@@ -106,12 +134,21 @@ export const useChatHistory = (isSignedIn: Ref<boolean>) => {
     accountError,
     pullFromAccount,
     setSavedToAccount,
-    // The pictures are shrunk before the history is read, so a save that finishes late still
-    // joins the newest history; the newest copy of each conversation wins.
-    save: async (conversation: ChatConversation) => {
-      const compacted = await compactConversation(conversation)
-      await keep(saveConversation(history.value, compacted))
+    // Saved in this browser after every step; the account gets it once the chat is done.
+    save: (conversation: ChatConversation) =>
+      afterLastSave(async () =>
+        keepLocally(saveConversation(history.value, await compactConversation(conversation)))
+      ),
+    uploadConversation: async (id: string): Promise<void> => {
+      await lastSave.value
+      const conversation = history.value.find((saved) => saved.id === id)
+      if (!isSavedToAccount.value || !conversation) return
+      reportAccountSave(await sendToAccount(chatConversationRoute(id), 'PUT', conversation))
     },
-    remove: (id: string) => keep(history.value.filter((conversation) => conversation.id !== id))
+    remove: async (id: string): Promise<void> => {
+      keepLocally(history.value.filter((conversation) => conversation.id !== id))
+      if (!isSavedToAccount.value) return
+      reportAccountSave(await sendToAccount(chatConversationRoute(id), 'DELETE'))
+    }
   }
 }

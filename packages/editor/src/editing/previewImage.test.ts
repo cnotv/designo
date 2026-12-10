@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fitWithin, smallestDataUrl, svgTextOfDataUrl } from './previewImage.ts'
+import { fitWithin, lightSvgDataUrl, smallestDataUrl, svgTextOfDataUrl } from './previewImage.ts'
 
 describe('chat preview images', () => {
   it('shrinks the longer side to the limit and keeps the proportions', () => {
@@ -17,6 +17,16 @@ describe('chat preview images', () => {
       svg
     )
     expect(svgTextOfDataUrl(`data:image/svg+xml;base64,${base64}`)).toBe(svg)
+  })
+
+  it('escapes only what a data address must, and reads back to the same SVG', () => {
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg"><rect fill="#f00"/>\n<text>100%</text></svg>'
+    const url = lightSvgDataUrl(svg)
+    expect(url).toBe(
+      'data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg"><rect fill="%23f00"/>%0A<text>100%25</text></svg>'
+    )
+    expect(svgTextOfDataUrl(url)).toBe(svg)
   })
 
   it('keeps the lightest form, vector or raster', () => {

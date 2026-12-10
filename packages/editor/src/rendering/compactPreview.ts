@@ -2,6 +2,7 @@ import {
   PREVIEW_MAX_SIDE,
   fitWithin,
   isSvgDataUrl,
+  lightSvgDataUrl,
   smallestDataUrl,
   svgTextOfDataUrl
 } from '../editing/previewImage.ts'
@@ -56,9 +57,8 @@ const rasterize = async (svg: string): Promise<string | undefined> => {
 const shrinkPreview = async (url: string): Promise<string> => {
   const svg = svgTextOfDataUrl(url)
   if (svg === undefined) return url
-  const vector = await blobToDataUrl(new Blob([svg], { type: 'image/svg+xml' }))
   const raster = await rasterize(svg)
-  return smallestDataUrl([url, vector, ...(raster ? [raster] : [])]) ?? url
+  return smallestDataUrl([lightSvgDataUrl(svg), ...(raster ? [raster] : [])]) ?? url
 }
 
 // ponytail: every preview shrunk in this tab is remembered, so a chat saved after each step does
@@ -66,7 +66,7 @@ const shrinkPreview = async (url: string): Promise<string> => {
 const shrunkPreviews = new Map<string, Promise<string>>()
 
 /**
- * The lightest form of a chat preview to save: the SVG in base64, or a WebP (JPEG where the
+ * The lightest form of a chat preview to save: the SVG with little escaping, or a WebP (JPEG where the
  * browser has no WebP encoder) at most 1024 pixels long, whichever is smaller. A picture already
  * raster is kept as it is.
  * @param url - The preview's data address.

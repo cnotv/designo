@@ -126,7 +126,7 @@ const routeWithSignIn = async (
     return
   }
   if (isChatHistoryRoute(pathname)) {
-    await handleChatHistoryRoute(context, request, response)
+    await handleChatHistoryRoute(context, request, response, pathname)
     return
   }
   options.serveStatic(request, response)

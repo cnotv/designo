@@ -45,7 +45,11 @@ export const useAiChatStore = defineStore('aiChat', () => {
     conversationId.value = shownConversationId.value
     chat.replaceMessages(shown?.messages ?? [], shown?.previews)
   }
-  watch(chat.isBusy, takeUpShownConversation)
+  // A chat that finished goes to the account once, then the chat takes up the shown one.
+  watch(chat.isBusy, (isBusy) => {
+    if (!isBusy) void chatHistory.uploadConversation(conversationId.value)
+    takeUpShownConversation()
+  })
 
   const openConversation = (conversation?: ChatConversation): void => {
     shownConversationId.value = conversation?.id ?? crypto.randomUUID()

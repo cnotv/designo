@@ -21,6 +21,7 @@ import {
   readToolInput
 } from '../editing/aiChat.ts'
 import type { ChatMessage, ChatModelOption, ChatToolCall } from '../editing/aiChatTypes.ts'
+import { lightSvgDataUrl } from '../editing/previewImage.ts'
 import { createNodeId } from '../lib/nodeIds.ts'
 import { readChatTabDocuments, writeChatTabDocuments } from './chatTabDocuments.ts'
 
@@ -58,7 +59,7 @@ type TabFiles = Ref<Readonly<Record<string, DesignDocument>>>
 
 // An image of a document, as a data address an <img> can show: an image runs no script.
 const svgDataUrl = (document: DesignDocument): string =>
-  `data:image/svg+xml;charset=utf-8,${encodeURIComponent(exportNodeToSvg(document, document.rootId))}`
+  lightSvgDataUrl(exportNodeToSvg(document, document.rootId))
 
 const previewOf = async (fileId: string, tabFiles: TabFiles): Promise<string | undefined> => {
   const tabDocument = tabFiles.value[fileId]

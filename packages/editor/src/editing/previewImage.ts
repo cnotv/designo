@@ -18,6 +18,15 @@ export const fitWithin = (size: PixelSize, maxSide: number): PixelSize => {
 }
 
 /**
+ * An SVG as a data address, escaping only what a data address must: `%`, `#` and line breaks.
+ * Percent-encoding everything doubles the SVG, and base64 hides its repeats from gzip.
+ * @param svg - The SVG text.
+ * @returns The data address.
+ */
+export const lightSvgDataUrl = (svg: string): string =>
+  `data:image/svg+xml;charset=utf-8,${svg.replaceAll(/[\n\r#%]/g, (character) => encodeURIComponent(character))}`
+
+/**
  * Whether a data address holds an SVG, the only kind a preview is shrunk from.
  * @param url - The data address.
  * @returns True for an SVG.

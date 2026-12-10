@@ -315,11 +315,16 @@ same files API and `applyOperations` as the editor, so the chat is one more writ
 `DesignOperation`s rather than a path of its own. The pure parts (requests, model ranking, the
 transcript, the history) live in `src/editing/aiChat*.ts`; the `aiChat` store holds the chat, its
 history and the request in flight, so moving between pages never ends it. The history is kept in
-localStorage and, when the account asks, in `chat-history.json` in the account's folder through
-`/api/chat-history`, which takes the whole history in one body of up to 8 MiB rather than the
-1 MiB the other JSON routes allow. Before a conversation is saved, each preview is kept in its
-lightest form: the SVG in base64, or a WebP at most 1024 pixels long (JPEG where the browser has
-no WebP encoder, as in Safari), whichever is smaller (`src/rendering/compactPreview.ts`). On
+localStorage and, when the account asks, in `chat-history.json` in the account's folder. The
+browser's copy is saved after every step; the account's gets the conversation once the chat
+finishes, through `PUT /api/chat-history/<id>`, and `DELETE` on the same address removes one.
+The whole history goes up through `PUT /api/chat-history` only when the browser's list and the
+account's are joined, in one body of up to 8 MiB rather than the 1 MiB the other JSON routes
+allow. Bodies go gzipped (`CompressionStream`), and the server unpacks them no further than the
+route's limit; `GET /api/chat-history` answers gzipped, as the reverse proxy compresses only HTML.
+Before a conversation is saved, each preview is kept in its lightest form: the SVG escaping only
+`%`, `#` and line breaks, or a WebP at most 1024 pixels long (JPEG where the browser has no WebP
+encoder, as in Safari), whichever is smaller (`src/rendering/compactPreview.ts`). On
 the static demo the chat's files are kept in localStorage too, and the
 demo's file list reads them from there. Why it is built this way: the AI chat journey page.
 
