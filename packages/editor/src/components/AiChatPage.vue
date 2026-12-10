@@ -69,15 +69,17 @@ onMounted(() => {
   void chatHistory.pullFromAccount()
 })
 
-// Saved once the assistant is done, rather than at every step on the way.
-watch(isBusy, (busy) => {
-  if (busy || messages.value.length === 0) return
+// Saved from the first message and after every step, so a chat still working is listed too.
+// Opening a saved chat shows its own messages, which need no saving again.
+watch(messages, (current) => {
+  const saved = history.value.find((conversation) => conversation.id === conversationId.value)
+  if (current.length === 0 || saved?.messages === current) return
   void chatHistory.save({
     id: conversationId.value,
-    title: titleOfConversation(messages.value),
+    title: titleOfConversation(current),
     updatedAt: Date.now(),
-    messages: messages.value,
-    previews: newestPreviews(messages.value, previews.value)
+    messages: current,
+    previews: newestPreviews(current, previews.value)
   })
 })
 

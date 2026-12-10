@@ -38,7 +38,7 @@ The chat runs on [OpenRouter](https://openrouter.ai). Paste your own OpenRouter 
 kept in this browser's local storage and goes only to OpenRouter, never to the Designo server.
 **Remove key** forgets it.
 
-**History** keeps each conversation, listed beside the chat (behind the **History** button on a
+**History** keeps each conversation from its first message, saved again after every step, listed beside the chat (behind the **History** button on a
 phone) under its first question; tap one to read it again and carry on, **New chat** starts
 another, and the bin deletes one. The list is stored only in this browser. A signed-in account can
 tick **Save to my account** to keep it on the server too, in `chat-history.json` in the account's
