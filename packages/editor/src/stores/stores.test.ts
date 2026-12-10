@@ -79,6 +79,18 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('route store', () => {
+  it('moves to the chat and back to the list inside the page', () => {
+    const { location, history } = stubAddress('/files')
+    const route = useRouteStore()
+    route.openChat()
+    expect([route.isChat, location.pathname]).toEqual([true, '/chat'])
+    route.openList()
+    expect([route.isChat, route.fileId, location.pathname]).toEqual([false, undefined, '/files'])
+    expect(history.pushState).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('files store', () => {
   it('opens the file its address names and follows a switch', async () => {
     const files = await openDemoFile('file-8b41d07a')

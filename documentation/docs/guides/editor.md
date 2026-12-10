@@ -30,7 +30,7 @@ come from the server's settings.
 
 ## AI chat
 
-The **AI chat** button (the sparkle in the editor toolbar and in the files page navbar) opens the chat page at `/chat`. It is a
+The **AI chat** button (the sparkle in the editor toolbar and in the files page navbar) opens the chat page at `/chat`. Moving between the chat, the files and the editor stays in the page, so a chat that is working goes on working while you look at its design; only **Stop** ends it. It is a
 page of its own, made for a phone first: it loads none of the editor, so it starts fast on a slow
 connection. The arrow at the top goes back to the editor.
 

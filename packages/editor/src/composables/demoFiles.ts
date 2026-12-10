@@ -105,6 +105,15 @@ export const createDemoFiles = (state: {
       documents.value = [...Object.values(readChatTabDocuments()), ...createSampleDocuments()]
       open(undefined)
     },
+    // ponytail: only files the chat made since the list was read are added; a newer copy of a file
+    // already listed waits for a reload, so edits made here are never overwritten.
+    includeNewChatDocuments: (): void => {
+      const known = new Set(documents.value.map((entry) => entry.id))
+      const added = Object.values(readChatTabDocuments()).filter((entry) => !known.has(entry.id))
+      if (added.length === 0) return
+      documents.value = [...added, ...documents.value]
+      state.documentSummaries.value = documents.value.map(summarizeDocument)
+    },
     select: (fileId: string): void => {
       keepOpenFile()
       open(fileId)

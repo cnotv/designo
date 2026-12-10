@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 import {
   CHAT_HISTORY_ROUTE,
   mergeChatHistories,
@@ -38,11 +38,10 @@ const readJson = async (response: Response): Promise<unknown> =>
  * @param isSignedIn - Whether an account is signed in, which saving to the account needs.
  * @returns The history, whether it is saved to the account, and the ways to change both.
  */
-export const useChatHistory = (isSignedIn: boolean) => {
+export const useChatHistory = (isSignedIn: Ref<boolean>) => {
   const history = ref(readLocalHistory())
-  const isSavedToAccount = ref(
-    isSignedIn && localStorage.getItem(SAVE_TO_ACCOUNT_STORAGE_NAME) === 'true'
-  )
+  const wantsAccountCopy = ref(localStorage.getItem(SAVE_TO_ACCOUNT_STORAGE_NAME) === 'true')
+  const isSavedToAccount = computed(() => isSignedIn.value && wantsAccountCopy.value)
   const accountError = ref<string>()
 
   const keep = async (next: readonly ChatConversation[]): Promise<void> => {
@@ -69,8 +68,8 @@ export const useChatHistory = (isSignedIn: boolean) => {
   }
 
   const setSavedToAccount = async (value: boolean): Promise<void> => {
-    isSavedToAccount.value = isSignedIn && value
-    localStorage.setItem(SAVE_TO_ACCOUNT_STORAGE_NAME, String(isSavedToAccount.value))
+    wantsAccountCopy.value = value
+    localStorage.setItem(SAVE_TO_ACCOUNT_STORAGE_NAME, String(value))
     accountError.value = undefined
     await pullFromAccount()
   }

@@ -35,15 +35,31 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { useAiChat } from '../composables/useAiChat.ts'
-import { useChatHistory } from '../composables/useChatHistory.ts'
-import { newestPreviews, titleOfConversation } from '../editing/aiChatHistory.ts'
+import { storeToRefs } from 'pinia'
+import { useAiChatStore } from '../stores/aiChat.ts'
+import { useRouteStore } from '../stores/route.ts'
+import { followInApp } from '../lib/inAppLink.ts'
 import type { ChatConversation } from '../editing/aiChatTypes.ts'
 import { buildChatTranscript, searchChatModels } from '../editing/aiChat.ts'
 import { fileLink, filesListLink } from '../editing/fileLinks.ts'
 
-const chat = useAiChat()
-const { key, model, models, notice, messages, previews, isTabOnly, isBusy, error } = chat
+const props = defineProps<{ isSignedIn: boolean }>()
+const chat = useAiChatStore()
+const {
+  key,
+  model,
+  models,
+  notice,
+  messages,
+  previews,
+  isTabOnly,
+  isBusy,
+  error,
+  history,
+  isSavedToAccount,
+  accountError,
+  conversationId
+} = storeToRefs(chat)
 
 const keyDraft = ref('')
 const prompt = ref('')
@@ -51,10 +67,6 @@ const isModelListOpen = ref(false)
 const modelSearch = ref('')
 const listedModels = computed(() => searchChatModels(models.value, modelSearch.value))
 
-const props = defineProps<{ isSignedIn: boolean }>()
-const chatHistory = useChatHistory(props.isSignedIn)
-const { history, isSavedToAccount, accountError } = chatHistory
-const conversationId = ref<string>(crypto.randomUUID())
 const isHistoryOpen = ref(false)
 // A touch screen never hovers, so a tap on the icon opens the explanation too.
 const isHistoryHintOpen = ref(false)
@@ -65,33 +77,14 @@ const historyHint = computed(() =>
 )
 
 onMounted(() => {
+  chat.isSignedIn = props.isSignedIn
   void chat.loadModels()
-  void chatHistory.pullFromAccount()
-})
-
-// Saved from the first message and after every step, so a chat still working is listed too.
-// Opening a saved chat shows its own messages, which need no saving again.
-watch(messages, (current) => {
-  const saved = history.value.find((conversation) => conversation.id === conversationId.value)
-  if (current.length === 0 || saved?.messages === current) return
-  void chatHistory.save({
-    id: conversationId.value,
-    title: titleOfConversation(current),
-    updatedAt: Date.now(),
-    messages: current,
-    previews: newestPreviews(current, previews.value)
-  })
+  void chat.pullFromAccount()
 })
 
 const openConversation = (conversation?: ChatConversation): void => {
-  conversationId.value = conversation?.id ?? crypto.randomUUID()
-  chat.replaceMessages(conversation?.messages ?? [], conversation?.previews)
+  chat.openConversation(conversation)
   isHistoryOpen.value = false
-}
-
-const removeConversation = (id: string): void => {
-  void chatHistory.remove(id)
-  if (id === conversationId.value) openConversation()
 }
 
 const savedAt = (time: number): string =>
@@ -118,6 +111,7 @@ const newestStepIds = computed(
     )
 )
 const editorLinkOf = (fileId: string): string => fileLink(editorHome, fileId)
+const route = useRouteStore()
 
 // The newest step or preview is the one being waited for, so the page follows it.
 watch(
@@ -150,6 +144,7 @@ const submitPrompt = (): void => {
           <Button
             as="a"
             :href="editorHome"
+            @click="followInApp($event, route.openList)"
             variant="ghost"
             size="icon"
             aria-label="Back to the editor"
@@ -231,7 +226,7 @@ const submitPrompt = (): void => {
           <Label v-if="isSignedIn" class="min-h-8 font-normal">
             <Checkbox
               :model-value="isSavedToAccount"
-              @update:model-value="chatHistory.setSavedToAccount($event === true)"
+              @update:model-value="chat.setSavedToAccount($event === true)"
             />
             Save to my account
           </Label>
@@ -257,7 +252,7 @@ const submitPrompt = (): void => {
                 variant="ghost"
                 size="icon"
                 :aria-label="`Delete ${saved.title}`"
-                @click="removeConversation(saved.id)"
+                @click="chat.removeConversation(saved.id)"
               >
                 <Trash2 />
               </Button>
@@ -309,6 +304,7 @@ const submitPrompt = (): void => {
                         v-if="step.fileId && newestStepIds.has(step.id)"
                         as="a"
                         :href="editorLinkOf(step.fileId)"
+                        @click="followInApp($event, () => route.openFile(step.fileId ?? ''))"
                         variant="ghost"
                         size="sm"
                       >
@@ -316,7 +312,11 @@ const submitPrompt = (): void => {
                         Open in Designo
                       </Button>
                     </div>
-                    <a v-if="step.previewUrl && step.fileId" :href="editorLinkOf(step.fileId)">
+                    <a
+                      v-if="step.previewUrl && step.fileId"
+                      :href="editorLinkOf(step.fileId)"
+                      @click="followInApp($event, () => route.openFile(step.fileId ?? ''))"
+                    >
                       <img
                         :src="step.previewUrl"
                         alt="Preview of the design after this step; opens the file in the editor"

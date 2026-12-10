@@ -2,6 +2,7 @@
 import { presenceColor } from '@designo/sync'
 import { onUnmounted, watch } from 'vue'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import AiChatPage from './AiChatPage.vue'
 import EditorWorkspace from './EditorWorkspace.vue'
 import FilesView from './FilesView.vue'
 import { useFilesStore } from '../stores/files.ts'
@@ -35,8 +36,10 @@ watch(
 <template>
   <TooltipProvider :delay-duration="400">
     <!-- The list comes before any file: while it shows, the editor and its file are not loaded. -->
+    <!-- Inside the workspace, so moving to the files and back keeps a working chat going. -->
+    <AiChatPage v-if="route.isChat" :is-signed-in="account !== undefined" />
     <EditorWorkspace
-      v-if="route.fileId"
+      v-else-if="route.fileId"
       :account="account"
       @access-refused="emit('accessRefused')"
       @sign-out="emit('signOut')"
