@@ -1,11 +1,14 @@
-import { createDocument, type DesignDocument } from '@designo/core'
+import { applyOperations, createDocument, type DesignDocument } from '@designo/core'
 import { exportNodeToSvg } from '@designo/exporter'
 import { storedDocumentSchema } from '@designo/storage/schemas'
 import { computed, ref, watch, type Ref } from 'vue'
 import { z } from 'zod'
 import {
+  answerSkillTool,
   applyChatOperations,
   buildChatRequestBody,
+  changedFileIdOf,
+  createPlaceComponentOperations,
   canTryAnotherModel,
   describeModelSwitch,
   nextModel,
@@ -20,10 +23,17 @@ import {
   readChatCompletion,
   readToolInput
 } from '../editing/aiChat.ts'
-import type { ChatMessage, ChatModelOption, ChatToolCall } from '../editing/aiChatTypes.ts'
+import type {
+  ChatMessage,
+  ChatModelOption,
+  ChatToolCall,
+  ChatToolInput
+} from '../editing/aiChatTypes.ts'
 import { lightSvgDataUrl } from '../editing/previewImage.ts'
+import { designoSkillFiles } from '../lib/designoSkills.ts'
 import { createNodeId } from '../lib/nodeIds.ts'
 import { readChatTabDocuments, writeChatTabDocuments } from './chatTabDocuments.ts'
+import type { LibraryClient } from './types.ts'
 
 // The key never leaves this browser except in the request to OpenRouter itself.
 const KEY_STORAGE_NAME = 'designo.openrouterKey'
@@ -61,16 +71,19 @@ type TabFiles = Ref<Readonly<Record<string, DesignDocument>>>
 const svgDataUrl = (document: DesignDocument): string =>
   lightSvgDataUrl(exportNodeToSvg(document, document.rootId))
 
-const previewOf = async (fileId: string, tabFiles: TabFiles): Promise<string | undefined> => {
-  const tabDocument = tabFiles.value[fileId]
-  if (tabDocument) return svgDataUrl(tabDocument)
+const readServerDocument = async (fileId: string): Promise<DesignDocument | undefined> => {
   const response = await fetch(`${FILES_ROUTE}/${encodeURIComponent(fileId)}`).catch(
     () => undefined
   )
   const document = storedDocumentSchema.safeParse(
     response?.ok ? await readJson(response) : undefined
   )
-  return document.success ? svgDataUrl(document.data) : undefined
+  return document.success ? document.data : undefined
+}
+
+const previewOf = async (fileId: string, tabFiles: TabFiles): Promise<string | undefined> => {
+  const document = tabFiles.value[fileId] ?? (await readServerDocument(fileId))
+  return document ? svgDataUrl(document) : undefined
 }
 
 // No server answered with JSON, so the file is made in the tab instead, as the demo editor does.
@@ -103,12 +116,68 @@ const applyToFile = async (
   return response?.ok ? JSON.stringify(await readJson(response)) : describeFailure(response)
 }
 
-const runTool = (call: ChatToolCall, tabFiles: TabFiles): Promise<string> => {
+const failureOf = (failure: unknown): string =>
+  `Failed: ${failure instanceof Error ? failure.message : 'the library is not answering'}`
+
+const listLibraries = (libraries: LibraryClient): Promise<string> =>
+  libraries.list().then((files) => JSON.stringify(files), failureOf)
+
+const placeComponent = async (
+  input: Extract<ChatToolInput, { name: 'place_component' }>,
+  tabFiles: TabFiles,
+  libraries: LibraryClient
+): Promise<string> => {
+  const read = await libraries.read(input.source).then(
+    (component) => ({ ok: true as const, component }),
+    (failure: unknown) => ({ ok: false as const, failure })
+  )
+  if (!read.ok) return failureOf(read.failure)
+  const { component } = read
+  const isTabFile = Boolean(tabFiles.value[input.fileId])
+  const serverDocument = isTabFile ? undefined : await readServerDocument(input.fileId)
+  // A tab file is read after the last wait, so calls of one round placing in it all land.
+  const document = tabFiles.value[input.fileId] ?? serverDocument
+  if (!document) return `Failed: there is no file ${input.fileId}`
+  const instanceId = createNodeId('instance')
+  const placed = createPlaceComponentOperations(document, component, {
+    ...input,
+    instanceId,
+    libraryPageId: createNodeId('page')
+  })
+  if (!placed.ok) return `Failed: ${placed.message}`
+  const answer = JSON.stringify({ instanceId, componentId: component.componentId })
+  if (isTabFile) {
+    const applied = applyOperations(document, placed.operations)
+    if (!applied.ok) return `Failed: ${applied.error}`
+    tabFiles.value = { ...tabFiles.value, [input.fileId]: applied.document }
+    return answer
+  }
+  const route = `${FILES_ROUTE}/${encodeURIComponent(input.fileId)}/operations`
+  const response = await postJson(route, { operations: placed.operations })
+  return response?.ok ? answer : describeFailure(response)
+}
+
+const runTool = (
+  call: ChatToolCall,
+  tabFiles: TabFiles,
+  libraries: LibraryClient
+): Promise<string> => {
   const read = readToolInput(call.name, call.argumentsJson)
   if (!read.ok) return Promise.resolve(`Failed: ${read.message}`)
-  return read.input.name === 'create_file'
-    ? createFile(read.input.fileName, tabFiles)
-    : applyToFile(read.input.fileId, read.input.operations, tabFiles)
+  const { input } = read
+  switch (input.name) {
+    case 'create_file':
+      return createFile(input.fileName, tabFiles)
+    case 'apply_operations':
+      return applyToFile(input.fileId, input.operations, tabFiles)
+    case 'list_skills':
+    case 'get_skill':
+      return Promise.resolve(answerSkillTool(designoSkillFiles, input))
+    case 'list_libraries':
+      return listLibraries(libraries)
+    default:
+      return placeComponent(input, tabFiles, libraries)
+  }
 }
 
 // OpenRouter lists its models without a key.
@@ -189,10 +258,12 @@ const useStoredText = (name: string, fallback: string) => {
 
 /**
  * The AI chat: a conversation with a model on OpenRouter, using the visitor's own key, whose
- * tools create a file and change it through the same endpoints the editor saves with.
+ * tools create a file and change it through the same endpoints the editor saves with, read the
+ * Designo skills, and place components of the account's libraries.
+ * @param libraries - Where library components come from: the server, or the demo's files.
  * @returns The key, the conversation and the ways to change them.
  */
-export const useAiChat = () => {
+export const useAiChat = (libraries: () => LibraryClient) => {
   const { value: key, save: saveKey } = useStoredText(KEY_STORAGE_NAME, '')
   const { value: model, save: saveModel } = useStoredText(MODEL_STORAGE_NAME, DEFAULT_CHAT_MODEL)
   const messages = ref<readonly ChatMessage[]>([])
@@ -212,12 +283,11 @@ export const useAiChat = () => {
 
   // A change that went through leaves a picture of its file under its step.
   const runStep = async (call: ChatToolCall): Promise<string> => {
-    const result = await runTool(call, tabFiles)
+    const result = await runTool(call, tabFiles, libraries())
     const read = readToolInput(call.name, call.argumentsJson)
-    if (result.startsWith('Failed:') || !read.ok || read.input.name !== 'apply_operations') {
-      return result
-    }
-    const preview = await previewOf(read.input.fileId, tabFiles)
+    const fileId = read.ok ? changedFileIdOf(read.input) : undefined
+    if (result.startsWith('Failed:') || !fileId) return result
+    const preview = await previewOf(fileId, tabFiles)
     if (preview) previews.value = { ...previews.value, [call.id]: preview }
     return result
   }

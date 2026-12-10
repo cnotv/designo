@@ -8,13 +8,14 @@ import {
   titleOfConversation
 } from '../editing/aiChatHistory.ts'
 import type { ChatConversation } from '../editing/aiChatTypes.ts'
+import { useFilesStore } from './files.ts'
 
 /**
  * The AI chat and its history, kept outside the chat page: moving to the files or the editor and
  * back leaves a working chat working, and only Stop ends it.
  */
 export const useAiChatStore = defineStore('aiChat', () => {
-  const chat = useAiChat()
+  const chat = useAiChat(() => useFilesStore().libraries())
   const isSignedIn = ref(false)
   const chatHistory = useChatHistory(isSignedIn)
   // The conversation the chat works on, and the one the page shows: another can be read while

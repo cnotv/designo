@@ -1,3 +1,5 @@
+import type { LibrarySource } from '@designo/core'
+
 /** One call the model asks for, as OpenRouter returns it. */
 export interface ChatToolCall {
   id: string
@@ -24,6 +26,19 @@ export type ChatCompletion =
 export type ChatToolInput =
   | { name: 'create_file'; fileName: string }
   | { name: 'apply_operations'; fileId: string; operations: readonly Record<string, unknown>[] }
+  | { name: 'list_skills' }
+  | { name: 'get_skill'; skillName: string; file?: string }
+  | { name: 'list_libraries' }
+  | {
+      name: 'place_component'
+      fileId: string
+      /** Where the component comes from, as `list_libraries` names it. */
+      source: LibrarySource
+      parentId: string
+      /** The instance's top left corner, absolute on the page. */
+      x: number
+      y: number
+    }
 
 /** One thing the assistant did while working: a tool call, as it is shown in the chat. */
 export interface ChatStep {

@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { createDocument } from '@designo/core'
+import { applyOperations, createDocument, readLibraryComponent } from '@designo/core'
+import { designoSkillFiles } from '../lib/designoSkills.ts'
+import { createBrandDocument } from '../samples/brandDocument.ts'
 import {
+  answerSkillTool,
   applyChatOperations,
+  changedFileIdOf,
+  createPlaceComponentOperations,
+  describeToolCall,
+  SYSTEM_PROMPT,
   canTryAnotherModel,
   describeModelSwitch,
   isFailedRound,
@@ -15,6 +22,7 @@ import {
   readToolInput
 } from './aiChat.ts'
 import type { ChatMessage } from './aiChatTypes.ts'
+import { z } from 'zod'
 
 describe('buildChatRequestBody', () => {
   it('starts with the system prompt and sends tool results with their call id', () => {
@@ -324,5 +332,108 @@ describe('isFailedRound', () => {
     expect(isFailedRound(['Failed: no parent', 'Failed: no parent'])).toBe(true)
     expect(isFailedRound(['Failed: no parent', '{"createdNodeIds":[]}'])).toBe(false)
     expect(isFailedRound([])).toBe(false)
+  })
+})
+
+describe('skill tools', () => {
+  it('lists the skills the MCP server ships, with what each is for', () => {
+    const skills = z
+      .array(z.object({ name: z.string(), description: z.string() }))
+      .parse(JSON.parse(answerSkillTool(designoSkillFiles, { name: 'list_skills' })))
+    expect(skills.map((skill) => skill.name)).toEqual(
+      expect.arrayContaining(['designo-components', 'designo-template'])
+    )
+    expect(skills.every((skill) => skill.description.length > 0)).toBe(true)
+  })
+
+  it('reads a skill and its references, and refuses a file it does not list', () => {
+    const skill = answerSkillTool(designoSkillFiles, {
+      name: 'get_skill',
+      skillName: 'designo-template',
+      file: 'references/formats.md'
+    })
+    expect(JSON.parse(skill)).toMatchObject({ name: 'designo-template' })
+    const refused = answerSkillTool(designoSkillFiles, {
+      name: 'get_skill',
+      skillName: 'designo-template',
+      file: '../../package.json'
+    })
+    expect(refused).toMatch(/^Failed: Skill designo-template has no file/)
+  })
+
+  it('tells the model to read a skill and prefer library components', () => {
+    expect(SYSTEM_PROMPT).toContain('get_skill')
+    expect(SYSTEM_PROMPT).toContain('place_component')
+  })
+})
+
+describe('library tools', () => {
+  const placeCall = {
+    id: 'c',
+    name: 'place_component',
+    argumentsJson: JSON.stringify({
+      fileId: 'file-1',
+      sourceFileId: 'brand',
+      componentId: 'tag',
+      accountId: 'other',
+      parentId: 'page-1',
+      x: 40,
+      y: 60
+    })
+  }
+
+  it('reads a placement with its source, and labels it', () => {
+    expect(readToolInput(placeCall.name, placeCall.argumentsJson)).toEqual({
+      ok: true,
+      input: {
+        name: 'place_component',
+        fileId: 'file-1',
+        source: { fileId: 'brand', componentId: 'tag', accountId: 'other' },
+        parentId: 'page-1',
+        x: 40,
+        y: 60
+      }
+    })
+    expect(describeToolCall(placeCall)).toBe('Place the component tag')
+    const read = readToolInput(placeCall.name, placeCall.argumentsJson)
+    expect(read.ok && changedFileIdOf(read.input)).toBe('file-1')
+  })
+
+  it('takes tools with no arguments whatever the model sent', () => {
+    expect(readToolInput('list_libraries', '')).toEqual({
+      ok: true,
+      input: { name: 'list_libraries' }
+    })
+  })
+
+  it('copies the component in and places an instance with its corner where asked', () => {
+    const brand = createBrandDocument()
+    const component = readLibraryComponent(brand, { fileId: brand.id, componentId: 'tag' })
+    if (!component) throw new Error('The brand sample has no tag')
+    const document = createDocument('file-1', 'Poster', 'page-1')
+    const placed = createPlaceComponentOperations(document, component, {
+      parentId: 'page-1',
+      x: 40,
+      y: 60,
+      instanceId: 'tag-1',
+      libraryPageId: 'library'
+    })
+    if (!placed.ok) throw new Error(placed.message)
+    const applied = applyOperations(document, placed.operations)
+    if (!applied.ok) throw new Error(applied.error)
+    expect(applied.document.nodes['tag-1']).toMatchObject({ parentId: 'page-1', x: 40, y: 60 })
+    expect(Object.keys(applied.document.libraries ?? {})).toHaveLength(1)
+  })
+
+  it('refuses a parent the file does not have', () => {
+    const brand = createBrandDocument()
+    const component = readLibraryComponent(brand, { fileId: brand.id, componentId: 'tag' })
+    if (!component) throw new Error('The brand sample has no tag')
+    const placed = createPlaceComponentOperations(
+      createDocument('file-1', 'Poster', 'page-1'),
+      component,
+      { parentId: 'nowhere', x: 0, y: 0, instanceId: 'tag-1', libraryPageId: 'library' }
+    )
+    expect(placed).toEqual({ ok: false, message: 'There is no node nowhere to place it in.' })
   })
 })
