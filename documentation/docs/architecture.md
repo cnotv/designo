@@ -315,7 +315,8 @@ same files API and `applyOperations` as the editor, so the chat is one more writ
 `DesignOperation`s rather than a path of its own. The pure parts (requests, model ranking, the
 transcript, the history) live in `src/editing/aiChat*.ts`; the `aiChat` store holds the chat, its
 history and the request in flight, so moving between pages never ends it. The history is kept in
-localStorage and, when the account asks, in `chat-history.json` in the account's folder. The
+localStorage and, for each chat marked `isInAccount`, in `chat-history.json` in the account's
+folder. The
 browser's copy is saved after every step; the account's gets the conversation once the chat
 finishes, through `PUT /api/chat-history/<id>`, and `DELETE` on the same address removes one.
 The whole history goes up through `PUT /api/chat-history` only when the browser's list and the

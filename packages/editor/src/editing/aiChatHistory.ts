@@ -14,6 +14,7 @@ const messageSchema = z.union([
     role: z.literal('assistant'),
     content: z.string(),
     reasoning: z.string().optional(),
+    model: z.string().optional(),
     toolCalls: z.array(toolCallSchema)
   }),
   z.object({ role: z.literal('tool'), toolCallId: z.string(), content: z.string() })
@@ -25,7 +26,8 @@ export const chatConversationSchema = z.object({
   title: z.string().max(200),
   updatedAt: z.number(),
   messages: z.array(messageSchema),
-  previews: z.record(z.string(), z.string()).optional()
+  previews: z.record(z.string(), z.string()).optional(),
+  isInAccount: z.boolean().optional()
 })
 
 /** What a saved history must look like, in the browser and on the server alike. */
@@ -91,6 +93,24 @@ export const mergeChatHistories = (
   first: readonly ChatConversation[],
   second: readonly ChatConversation[]
 ): readonly ChatConversation[] => newestFirst([...first, ...second])
+
+/**
+ * Marks where conversations are kept.
+ * @param history - The conversations.
+ * @param isInAccount - Whether they are kept on the account too.
+ * @param onlyUndecided - Leave alone the conversations that already have a place.
+ * @returns The conversations, in the same order.
+ */
+export const placeInAccount = (
+  history: readonly ChatConversation[],
+  isInAccount: boolean,
+  onlyUndecided = false
+): readonly ChatConversation[] =>
+  history.map((conversation) =>
+    onlyUndecided && conversation.isInAccount !== undefined
+      ? conversation
+      : { ...conversation, isInAccount }
+  )
 
 /**
  * The pictures worth keeping with a saved conversation: the newest of each file, as a chat that is

@@ -67,6 +67,14 @@ export const CHAT_TOOLS = [
   }
 ] as const
 
+const servedModelSchema = z.object({ model: z.string().min(1) })
+
+// The model that answered, which OpenRouter's routing can make another than the one asked for.
+const servedModel = (body: unknown): { model?: string } => {
+  const parsed = servedModelSchema.safeParse(body)
+  return parsed.success ? { model: parsed.data.model } : {}
+}
+
 const completionSchema = z.object({
   choices: z
     .array(
@@ -155,6 +163,7 @@ export const readChatCompletion = (status: number, body: unknown): ChatCompletio
       kind: 'reply',
       content: content ?? '',
       ...(reasoning ? { reasoning } : {}),
+      ...servedModel(body),
       toolCalls: (toolCalls ?? []).map((call) => ({
         id: call.id,
         name: call.function.name,
@@ -276,6 +285,7 @@ export const buildChatTranscript = (
         thinking: [message.reasoning, isWorking ? message.content : ''].filter(
           (text): text is string => Boolean(text)
         ),
+        ...(message.model ? { model: message.model } : {}),
         steps: message.toolCalls.map((call) => toStep(call, messages, previews)),
         answer: isWorking ? '' : message.content
       }

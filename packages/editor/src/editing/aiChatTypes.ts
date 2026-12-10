@@ -13,12 +13,20 @@ export type ChatMessage =
       content: string
       /** The model's own account of its thinking, when the model returns one. */
       reasoning?: string
+      /** The model that wrote this turn, as OpenRouter names it. */
+      model?: string
       toolCalls: readonly ChatToolCall[]
     }
   | { role: 'tool'; toolCallId: string; content: string }
 
 export type ChatCompletion =
-  | { kind: 'reply'; content: string; reasoning?: string; toolCalls: readonly ChatToolCall[] }
+  | {
+      kind: 'reply'
+      content: string
+      reasoning?: string
+      model?: string
+      toolCalls: readonly ChatToolCall[]
+    }
   | { kind: 'error'; status: number; message: string }
 
 export type ChatToolInput =
@@ -42,6 +50,8 @@ export type ChatTranscriptEntry =
       kind: 'assistant'
       /** What the model said while it worked, shown apart from its answer. */
       thinking: readonly string[]
+      /** The model that did the thinking, when it is known. */
+      model?: string
       steps: readonly ChatStep[]
       /** The answer: the words of a turn that called no tool. */
       answer: string
@@ -64,4 +74,6 @@ export interface ChatConversation {
   messages: readonly ChatMessage[]
   /** The newest picture of each file, by the id of the tool call that made it. */
   previews?: Readonly<Record<string, string>>
+  /** Whether the chat is kept on the account too; missing for chats saved before the choice. */
+  isInAccount?: boolean
 }

@@ -244,9 +244,10 @@ export const useAiChat = () => {
       return
     }
     const { content, reasoning, toolCalls } = completion
+    const turn = { content, toolCalls, model: completion.model ?? model.value }
     messages.value = [
       ...messages.value,
-      { role: 'assistant', content, toolCalls, ...(reasoning ? { reasoning } : {}) }
+      { role: 'assistant', ...turn, ...(reasoning ? { reasoning } : {}) }
     ]
     if (toolCalls.length === 0) return
     if (round >= MAX_TOOL_ROUNDS) {

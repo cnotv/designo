@@ -3,6 +3,7 @@ import {
   conversationOfFile,
   mergeChatHistories,
   newestPreviews,
+  placeInAccount,
   readChatHistory,
   saveConversation,
   titleOfConversation
@@ -46,6 +47,15 @@ describe('chat history', () => {
       ['a', 5],
       ['b', 4],
       ['c', 3]
+    ])
+  })
+
+  it('places conversations in the account, all of them or only those without a place', () => {
+    const history = [conversation('a', 2), { ...conversation('b', 1), isInAccount: false }]
+    expect(placeInAccount(history, true).map((saved) => saved.isInAccount)).toEqual([true, true])
+    expect(placeInAccount(history, true, true).map((saved) => saved.isInAccount)).toEqual([
+      true,
+      false
     ])
   })
 

@@ -41,10 +41,12 @@ kept in this browser's local storage and goes only to OpenRouter, never to the D
 **History** keeps each conversation from its first message, saved again after every step, listed beside the chat (behind the **History** button on a
 phone) under its first question; tap one to read it again and carry on, **New chat** starts
 another, and the bin deletes one. A chat that is working keeps working while you read or start
-another (a spinner marks it in the list); you can write in another once it is done. The list is stored only in this browser. A signed-in account can
-tick **Save to my account** to keep it on the server too, in `chat-history.json` in the account's
-folder, so it follows the account to other devices; the browser's list and the account's are
-joined when it is ticked. A chat goes to the account once it finishes. A saved chat keeps the
+another (a spinner marks it in the list); you can write in another once it is done. The list is stored in this browser. A signed-in account can
+keep a chat on the server too, in `chat-history.json` in the account's folder, so it follows the
+account to other devices: the cloud button beside each chat moves it to the account, and pressing it
+again keeps it only in this browser and removes it from the account. **Save new chats to my
+account** sends every chat there, joining the browser's list and the account's, and puts each new
+chat there from then on. A chat goes to the account once it finishes. A saved chat keeps the
 newest preview of each file it made, in whichever form is lightest.
 
 **Model** above the message box picks the model: the list comes from OpenRouter, newest first, with

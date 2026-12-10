@@ -4,6 +4,8 @@ import {
   Check,
   ChevronsUpDown,
   CircleAlert,
+  Cloud,
+  CloudOff,
   ExternalLink,
   History,
   Info,
@@ -41,6 +43,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { Toggle } from '@/components/ui/toggle'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { storeToRefs } from 'pinia'
 import { useAiChatStore } from '../stores/aiChat.ts'
@@ -81,8 +84,8 @@ const isHistoryOpen = ref(false)
 const isHistoryHintOpen = ref(false)
 const historyHint = computed(() =>
   isSavedToAccount.value
-    ? 'Saved to your account, so it follows you to your other devices, and kept in this browser too.'
-    : 'Stored only in this browser. A signed-in account can turn on Save to my account to keep it on the server.'
+    ? 'New chats are saved to your account, so they follow you to your other devices, and kept in this browser too. The cloud button on each chat keeps it only in this browser.'
+    : 'New chats are stored only in this browser. A signed-in account can keep each chat on the server with its cloud button, or turn on Save new chats to my account.'
 )
 
 const route = useRouteStore()
@@ -258,7 +261,7 @@ const submitPrompt = (): void => {
               :model-value="isSavedToAccount"
               @update:model-value="chat.setSavedToAccount($event === true)"
             />
-            Save to my account
+            Save new chats to my account
           </Label>
           <p v-if="accountError" class="text-destructive text-sm">{{ accountError }}</p>
           <p v-if="history.length === 0" class="text-muted-foreground text-sm">
@@ -285,6 +288,15 @@ const submitPrompt = (): void => {
                 </span>
                 <span class="text-muted-foreground text-xs">{{ savedAt(saved.updatedAt) }}</span>
               </Button>
+              <Toggle
+                v-if="isSignedIn"
+                :model-value="saved.isInAccount === true"
+                :aria-label="`Keep ${saved.title} in my account`"
+                @update:model-value="chat.setConversationInAccount(saved.id, $event)"
+              >
+                <Cloud v-if="saved.isInAccount" />
+                <CloudOff v-else />
+              </Toggle>
               <Button
                 variant="ghost"
                 size="icon"
@@ -319,7 +331,7 @@ const submitPrompt = (): void => {
                     <CollapsibleTrigger
                       class="text-muted-foreground min-h-8 underline-offset-2 hover:underline"
                     >
-                      Thinking
+                      {{ entry.model ? `Thinking by ${entry.model}` : 'Thinking' }}
                     </CollapsibleTrigger>
                     <CollapsibleContent>
                       <p

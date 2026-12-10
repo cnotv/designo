@@ -44,6 +44,7 @@ describe('buildChatRequestBody', () => {
 describe('readChatCompletion', () => {
   it('reads text and tool calls', () => {
     const body = {
+      model: 'openai/gpt-5',
       choices: [
         {
           message: {
@@ -56,6 +57,7 @@ describe('readChatCompletion', () => {
     expect(readChatCompletion(200, body)).toEqual({
       kind: 'reply',
       content: '',
+      model: 'openai/gpt-5',
       toolCalls: [{ id: 'c', name: 'create_file', argumentsJson: '{}' }]
     })
   })
@@ -135,6 +137,7 @@ describe('buildChatTranscript', () => {
       role: 'assistant',
       content: 'I will make the file.',
       reasoning: 'A poster needs a frame.',
+      model: 'openai/gpt-5',
       toolCalls: [create]
     },
     { role: 'tool', toolCallId: 'c1', content: '{"fileId":"f","pageId":"p"}' },
@@ -150,6 +153,7 @@ describe('buildChatTranscript', () => {
       {
         kind: 'assistant',
         thinking: ['A poster needs a frame.', 'I will make the file.'],
+        model: 'openai/gpt-5',
         steps: [{ id: 'c1', label: 'Create the file "Poster"', status: 'done', fileId: 'f' }],
         answer: ''
       },
