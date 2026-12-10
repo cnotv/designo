@@ -530,8 +530,10 @@ directly. `imageFit` says how the picture meets the node's box, worked out once 
 `@designo/core` for the editor's renderers; SVG maps it to `preserveAspectRatio`, and the PDF draws
 a picture that is not stretched through the rasteriser. A renderer that cannot read the picture
 draws the node's fill. The SVG exporter takes
-a `getImageHref` option and the PDF exporter a `getImageBytes` one; the MCP server fills both from
-the store, and the editor draws from `/api/files/assets` through an in-memory cache.
+a `getImageHref` option and the PDF exporter a `getImageBytes` one. `toImageLookups` in
+`@designo/exporter` builds both from loaded pictures: the MCP server loads them from the store, and
+the editor's export from the tab or `/api/files/assets`. The editor's canvas draws from the same
+places through an in-memory cache.
 
 ## Agent skills
 
