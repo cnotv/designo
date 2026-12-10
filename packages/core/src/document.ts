@@ -3,6 +3,7 @@ import {
   CURRENT_FORMAT_VERSION,
   DEFAULT_NODE_PROPERTIES
 } from './defaults.ts'
+import { checkArtboardNesting, checkBecomesArtboard } from './artboards.ts'
 import {
   checkCreateInstance,
   checkMakeComponent,
@@ -202,6 +203,8 @@ const applyCreate = (
     parentId: operation.parentId,
     order: operation.order ?? nextSiblingOrder(document, operation.parentId)
   }
+  const artboardProblem = checkArtboardNesting(document, node, operation.parentId)
+  if (artboardProblem) return failure(artboardProblem)
   return withValidNode(
     document,
     withStyleLinksAfterPatch(node, undefined, operation.properties ?? {})
@@ -281,7 +284,9 @@ const applyUpdate = (
   const problem =
     (operation.patch.isComponent && !node.isComponent
       ? checkMakeComponent(document, updated)
-      : undefined) ?? checkRepeat(document, updated)
+      : undefined) ??
+    checkRepeat(document, updated) ??
+    checkBecomesArtboard(document, node, updated)
   if (problem) return failure(problem)
   const withOverrides = withOverridesAfterPatch(document, updated, operation.patch)
   return withValidNode(document, withStyleLinksAfterPatch(withOverrides, node, operation.patch))
@@ -345,6 +350,8 @@ const applyMove = (
   if (getSubtreeIds(document, operation.id).includes(operation.parentId)) {
     return failure(`Node ${operation.id} cannot move inside itself`)
   }
+  const artboardProblem = checkArtboardNesting(document, node, operation.parentId)
+  if (artboardProblem) return failure(artboardProblem)
   const movedNode: DesignNode = { ...node, parentId: operation.parentId }
   if (operation.order === undefined) {
     return withNodes(document, {

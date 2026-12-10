@@ -82,15 +82,14 @@ shots, put a quiet page before the ending, and keep faces away from the text are
 This skill is served by the Designo server, so it matches the tools you are connected to. Read the
 `apply_ops` description once for the exact operation names, then use these:
 
-- Pages: `createPage` and `reorderPage`; give a frame `pdfPage` to print it, `bleed` and `guides` on the frame.
+- Pages: one design page per product page (`createPage`, `reorderPage`), each holding one artboard frame with `pdfPage`, `bleed` and `guides`. Never put an artboard inside another; `designo-components` explains how pages, artboards and components fit.
 - Palette and type: `setVariable` for each palette colour and `setTextStyle` for each text style, then `bindings` and `textStyleId` on nodes, so a palette change reaches every page.
 - Running footer and page number on the working pages: one master page (`isMaster`), `masterId` on each page, and a text with `{page}`.
 - PDF metadata: `updateMetadata` with title, author, subject and language.
 - Fitting and checking: `measure_text`, `get_screenshot`, `check_ats`, `export_pdf`.
 - Give every node your own id. Later operations and screenshots address nodes by id.
 
-A tool the connected version lacks gets a stated fallback, never a silent skip: no pages means one
-frame per page stacked in a column on one page with a 40 pt gap; no gradient means stepped
+A tool the connected version lacks gets a stated fallback, never a silent skip: no gradient means stepped
 rectangles for the scrim; no `export_pdf` means `export_svg` per frame. Say which fallbacks you used
 in the final report.
 

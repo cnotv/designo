@@ -276,7 +276,9 @@ designing parts once and reusing them. The components skill's repetition check t
 build a repeated part as a component, a repeated colour as a variable and a repeated footer as a
 master page, as a web design system does, and it maps those web concepts to Designo's operations.
 The diagram skill draws connectors and decision shapes as paths, nests every container's content,
-and ends with a check on the node geometry, not only a screenshot.
+and ends with a check on the node geometry, not only a screenshot. The components skill also says
+how a design fills the editor's sections: each printed page, poster or screen is its own design page
+holding one artboard, and every repeated part is a component on a component page.
 
 The built-in skill covers a short style brief, so it works alone. For deeper design craft (style
 directions, layout, colour, review), add a design skill pack next to it; the
@@ -335,7 +337,10 @@ with `update_node`. The server decides the type from the
 file's first bytes, never from a name, and refuses anything that is not one of the four.
 
 Prefer `apply_ops` for layouts: give `create` operations your own ids and later operations in
-the same batch can nest inside them. If any operation fails, nothing is saved.
+the same batch can nest inside them. If any operation fails, nothing is saved. An artboard, a frame
+with a `pdfPage`, bleed, facing, guides, `isMaster` or a `masterId`, cannot sit inside another
+artboard at any depth: a `create`, `move` or `update` that would nest one is refused. Frames that
+only lay out their children are free to nest.
 
 `get_screenshot` lets an agent check its own work. It draws SVG in Node with resvg, no browser.
 Text is shaped by the editor's own layout engine and drawn as the outlines of its glyphs, so it

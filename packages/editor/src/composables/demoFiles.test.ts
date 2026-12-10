@@ -9,6 +9,7 @@ const SAMPLE_IDS = [
   'file-a1c47f60',
   'file-e83b5a29',
   'file-b6f2c801',
+  'file-9c3e5a71',
   'file-2c9e7b64',
   'file-f40d9c57',
   'file-8b41d07a',
@@ -48,7 +49,7 @@ describe('demo files', () => {
 
   it('lists the sample files with none open, and closes one keeping its edits', () => {
     const { state, demo } = startDemo()
-    expect(state.documentSummaries.value).toHaveLength(12)
+    expect(state.documentSummaries.value).toHaveLength(13)
     expect(state.activeDocument.value).toBeUndefined()
     demo.select(PALETTE_ID)
     const edited = state.activeDocument.value
@@ -79,7 +80,7 @@ describe('demo files', () => {
   it('creates an empty file at the end of the list, leaving it to the address to open', () => {
     const { state, demo } = startDemo()
     const fileId = demo.create()
-    expect(state.documentSummaries.value).toHaveLength(13)
+    expect(state.documentSummaries.value).toHaveLength(14)
     expect(state.documentSummaries.value.at(-1)).toMatchObject({ name: 'Untitled', nodeCount: 1 })
     expect(state.selectedFileId.value).toBeUndefined()
     demo.select(fileId)

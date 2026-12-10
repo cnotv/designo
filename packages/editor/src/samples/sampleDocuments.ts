@@ -1,4 +1,5 @@
 import type { DesignDocument } from '@designo/core'
+import { createArtboardsDocument } from './artboardsDocument.ts'
 import { createBrandDocument } from './brandDocument.ts'
 import { createCodeExportDocument } from './codeExportDocument.ts'
 import { createCommentsDocument } from './commentsDocument.ts'
@@ -23,6 +24,7 @@ export const createSampleDocuments = (): DesignDocument[] => [
   createCodeExportDocument(),
   createShapesDocument(),
   createComponentsDocument(),
+  createArtboardsDocument(),
   createCommentsDocument(),
   createViewLinkDocument(),
   createTextFormattingDocument(),
