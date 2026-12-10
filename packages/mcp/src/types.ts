@@ -170,6 +170,9 @@ export interface AccountFonts {
 }
 
 /** An agent skill the server carries: what it is for and the files it holds. */
+/** The files of skill folders: each file's text by `<skill name>/<path in the skill>`. */
+export type SkillFiles = Readonly<Record<string, string>>
+
 export interface SkillSummary {
   name: string
   description: string

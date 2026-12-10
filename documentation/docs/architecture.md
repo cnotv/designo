@@ -310,9 +310,13 @@ Deployment files: `Dockerfile`, `docker-compose.yml`, `netlify.toml` and the wor
 ## AI chat
 
 `/chat` is a page of the editor that designs with the visitor's own OpenRouter key, which stays in
-the browser. The model calls two tools, `create_file` and `apply_operations`, which go through the
+the browser. The model calls `create_file` and `apply_operations`, which go through the
 same files API and `applyOperations` as the editor, so the chat is one more writer of
-`DesignOperation`s rather than a path of its own. The pure parts (requests, model ranking, the
+`DesignOperation`s rather than a path of its own. `list_skills` and `get_skill` answer from the MCP
+server's skill files, bundled into the editor by `src/lib/designoSkills.ts` and read by the same
+pure `@designo/mcp/skillFiles` the server uses, so the static demo has them too. `list_libraries`
+and `place_component` go through the files store's library client (the server, or the demo's
+files) and `createInsertLibraryOperations`, the operations the Libraries panel commits. The pure parts (requests, model ranking, the
 transcript, the history) live in `src/editing/aiChat*.ts`; the `aiChat` store holds the chat, its
 history and the request in flight, so moving between pages never ends it. The history is kept in
 localStorage and, when the account asks, in `chat-history.json` in the account's folder. The
@@ -562,7 +566,8 @@ Designo owns the knowledge of its own tools. The skills that say how to build wi
 `packages/mcp/skills/`, one folder each with a `SKILL.md` and its references, and the MCP server
 hands them out through `get_skill`. Its instructions tell an agent to load the matching skill
 first. The skill is read from the same checkout as the tools, so it always describes the version the
-agent is connected to, and someone who runs only Designo needs nothing else.
+agent is connected to, and someone who runs only Designo needs nothing else. The editor's AI chat
+bundles the same files and reads them through the same `skillFiles` module.
 
 ```
 agent ──▶ designo MCP ──▶ get_skill ──▶ packages/mcp/skills/<name>/SKILL.md

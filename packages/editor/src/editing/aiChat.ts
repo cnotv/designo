@@ -1,4 +1,11 @@
-import { applyOperations, type DesignDocument } from '@designo/core'
+import {
+  applyOperations,
+  type DesignDocument,
+  type DesignOperation,
+  type LibraryComponent
+} from '@designo/core'
+import { readSkillFile, summarizeSkills } from '@designo/mcp/skillFiles'
+import type { SkillFiles } from '@designo/mcp/types'
 import { prepareOperations } from '@designo/storage/prepareOperations'
 import { fileOperationBatchSchema } from '@designo/storage/schemas'
 import { z } from 'zod'
@@ -12,6 +19,7 @@ import type {
   ChatToolInput,
   ChatTranscriptEntry
 } from './aiChatTypes.ts'
+import { createInsertLibraryOperations } from './components.ts'
 
 export const OPENROUTER_CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions'
 export const OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models'
@@ -38,9 +46,12 @@ const DESIGN_RULES = designRulesSkill.split('---').slice(2).join('---').trim()
 export const SYSTEM_PROMPT = `You design in Designo, a Figma like tool. The user describes a design; you build it as a new file.
 Before each tool call, say in one short sentence what you are about to do.
 When the user asks to change or correct a design made earlier in this conversation, edit that file: its fileId is in the earlier tool results. Use apply_operations on the nodes that are there and never call create_file for it.
-For a new design, call create_file once, then build the layout with apply_operations in several calls of at most 30 operations each: the background and frames first, then the content section by section. It returns the ids of the nodes it created, or the reason it failed: fix it and call again.
+For a new design, first call list_skills, and when one matches the request, read it with get_skill and follow it. Skills are written for the Designo MCP server: where one names a tool you do not have, use the nearest of yours (place_component copies a library component in and places an instance of it, as import_component then a createInstance operation would).
+Then call list_libraries. Build every part a library has a component for (a button, a card, a header, a logo) with place_component rather than drawing it again; draw only what no component covers.
+Then call create_file once, then build the layout with apply_operations in several calls of at most 30 operations each: the background and frames first, then the content section by section. It returns the ids of the nodes it created, or the reason it failed: fix it and call again.
 Operations: {"kind":"create","id":"hero","type":"frame|rectangle|ellipse|text|group|path","parentId":"<page id or frame id>","properties":{...}}, {"kind":"update","id":"hero","patch":{...}}, {"kind":"move","id":"hero","parentId":"...","order":0}, {"kind":"delete","id":"hero"}.
 Properties: x, y, width, height (absolute on the page, not relative to the parent), fill (a #rrggbb colour), stroke, strokeWidth, cornerRadius, opacity, rotation, name; text nodes also text, fontSize, fontFamily, fontWeight, textAlign, lineHeight, textWrap (true for a fixed width box that wraps).
+An instance can be moved and resized with update like any node, but its contents follow the component.
 Give each create your own id so later nodes in the same batch can use it as parentId. Create parents before children. Keep text inside its frame.
 When the design is done, say in one or two sentences what you made.
 
@@ -73,6 +84,62 @@ export const CHAT_TOOLS = [
           operations: { type: 'array', items: { type: 'object' } }
         },
         required: ['fileId', 'operations']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'list_skills',
+      description: 'List the Designo skills: how to build a template, a component set and more.',
+      parameters: { type: 'object', properties: {} }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_skill',
+      description: 'Read a skill, or one of the files it lists. Follow it.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'The skill name, as list_skills gives it' },
+          file: { type: 'string', description: 'A file of the skill; SKILL.md when left out' }
+        },
+        required: ['name']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'list_libraries',
+      description:
+        'List the files whose components can be placed in a design, each with its components.',
+      parameters: { type: 'object', properties: {} }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'place_component',
+      description:
+        'Place an instance of a library component in a file, copying the component in first. Returns the instance id.',
+      parameters: {
+        type: 'object',
+        properties: {
+          fileId: { type: 'string', description: 'The file to place it in' },
+          sourceFileId: { type: 'string', description: 'The library file, from list_libraries' },
+          componentId: { type: 'string', description: 'The component, from list_libraries' },
+          accountId: {
+            type: 'string',
+            description: 'The account of the library, when list_libraries gives one'
+          },
+          parentId: { type: 'string', description: 'The page or frame to place it in' },
+          x: { type: 'number' },
+          y: { type: 'number' }
+        },
+        required: ['fileId', 'sourceFileId', 'componentId', 'parentId', 'x', 'y']
       }
     }
   }
@@ -184,11 +251,47 @@ export const readChatCompletion = (status: number, body: unknown): ChatCompletio
   }
 }
 
-const createFileInputSchema = z.object({ name: z.string().trim().min(1).max(200) })
-const applyOperationsInputSchema = z.object({
-  fileId: z.string().min(1),
-  operations: z.array(z.record(z.string(), z.unknown())).min(1)
-})
+const identifierSchema = z.string().min(1)
+
+// Each tool's arguments, read into what the chat runs. A tool with no arguments takes whatever came.
+const toolInputSchemas: Readonly<Record<ChatToolInput['name'], z.ZodType<ChatToolInput>>> = {
+  create_file: z
+    .object({ name: z.string().trim().min(1).max(200) })
+    .transform(({ name }) => ({ name: 'create_file' as const, fileName: name })),
+  apply_operations: z
+    .object({
+      fileId: identifierSchema,
+      operations: z.array(z.record(z.string(), z.unknown())).min(1)
+    })
+    .transform((input) => ({ name: 'apply_operations' as const, ...input })),
+  list_skills: z.unknown().transform(() => ({ name: 'list_skills' as const })),
+  get_skill: z
+    .object({ name: identifierSchema, file: identifierSchema.optional() })
+    .transform(({ name, file }) => ({
+      name: 'get_skill' as const,
+      skillName: name,
+      ...(file ? { file } : {})
+    })),
+  list_libraries: z.unknown().transform(() => ({ name: 'list_libraries' as const })),
+  place_component: z
+    .object({
+      fileId: identifierSchema,
+      sourceFileId: identifierSchema,
+      componentId: identifierSchema,
+      accountId: identifierSchema.optional(),
+      parentId: identifierSchema,
+      x: z.number(),
+      y: z.number()
+    })
+    .transform(({ sourceFileId, componentId, accountId, ...rest }) => ({
+      name: 'place_component' as const,
+      source: { fileId: sourceFileId, componentId, ...(accountId ? { accountId } : {}) },
+      ...rest
+    }))
+}
+
+const isToolName = (name: string): name is ChatToolInput['name'] =>
+  Object.hasOwn(toolInputSchemas, name)
 
 const parseJson = (text: string): unknown => {
   try {
@@ -208,15 +311,11 @@ export const readToolInput = (
   name: string,
   argumentsJson: string
 ): { ok: true; input: ChatToolInput } | { ok: false; message: string } => {
-  const parsed = parseJson(argumentsJson)
-  const create = name === 'create_file' && createFileInputSchema.safeParse(parsed)
-  if (create && create.success) {
-    return { ok: true, input: { name: 'create_file', fileName: create.data.name } }
-  }
-  const apply = name === 'apply_operations' && applyOperationsInputSchema.safeParse(parsed)
-  if (apply && apply.success)
-    return { ok: true, input: { name: 'apply_operations', ...apply.data } }
-  return { ok: false, message: `The arguments of ${name} are not valid. Check the tool's schema.` }
+  if (!isToolName(name)) return { ok: false, message: `There is no tool named ${name}.` }
+  const read = toolInputSchemas[name].safeParse(parseJson(argumentsJson))
+  return read.success
+    ? { ok: true, input: read.data }
+    : { ok: false, message: `The arguments of ${name} are not valid. Check the tool's schema.` }
 }
 
 const FAILURE_PREFIX = 'Failed:'
@@ -229,10 +328,30 @@ const FAILURE_PREFIX = 'Failed:'
 export const describeToolCall = (call: ChatToolCall): string => {
   const read = readToolInput(call.name, call.argumentsJson)
   if (!read.ok) return call.name
-  return read.input.name === 'create_file'
-    ? `Create the file "${read.input.fileName}"`
-    : `Apply ${read.input.operations.length} ${read.input.operations.length === 1 ? 'operation' : 'operations'}`
+  const { input } = read
+  switch (input.name) {
+    case 'create_file':
+      return `Create the file "${input.fileName}"`
+    case 'apply_operations':
+      return `Apply ${input.operations.length} ${input.operations.length === 1 ? 'operation' : 'operations'}`
+    case 'list_skills':
+      return 'List the skills'
+    case 'get_skill':
+      return `Read the skill ${input.skillName}${input.file ? `, ${input.file}` : ''}`
+    case 'list_libraries':
+      return 'List the libraries'
+    default:
+      return `Place the component ${input.source.componentId}`
+  }
 }
+
+/**
+ * The file a tool call changes, which leaves a picture of it under the step.
+ * @param input - What the model asked the tool to do.
+ * @returns The file's id; undefined for a call that changes no existing file.
+ */
+export const changedFileIdOf = (input: ChatToolInput): string | undefined =>
+  input.name === 'apply_operations' || input.name === 'place_component' ? input.fileId : undefined
 
 const createdFileIdSchema = z.object({ fileId: z.string() })
 
@@ -240,7 +359,9 @@ const createdFileIdSchema = z.object({ fileId: z.string() })
 const fileIdOfStep = (call: ChatToolCall, result: string | undefined): string | undefined => {
   const read = readToolInput(call.name, call.argumentsJson)
   if (!read.ok || result === undefined || result.startsWith(FAILURE_PREFIX)) return undefined
-  if (read.input.name === 'apply_operations') return read.input.fileId
+  const changed = changedFileIdOf(read.input)
+  if (changed) return changed
+  if (read.input.name !== 'create_file') return undefined
   const created = createdFileIdSchema.safeParse(parseJson(result))
   return created.success ? created.data.fileId : undefined
 }
@@ -443,3 +564,53 @@ export const MAX_FAILED_ROUNDS = 3
  */
 export const isFailedRound = (results: readonly string[]): boolean =>
   results.length > 0 && results.every((result) => result.startsWith('Failed:'))
+
+/**
+ * Answers list_skills and get_skill from the bundled skill files, as the MCP server answers them.
+ * @param files - The skill files.
+ * @param input - The call.
+ * @returns The answer as JSON, or the reason it failed.
+ */
+export const answerSkillTool = (
+  files: SkillFiles,
+  input: Extract<ChatToolInput, { name: 'list_skills' | 'get_skill' }>
+): string => {
+  if (input.name === 'list_skills') return JSON.stringify(summarizeSkills(files))
+  try {
+    const request = { name: input.skillName, ...(input.file ? { file: input.file } : {}) }
+    return JSON.stringify(readSkillFile(files, request))
+  } catch (failure) {
+    return `${FAILURE_PREFIX} ${failure instanceof Error ? failure.message : 'no such skill'}`
+  }
+}
+
+/**
+ * The operations that place a library component where the model asked: the component is copied
+ * into the file unless it is there already, then an instance of it is made, its corner at x and y.
+ * @param document - The file as it is.
+ * @param component - The component as its library has it.
+ * @param request - The parent, the corner, the instance id and an id for a new library page.
+ * @returns The operations, or the reason nothing can be placed.
+ */
+export const createPlaceComponentOperations = (
+  document: DesignDocument,
+  component: LibraryComponent,
+  request: { parentId: string; x: number; y: number; instanceId: string; libraryPageId: string }
+): { ok: true; operations: DesignOperation[] } | { ok: false; message: string } => {
+  if (!document.nodes[request.parentId]) {
+    return { ok: false, message: `There is no node ${request.parentId} to place it in.` }
+  }
+  const root = component.nodes.find((node) => node.id === component.componentId)
+  const { operations } = createInsertLibraryOperations(document, component, {
+    pageId: request.parentId,
+    center: {
+      x: request.x + (root?.width ?? 0) / 2,
+      y: request.y + (root?.height ?? 0) / 2
+    },
+    instanceId: request.instanceId,
+    libraryPageId: request.libraryPageId
+  })
+  return operations.length > 0
+    ? { ok: true, operations }
+    : { ok: false, message: `${component.componentId} could not be placed.` }
+}

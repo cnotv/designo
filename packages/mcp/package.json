@@ -10,7 +10,9 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./skills/*": "./skills/*"
+    "./skills/*": "./skills/*",
+    "./skillFiles": "./src/skillFiles.ts",
+    "./types": "./src/types.ts"
   },
   "scripts": {
     "start": "tsx src/main.ts",
