@@ -23,6 +23,9 @@ export type ChatCompletion =
   | { kind: 'reply'; content: string; reasoning?: string; toolCalls: readonly ChatToolCall[] }
   | { kind: 'error'; status: number; message: string }
 
+/** A model that could not answer a message, and why. */
+export type ChatModelFailure = { model: string; status: number; message: string }
+
 export type ChatToolInput =
   | { name: 'create_file'; fileName: string }
   | { name: 'apply_operations'; fileId: string; operations: readonly Record<string, unknown>[] }
