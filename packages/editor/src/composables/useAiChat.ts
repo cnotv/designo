@@ -14,6 +14,8 @@ import {
   readChatModels,
   DEFAULT_CHAT_MODEL,
   MAX_TOOL_ROUNDS,
+  MAX_FAILED_ROUNDS,
+  isFailedRound,
   OPENROUTER_CHAT_URL,
   readChatCompletion,
   readToolInput
@@ -114,20 +116,65 @@ const fetchChatModels = async (): Promise<readonly ChatModelOption[]> => {
   return response?.ok ? readChatModels(await readJson(response)) : []
 }
 
+const HTTP_REQUEST_TIMEOUT = 408
+// Free models can take long, but a reply that never comes would leave the chat waiting for good.
+const REPLY_TIMEOUT_MILLISECONDS = 120_000
+
+const isTimeout = (error: unknown): boolean =>
+  error instanceof DOMException && error.name === 'TimeoutError'
+
 const askModel = async (
   key: string,
   model: string,
-  messages: readonly ChatMessage[]
+  messages: readonly ChatMessage[],
+  stopSignal: AbortSignal
 ): Promise<ReturnType<typeof readChatCompletion>> => {
   const response = await fetch(OPENROUTER_CHAT_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-    body: JSON.stringify(buildChatRequestBody(model, messages))
-  }).catch(() => undefined)
+    body: JSON.stringify(buildChatRequestBody(model, messages)),
+    signal: AbortSignal.any([stopSignal, AbortSignal.timeout(REPLY_TIMEOUT_MILLISECONDS)])
+  }).catch((error: unknown) => (isTimeout(error) ? HTTP_REQUEST_TIMEOUT : undefined))
+  if (response === HTTP_REQUEST_TIMEOUT) {
+    const seconds = REPLY_TIMEOUT_MILLISECONDS / 1000
+    return { kind: 'error', status: response, message: `No answer within ${seconds} seconds.` }
+  }
+  if (stopSignal.aborted) return { kind: 'error', status: 0, message: 'Stopped.' }
   return response
     ? readChatCompletion(response.status, await readJson(response))
     : { kind: 'error', status: 0, message: 'OpenRouter could not be reached.' }
 }
+
+// OpenRouter's list, read once, for the picker and the free models to fall back on.
+const useChatModels = () => {
+  const models = ref<readonly ChatModelOption[]>([])
+  const loadModels = async (): Promise<readonly ChatModelOption[]> => {
+    if (models.value.length === 0) models.value = await fetchChatModels()
+    return models.value
+  }
+  return { models, loadModels }
+}
+
+const nextFreeModel = async (
+  status: number,
+  tried: readonly string[],
+  loadModels: () => Promise<readonly ChatModelOption[]>
+): Promise<string | undefined> =>
+  canTryAnotherModel(status) ? nextModel(rankFreeModels(await loadModels()), tried) : undefined
+
+const runToolCalls = (
+  toolCalls: readonly ChatToolCall[],
+  runStep: (call: ChatToolCall) => Promise<string>
+): Promise<ChatMessage[]> =>
+  Promise.all(
+    toolCalls.map(async (call) => ({
+      role: 'tool' as const,
+      toolCallId: call.id,
+      content: await runStep(call)
+    }))
+  )
+
+const FAILED_ROUNDS_MESSAGE = `Every change failed ${MAX_FAILED_ROUNDS} times in a row, so the chat stopped. Try another model, or ask again in other words.`
 
 // A setting kept in this browser; an empty value falls back.
 const useStoredText = (name: string, fallback: string) => {
@@ -152,18 +199,15 @@ export const useAiChat = () => {
   const previews = ref<Readonly<Record<string, string>>>({})
   const isBusy = ref(false)
   const error = ref<string>()
-  const models = ref<readonly ChatModelOption[]>([])
+  const { models, loadModels } = useChatModels()
   // Says which model the chat moved to, and why, after one failed.
   const notice = ref<string>()
+  // Stops the reply being waited for, and the steps after it.
+  const stopper = ref<AbortController>()
   const tabFiles: TabFiles = ref(readChatTabDocuments())
   watch(tabFiles, writeChatTabDocuments)
   // True once a file was made in the tab: there is no server file to open in the editor.
   const isTabOnly = computed(() => Object.keys(tabFiles.value).length > 0)
-
-  const loadModels = async (): Promise<readonly ChatModelOption[]> => {
-    if (models.value.length === 0) models.value = await fetchChatModels()
-    return models.value
-  }
 
   // A change that went through leaves a picture of its file under its step.
   const runStep = async (call: ChatToolCall): Promise<string> => {
@@ -179,20 +223,23 @@ export const useAiChat = () => {
 
   // Asks, runs the tools the model called, and asks again, until it answers in words. A model that
   // fails (no credit, busy, gone) gives way to the next free one, which then stays chosen.
-  const converse = async (round: number, triedModels: readonly string[]): Promise<void> => {
-    const completion = await askModel(key.value, model.value, messages.value)
+  const converse = async (
+    round: number,
+    triedModels: readonly string[],
+    failedRounds: number,
+    stopSignal: AbortSignal
+  ): Promise<void> => {
+    const completion = await askModel(key.value, model.value, messages.value, stopSignal)
     if (completion.kind === 'error') {
       const tried = [...triedModels, model.value]
-      const fallback = canTryAnotherModel(completion.status)
-        ? nextModel(rankFreeModels(await loadModels()), tried)
-        : undefined
+      const fallback = await nextFreeModel(completion.status, tried, loadModels)
       if (!fallback) {
         error.value = completion.message
         return
       }
       notice.value = describeModelSwitch(model.value, fallback, completion)
       saveModel(fallback)
-      await converse(round, tried)
+      await converse(round, tried, failedRounds, stopSignal)
       return
     }
     const { content, reasoning, toolCalls } = completion
@@ -205,15 +252,14 @@ export const useAiChat = () => {
       error.value = 'The assistant stopped after too many steps. Ask it to continue.'
       return
     }
-    const results = await Promise.all(
-      toolCalls.map(async (call) => ({
-        role: 'tool' as const,
-        toolCallId: call.id,
-        content: await runStep(call)
-      }))
-    )
+    const results = await runToolCalls(toolCalls, runStep)
     messages.value = [...messages.value, ...results]
-    await converse(round + 1, [])
+    const failed = isFailedRound(results.map((result) => result.content)) ? failedRounds + 1 : 0
+    if (failed >= MAX_FAILED_ROUNDS) {
+      error.value = FAILED_ROUNDS_MESSAGE
+      return
+    }
+    if (!stopSignal.aborted) await converse(round + 1, [], failed, stopSignal)
   }
 
   const send = async (text: string): Promise<void> => {
@@ -222,7 +268,8 @@ export const useAiChat = () => {
     error.value = undefined
     notice.value = undefined
     messages.value = [...messages.value, { role: 'user', content: text.trim() }]
-    await converse(1, [])
+    stopper.value = new AbortController()
+    await converse(1, [], 0, stopper.value.signal)
     isBusy.value = false
   }
 
@@ -252,6 +299,7 @@ export const useAiChat = () => {
     clearKey: () => saveKey(''),
     saveModel,
     send,
+    stop: () => stopper.value?.abort(),
     replaceMessages
   }
 }

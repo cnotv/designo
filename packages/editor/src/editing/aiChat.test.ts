@@ -4,6 +4,7 @@ import {
   applyChatOperations,
   canTryAnotherModel,
   describeModelSwitch,
+  isFailedRound,
   nextModel,
   rankFreeModels,
   readChatModels,
@@ -304,5 +305,13 @@ describe('describeModelSwitch', () => {
     ).toBe(
       'a could not answer (The model returned an empty reply.), so the chat switched to the free model b:free.'
     )
+  })
+})
+
+describe('isFailedRound', () => {
+  it('is true only when every call of the round failed', () => {
+    expect(isFailedRound(['Failed: no parent', 'Failed: no parent'])).toBe(true)
+    expect(isFailedRound(['Failed: no parent', '{"createdNodeIds":[]}'])).toBe(false)
+    expect(isFailedRound([])).toBe(false)
   })
 })

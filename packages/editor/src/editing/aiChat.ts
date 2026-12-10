@@ -220,7 +220,7 @@ export const describeToolCall = (call: ChatToolCall): string => {
   if (!read.ok) return call.name
   return read.input.name === 'create_file'
     ? `Create the file "${read.input.fileName}"`
-    : `Apply ${read.input.operations.length} operations`
+    : `Apply ${read.input.operations.length} ${read.input.operations.length === 1 ? 'operation' : 'operations'}`
 }
 
 const createdFileIdSchema = z.object({ fileId: z.string() })
@@ -421,3 +421,14 @@ export const describeModelSwitch = (
   const reason = failure.status === HTTP_OK ? failure.message : `status ${failure.status}`
   return `${failedModel} could not answer (${reason}), so the chat switched to the free model ${nextModelId}.`
 }
+
+export const MAX_FAILED_ROUNDS = 3
+
+/**
+ * Whether every tool call of a round failed, which a model that keeps sending what the file
+ * refuses does round after round.
+ * @param results - What each tool call of the round answered.
+ * @returns True when there were calls and all of them failed.
+ */
+export const isFailedRound = (results: readonly string[]): boolean =>
+  results.length > 0 && results.every((result) => result.startsWith('Failed:'))

@@ -49,7 +49,7 @@ joined when it is ticked. A saved chat keeps the newest preview of each file it 
 only the models that can build a design (those that call tools); search it by name or id, and the
 free ones carry a **free** badge. If the chosen model cannot answer, because the key has too little
 credit, the model is busy or it is gone, the chat moves on its own to the next free model, DeepSeek
-first, then Sonnet, then Flash, then any other, says so, and keeps that model chosen. Each reply is
+first, then Sonnet, then Flash, then any other, says so, and keeps that model chosen. While it works, **Stop** (in place of Send) ends the reply and the steps after it. A model that does not answer within two minutes counts as failed and gives way to the next free model, and the chat stops by itself when every change of three rounds in a row was refused, saying so. Each reply is
 capped at 8,192 tokens, so a key with little credit is not refused for the model's whole output
 limit.
 

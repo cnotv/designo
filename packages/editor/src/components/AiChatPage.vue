@@ -11,6 +11,7 @@ import {
   LoaderCircle,
   Plus,
   Send,
+  Square,
   Trash2
 } from 'lucide-vue-next'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
@@ -139,7 +140,7 @@ const submitPrompt = (): void => {
 
 <template>
   <TooltipProvider :delay-duration="400">
-    <div class="bg-background flex h-dvh flex-col">
+    <div class="bg-background fixed inset-0 flex flex-col overflow-hidden">
       <header
         class="flex items-center justify-between gap-2 border-b px-2 pt-[env(safe-area-inset-top)]"
       >
@@ -262,7 +263,11 @@ const submitPrompt = (): void => {
           </ul>
         </aside>
         <div class="flex min-w-0 flex-1 flex-col">
-          <main ref="transcriptElement" class="min-h-0 flex-1 overflow-y-auto" aria-live="polite">
+          <main
+            ref="transcriptElement"
+            class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto [overflow-wrap:anywhere]"
+            aria-live="polite"
+          >
             <div class="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
               <p v-if="transcript.length === 0" class="text-muted-foreground">
                 For example: a landing page hero for a coffee shop, with a headline, a button and a
@@ -401,10 +406,21 @@ const submitPrompt = (): void => {
                 @keydown.enter.exact.prevent="submitPrompt"
               />
               <Button
+                v-if="isBusy"
+                type="button"
+                size="icon-lg"
+                variant="outline"
+                aria-label="Stop"
+                @click="chat.stop()"
+              >
+                <Square />
+              </Button>
+              <Button
+                v-else
                 type="submit"
                 size="icon-lg"
                 aria-label="Send"
-                :disabled="isBusy || String(prompt).trim() === ''"
+                :disabled="String(prompt).trim() === ''"
               >
                 <Send />
               </Button>
