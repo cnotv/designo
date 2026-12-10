@@ -7,6 +7,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   'Sample: code export': ['code-card', 'code-card-actions'],
   'Sample: shapes': ['path-star', 'path-leaf', 'path-union', 'path-subtract'],
   'Sample: components': ['library-button', 'order-button', 'brand-tag', 'button-grid'],
+  'Sample: artboards': ['front-artboard', 'back-artboard', 'card', 'back-card-2'],
   'Sample: comments': ['comment-title-text', 'comment-box'],
   'Sample: scratch': ['note', 'page-background'],
   'Sample: files list': ['files-list-note', 'page-background'],

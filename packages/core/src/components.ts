@@ -229,7 +229,13 @@ const mirroredProperties = (
   isRoot: boolean,
   offset: Offset
 ): Partial<DesignNode> => {
-  const overridden = new Set(existing.overrides ?? [])
+  // An auto width text with its own words or type is drawn at its own size, which the editor
+  // measures; mirroring the component's box would undo every fit and refit it forever.
+  const keepsOwnBox = isAutoSizedText(existing) && (existing.overrides ?? []).length > 0
+  const overridden = new Set([
+    ...(existing.overrides ?? []),
+    ...(keepsOwnBox ? ['width', 'height'] : [])
+  ])
   // A link the component dropped is dropped from the copy too, or the copy would keep following it.
   const droppedLinks = STYLE_LINK_KEYS.filter((key) => key in existing && !(key in source)).map(
     (key) => [key, undefined] as const

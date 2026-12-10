@@ -554,6 +554,9 @@ linked node on the canvas shows its address. A link on part of a text is not pos
 ## Pages, units and guides
 
 Select a frame and the properties panel gains a **Page** section that makes it a printed page.
+A frame that is a printed page or a master is an artboard, and an artboard cannot sit inside another
+one: dropping one into another, or giving a page setup to a frame inside one, is refused. Give each
+printed page its own page in the **Pages** list.
 
 - **Paper size:** a preset for standard stationery, grouped into ISO paper (A0 to A7 and B0 to
   B7), US paper (Letter, Legal, Tabloid and more), envelopes (DL, C4, C5, C6 and #10) and cards

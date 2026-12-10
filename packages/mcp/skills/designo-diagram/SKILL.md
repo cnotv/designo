@@ -33,9 +33,9 @@ Nine cards drawn by hand are nine places to fix every later change.
 - Ask, or take from the file, the output: a print size (A4 is 595 x 842 pt, A3 842 x 1191 pt) or a
   screen size. A page that says A4 is an A4 frame, or a frame with the same ratio when the file
   already works at another scale. Match the size of the other pages in the file.
-- A new page of a multi page piece is its own design page (`createPage`) or a frame given its own
-  `pdfPage`, the same way the file's other pages are made. Read `get_document_tree` first and follow
-  what is there.
+- A new page of a multi page piece is its own design page (`createPage`) holding one artboard frame
+  with its own `pdfPage`. Never put it beside or inside another page's artboard; the server refuses
+  an artboard inside an artboard. `designo-components` says how pages and components fit.
 - Fit the content to the page. When it does not fit, cut or split it; never stretch the frame past
   the print size and leave the label claiming A4.
 

@@ -1,9 +1,10 @@
 ---
 name: designo-components
 description: >-
-  Use whenever a Designo design holds the same part more than once, such as a tag, label, button,
-  card, header, badge, list row or sheet of identical tiles, and before building any page,
-  template or grid of similar items. Also for designing reusable components, a component library
+  Use before building any Designo design (a poster, cheat sheet, flyer, slide, sheet, page,
+  template or grid of similar items), and whenever a design holds the same part more than once,
+  such as a tag, label, button, card, header, badge, list row or sheet of identical tiles. Says
+  how a design fills the editor's Pages and Components sections. Also for designing reusable components, a component library
   in a file, changing every copy of a part at once, reusing a component of another file, and
   keeping colours and text styles as variables instead of repeated values.
 ---
@@ -19,6 +20,25 @@ What a Designo server holds belongs to its users. To change a design, edit the e
 operations. Never delete a file, or make a new one in its place: its id, links and comments go with
 it. Edit the nodes that are there rather than removing and redrawing them. Delete only what the
 owner asks you to delete.
+
+## Pages, artboards and components
+
+The editor shows a file in three sections, and a design fills each of them:
+
+| Section    | What goes there                                                  | Made with                                          |
+| ---------- | ---------------------------------------------------------------- | -------------------------------------------------- |
+| Pages      | One design page per printed page, poster, sheet, screen or slide | `createPage`, named for what it holds              |
+| Layers     | On each design page, one artboard holding that page's content    | `create` a `frame` on the page, sized and printed  |
+| Components | Every part that appears twice, on a component page               | `createPage` with `isComponentPage`, `isComponent` |
+
+An artboard is a frame that is a page: it has a `pdfPage`, a bleed, facing, guides, `isMaster` or
+a `masterId`. Two posters are two design pages with one artboard each, never two artboards side by
+side on one page, and never one inside the other: the server refuses an artboard inside an
+artboard, at any depth. Inside an artboard, a frame only lays out its children (a row or column
+with `layoutMode`, a card, a repeat); a set of shapes that moves together is a `group`.
+
+Before you report done, `get_document_tree` from each page: the design pages match the printed
+pages, each holds one artboard, and a design with any repeat has a component page.
 
 ## The rule: define once, place many
 

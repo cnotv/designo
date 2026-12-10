@@ -58,7 +58,8 @@ The learner draws each study on its own, so a whole frame is not a reference.
 
 ## 3. Lay out the sheet in Designo
 
-- One page per five studies, A4 (595 x 842), a frame with `pdfPage` per page.
+- One design page (`createPage`) per five studies, each holding one A4 (595 x 842) artboard frame
+  with `pdfPage`; never several sheets on one design page, nor one inside another.
 - A `row` component: a narrow number column, a reference slot, then three attempt boxes. Three is
   the default: copy it, then redraw it from memory or at a new angle. Offer four or five.
 - A `header` component with the column titles, a repeating frame (`repeatOf`, `repeatCount` 5,

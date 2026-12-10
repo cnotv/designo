@@ -157,6 +157,16 @@ describe('overrides', () => {
     expect(instanceTitle(back)?.overrides).toEqual([])
   })
 
+  it('keeps the measured box of a text with its own words, so a refit is not undone', () => {
+    const fitted = unwrap(
+      applyOperations(overridden, [
+        { kind: 'update', id: 'copy:title', patch: { width: 99, height: 22 } },
+        { kind: 'update', id: 'card', patch: { fill: '#eeeeee' } }
+      ])
+    )
+    expect(instanceTitle(fitted)).toMatchObject({ width: 99, height: 22, overrides: ['text'] })
+  })
+
   it('resets overrides to the component values', () => {
     const reset = unwrap(applyOperation(overridden, { kind: 'resetOverrides', id: 'copy' }))
     expect(instanceTitle(reset)).toMatchObject({ text: 'Title', overrides: [] })

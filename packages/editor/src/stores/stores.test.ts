@@ -149,7 +149,7 @@ describe('files store', () => {
 
   it('lists the bundled samples when no server answers, with none open', async () => {
     const files = await openDemo()
-    expect(files.documentSummaries).toHaveLength(12)
+    expect(files.documentSummaries).toHaveLength(13)
     expect(files.activeDocument).toBeUndefined()
   })
 
