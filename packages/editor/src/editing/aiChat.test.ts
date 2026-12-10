@@ -39,6 +39,17 @@ describe('buildChatRequestBody', () => {
       { role: 'tool', tool_call_id: 'call-1' }
     ])
   })
+  it('sends the rules of the designo-rules skill with every request, a correction included', () => {
+    const correction = buildChatRequestBody('model-x', [
+      { role: 'user', content: 'a poster' },
+      { role: 'assistant', content: 'Done.', toolCalls: [] },
+      { role: 'user', content: 'fix the PDF export' }
+    ])
+    const [system] = correction.messages as { content: string }[]
+    expect(system?.content).toContain('Never write a character no font has')
+    expect(system?.content).toContain('never call create_file for it')
+    expect(system?.content).not.toContain('name: designo-rules')
+  })
 })
 
 describe('readChatCompletion', () => {
