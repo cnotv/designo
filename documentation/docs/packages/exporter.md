@@ -17,6 +17,9 @@ bytes with pdfkit.
 - **Code**: `exportNodeToCode(document, nodeId, target, options)` returns files for `html`, `vue`,
   `react` or `js`. It builds a tree of elements and a stylesheet (`code/`), so the markup follows
   the layers and auto layout instead of one absolute box per node.
+- **Pictures**: `toImageLookups(images)` turns pictures the caller has loaded, by asset id, into
+  `getImageHref` (a data URI) for the SVG and `getImageBytes` for the PDF. Without them an image
+  node draws as its fill.
 - **PDF** (`@designo/exporter/pdf`): `exportDocumentToPdf(document, options)` writes one PDF page per
   design page, with text as real text, glyph outlines where a font cannot be embedded, links, a
   document outline, tags, and colour in RGB or CMYK (`hexToCmyk`).
@@ -52,7 +55,8 @@ const pdf = await exportDocumentToPdf(document, pdfOptions) // pdfOptions: text 
 ```
 
 `pdfOptions` needs `getTextLayout` (a text node's layout from `@designo/text`) and `getFontBytes`
-(a font file by id), and optionally `rasterizeNode` for blurred nodes; the MCP server's `export_pdf`
+(a font file by id), and optionally `rasterizeNode` for blurred nodes and `getImageBytes` for
+pictures; the MCP server's `export_pdf`
 tool (`packages/mcp/src/tools.ts`) shows how to build them. See also the
 [code export guide](../guides/code-export.md).
 

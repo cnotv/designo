@@ -1,8 +1,6 @@
 import { getSubtreeIds, type DesignDocument, type DesignNode } from '@designo/core'
+import type { LoadedImages } from '@designo/exporter'
 import { readAsset } from '@designo/storage'
-
-/** The pictures a render needs, read from the asset store. */
-export type LoadedImages = ReadonlyMap<string, { bytes: Uint8Array; mimeType: string }>
 
 const readNodePictures = async (
   dataDirectory: string,
@@ -46,23 +44,3 @@ export const loadDocumentImages = (
   dataDirectory: string,
   document: DesignDocument
 ): Promise<LoadedImages> => readNodePictures(dataDirectory, Object.values(document.nodes))
-
-/**
- * Says how the exporters reach loaded pictures: a data URI for SVG, bytes for PDF.
- * @param images - The pictures a render needs.
- * @returns The two lookups the exporters take.
- */
-export const toImageLookups = (
-  images: LoadedImages
-): {
-  getImageHref: (assetId: string) => string | undefined
-  getImageBytes: (assetId: string) => Uint8Array | undefined
-} => ({
-  getImageHref: (assetId) => {
-    const image = images.get(assetId)
-    return image
-      ? `data:${image.mimeType};base64,${Buffer.from(image.bytes).toString('base64')}`
-      : undefined
-  },
-  getImageBytes: (assetId) => images.get(assetId)?.bytes
-})

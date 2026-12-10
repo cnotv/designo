@@ -166,3 +166,12 @@ export interface CodeExportOptions {
    */
   getImageSource?: (assetId: string) => string | undefined
 }
+
+/** The pictures a render needs, by asset id, with the media type each is encoded in. */
+export type LoadedImages = ReadonlyMap<string, { bytes: Uint8Array; mimeType: string }>
+
+/** How the SVG and PDF writers reach stored pictures. */
+export interface ImageLookups {
+  getImageHref: (assetId: string) => string | undefined
+  getImageBytes: (assetId: string) => Uint8Array | undefined
+}

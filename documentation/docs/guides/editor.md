@@ -476,8 +476,8 @@ stretched to the layer's box by default; the **Fit** choice in its properties ch
 GIF on the canvas to place it under the pointer. **Replace image** in its properties swaps the picture. A picture that has not loaded yet shows the layer's fill.
 
 The file is kept once under the hash of its bytes in `assets/` in the data directory, however
-many layers use it. Pictures need the server: the static demo has no store, so its button is off.
-SVG and PDF export and `get_screenshot` include pictures. The PDF embeds a stretched PNG or JPEG as
+many layers use it. The static demo has no store, so it keeps a picture in the tab until the page
+is closed. SVG, PNG and PDF export and `get_screenshot` include pictures, from the store or the tab. The PDF embeds a stretched PNG or JPEG as
 it is and draws WebP and GIF, and any picture set to fit or fill, as images through the same rasteriser that draws a blurred layer.
 
 ## Links

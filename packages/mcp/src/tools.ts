@@ -4,6 +4,7 @@ import {
   exportNodeToCode,
   exportNodeToSvg,
   getExportBounds,
+  toImageLookups,
   type CodeFile,
   type CodeTarget,
   type OutlinedGlyph,
@@ -43,7 +44,7 @@ import {
 import { toTextLayoutRequest, type TextLayout } from '@designo/text'
 import { findTextBoxFits, inferFixedWidth } from './fitTextBoxes.ts'
 import { findOutsideParentWarnings } from './outsideParentWarnings.ts'
-import { loadDocumentImages, loadSubtreeImages, toImageLookups } from './images.ts'
+import { loadDocumentImages, loadSubtreeImages } from './images.ts'
 import { rasterizeSvgToPng } from './rasterize.ts'
 import { getAccountFonts, listUploadedFonts } from './uploadedFonts.ts'
 import type {

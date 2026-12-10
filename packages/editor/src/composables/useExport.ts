@@ -1,5 +1,12 @@
 import { resolveMasters } from '@designo/core'
-import { exportNodeToCode, exportNodeToSvg, type CodeFile } from '@designo/exporter'
+import {
+  exportNodeToCode,
+  exportNodeToSvg,
+  toImageLookups,
+  type CodeFile,
+  type ImageLookups,
+  type LoadedImages
+} from '@designo/exporter'
 import { loadTextLayout, toTextLayoutRequest } from '@designo/text'
 import { ref, watch } from 'vue'
 import type { AtsReport } from '@designo/ats'
@@ -13,6 +20,7 @@ import {
   isCodeFormat
 } from '../editing/export.ts'
 import type { ExportSettings } from '../editing/types.ts'
+import { loadPictureBlob } from '../rendering/imageCache.ts'
 import { getSharedTextRuntime } from '../rendering/text/sharedTextEngine.ts'
 import type { EditorStore } from '../stores/types.ts'
 import type { AtsModule, ExportController } from './types.ts'
@@ -83,6 +91,31 @@ const renderExport = (svg: string, settings: ExportSettings): Promise<Blob> =>
     ? Promise.resolve(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }))
     : rasterizeSvg(svg, settings.scale)
 
+// A picture that cannot be loaded is left out, so its node draws as its fill instead of failing
+// the export.
+const loadDocumentImages = async (
+  exportedDocument: NonNullable<EditorStore['document']>
+): Promise<ImageLookups> => {
+  const assetIds = new Set(
+    Object.values(exportedDocument.nodes).flatMap((node) =>
+      node.imageAsset ? [node.imageAsset] : []
+    )
+  )
+  const loaded = await Promise.all(
+    [...assetIds].map(async (assetId) => {
+      const blob = await loadPictureBlob(assetId)
+      return blob
+        ? ([
+            assetId,
+            { bytes: new Uint8Array(await blob.arrayBuffer()), mimeType: blob.type }
+          ] as const)
+        : undefined
+    })
+  )
+  const images: LoadedImages = new Map(loaded.filter((entry) => entry !== undefined))
+  return toImageLookups(images)
+}
+
 // A blurred node is an image in the PDF, drawn at the density a print needs.
 const PDF_RASTER_SCALE = 3
 
@@ -91,6 +124,7 @@ const exportPdf = async (
   { trimMarks, colorSpace }: Pick<ExportSettings, 'trimMarks' | 'colorSpace'>
 ): Promise<Blob> => {
   const runtime = getSharedTextRuntime()
+  const { getImageHref, getImageBytes } = await loadDocumentImages(exportedDocument)
   const layouts = new Map(
     await Promise.all(
       Object.values(exportedDocument.nodes)
@@ -108,8 +142,12 @@ const exportPdf = async (
     colorSpace,
     getTextLayout: (node) => layouts.get(node.id),
     getFontBytes: runtime.library.getFontBytes,
+    getImageBytes,
     rasterizeNode: async (nodeId) => {
-      const png = await rasterizeSvg(exportNodeToSvg(exportedDocument, nodeId), PDF_RASTER_SCALE)
+      const png = await rasterizeSvg(
+        exportNodeToSvg(exportedDocument, nodeId, { getImageHref }),
+        PDF_RASTER_SCALE
+      )
       return new Uint8Array(await png.arrayBuffer())
     }
   })
@@ -119,7 +157,8 @@ const exportPdf = async (
 const exportNode = async (
   settings: ExportSettings,
   exportedDocument: NonNullable<EditorStore['document']>,
-  nodeId: string
+  nodeId: string,
+  getImageHref: ImageLookups['getImageHref']
 ): Promise<void> => {
   const node = exportedDocument.nodes[nodeId]
   if (!node) return
@@ -128,7 +167,7 @@ const exportNode = async (
     await downloadCodeFiles(exportNodeToCode(exportedDocument, nodeId, format))
     return
   }
-  const svg = exportNodeToSvg(exportedDocument, nodeId)
+  const svg = exportNodeToSvg(exportedDocument, nodeId, { getImageHref })
   const blob = await renderExport(svg, settings)
   downloadBlob(blob, buildExportFileName(node.name, settings.format, settings.scale))
 }
@@ -204,10 +243,11 @@ export const useExport = (editor: EditorStore): ExportController => {
         )
         return
       }
+      const { getImageHref } = await loadDocumentImages(currentDocument)
       // One after another, because browsers drop downloads started in the same instant.
       await getExportTargetIds(currentDocument, editor.selection).reduce(
         (previous, nodeId) =>
-          previous.then(() => exportNode(settings.value, currentDocument, nodeId)),
+          previous.then(() => exportNode(settings.value, currentDocument, nodeId, getImageHref)),
         Promise.resolve()
       )
     } catch (caught) {
