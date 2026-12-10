@@ -31,6 +31,13 @@ import {
   ComboboxTrigger,
   ComboboxViewport
 } from '@/components/ui/combobox'
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -50,15 +57,17 @@ const {
   model,
   models,
   notice,
-  messages,
-  previews,
+  shownMessages,
+  shownPreviews,
+  isShowingWorkingChat,
   isTabOnly,
   isBusy,
   error,
   history,
   isSavedToAccount,
   accountError,
-  conversationId
+  conversationId,
+  shownConversationId
 } = storeToRefs(chat)
 
 const keyDraft = ref('')
@@ -96,7 +105,9 @@ const pickModel = (value: unknown): void => {
 }
 const transcriptElement = ref<HTMLElement>()
 
-const transcript = computed(() => buildChatTranscript(messages.value, previews.value))
+const transcript = computed(() => buildChatTranscript(shownMessages.value, shownPreviews.value))
+// The picture opened full size, with the file it shows.
+const enlargedPreview = ref<{ url: string; fileId: string }>()
 const editorHome = filesListLink(window.location.href)
 // One link per file, on the step that left it as it is now, rather than one on every step.
 const newestStepIds = computed(
@@ -115,7 +126,7 @@ const route = useRouteStore()
 
 // The newest step or preview is the one being waited for, so the page follows it.
 watch(
-  () => [messages.value.length, Object.keys(previews.value).length],
+  () => [shownMessages.value.length, Object.keys(shownPreviews.value).length],
   async () => {
     await nextTick()
     transcriptElement.value?.scrollTo({ top: transcriptElement.value.scrollHeight })
@@ -240,12 +251,19 @@ const submitPrompt = (): void => {
                 variant="ghost"
                 :class="[
                   'h-auto min-h-10 min-w-0 flex-1 flex-col items-start gap-0 px-2 py-1 text-left font-normal',
-                  saved.id === conversationId ? 'bg-accent' : ''
+                  saved.id === shownConversationId ? 'bg-accent' : ''
                 ]"
-                :aria-current="saved.id === conversationId ? 'true' : undefined"
+                :aria-current="saved.id === shownConversationId ? 'true' : undefined"
                 @click="openConversation(saved)"
               >
-                <span class="w-full truncate">{{ saved.title }}</span>
+                <span class="flex w-full items-center gap-1">
+                  <LoaderCircle
+                    v-if="isBusy && saved.id === conversationId"
+                    class="size-3 shrink-0 animate-spin"
+                    aria-label="Working"
+                  />
+                  <span class="truncate">{{ saved.title }}</span>
+                </span>
                 <span class="text-muted-foreground text-xs">{{ savedAt(saved.updatedAt) }}</span>
               </Button>
               <Button
@@ -312,17 +330,19 @@ const submitPrompt = (): void => {
                         Open in Designo
                       </Button>
                     </div>
-                    <a
+                    <button
                       v-if="step.previewUrl && step.fileId"
-                      :href="editorLinkOf(step.fileId)"
-                      @click="followInApp($event, () => route.openFile(step.fileId ?? ''))"
+                      type="button"
+                      class="rounded-lg"
+                      aria-label="Show the preview full size"
+                      @click="enlargedPreview = { url: step.previewUrl, fileId: step.fileId }"
                     >
                       <img
                         :src="step.previewUrl"
-                        alt="Preview of the design after this step; opens the file in the editor"
+                        alt="Preview of the design after this step"
                         class="max-h-80 w-full rounded-lg border bg-white object-contain"
                       />
-                    </a>
+                    </button>
                   </div>
                   <p v-if="entry.answer !== ''">{{ entry.answer }}</p>
                 </div>
@@ -331,12 +351,20 @@ const submitPrompt = (): void => {
                 No Designo server is behind this page, so designs are kept in this browser only,
                 where the demo editor opens them. Self-host Designo to keep them as files.
               </p>
-              <p v-if="isBusy" class="text-muted-foreground flex items-center gap-2">
+              <p
+                v-if="isBusy && isShowingWorkingChat"
+                class="text-muted-foreground flex items-center gap-2"
+              >
                 <LoaderCircle class="size-4 animate-spin" />
                 Designing
               </p>
-              <p v-if="notice" class="text-muted-foreground">{{ notice }}</p>
-              <Alert v-if="error" variant="destructive" role="alert">
+              <p v-else-if="isBusy" class="text-muted-foreground">
+                Another chat is still working. You can write here once it is done, or stop it.
+              </p>
+              <p v-if="notice && isShowingWorkingChat" class="text-muted-foreground">
+                {{ notice }}
+              </p>
+              <Alert v-if="error && isShowingWorkingChat" variant="destructive" role="alert">
                 <CircleAlert />
                 <AlertDescription>{{ error }}</AlertDescription>
               </Alert>
@@ -431,5 +459,31 @@ const submitPrompt = (): void => {
         </div>
       </div>
     </div>
+    <Dialog
+      :open="enlargedPreview !== undefined"
+      @update:open="(open) => (enlargedPreview = open ? enlargedPreview : undefined)"
+    >
+      <DialogContent class="max-h-[90dvh] sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>Preview</DialogTitle>
+        </DialogHeader>
+        <img
+          v-if="enlargedPreview"
+          :src="enlargedPreview.url"
+          alt="The design full size"
+          class="max-h-[70dvh] w-full rounded-lg border bg-white object-contain"
+        />
+        <DialogFooter v-if="enlargedPreview">
+          <Button
+            as="a"
+            :href="editorLinkOf(enlargedPreview.fileId)"
+            @click="followInApp($event, () => route.openFile(enlargedPreview?.fileId ?? ''))"
+          >
+            <ExternalLink />
+            Open in Designo
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </TooltipProvider>
 </template>

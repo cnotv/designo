@@ -40,7 +40,8 @@ kept in this browser's local storage and goes only to OpenRouter, never to the D
 
 **History** keeps each conversation from its first message, saved again after every step, listed beside the chat (behind the **History** button on a
 phone) under its first question; tap one to read it again and carry on, **New chat** starts
-another, and the bin deletes one. The list is stored only in this browser. A signed-in account can
+another, and the bin deletes one. A chat that is working keeps working while you read or start
+another (a spinner marks it in the list); you can write in another once it is done. The list is stored only in this browser. A signed-in account can
 tick **Save to my account** to keep it on the server too, in `chat-history.json` in the account's
 folder, so it follows the account to other devices; the browser's list and the account's are
 joined when it is ticked. A saved chat keeps the newest preview of each file it made.
@@ -56,12 +57,12 @@ limit.
 Describe a design and the assistant creates a new file in your account and builds it with the same
 operations an agent uses through the MCP server. The page shows each step as it happens (a spinner
 while it runs, a tick when it is done), a **Thinking** section with what the model said while it
-worked, and after each change a preview of the file as it stands. **Open in Designo**, on the newest step of each file, or a tap on a preview, opens that file in the editor.
+worked, and after each change a preview of the file as it stands. **Open in Designo**, on the newest step of each file, opens that file in the editor; a tap on a preview shows it full size, with **Open in Designo** under it.
 
 On the static demo, with no Designo server behind it, the chat still works: it keeps its designs in
 this browser (the newest twenty, in its local storage), says so on the page, and the demo editor
 lists them beside the samples, so **Open in Designo** opens them there too. Edits made in the demo
-editor stay in that tab.
+editor stay in that tab, and the demo editor takes each newer copy the chat makes of its files.
 
 ### Install it as an app
 
