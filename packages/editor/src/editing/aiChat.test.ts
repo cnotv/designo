@@ -234,6 +234,32 @@ describe('applyChatOperations', () => {
       applyChatOperations(empty, [{ kind: 'delete', id: 'missing' }], generateId)
     ).toMatchObject({ ok: false })
   })
+
+  it('refuses a second printed page beside another on one page', () => {
+    const spread = (id: string, parentId: string, pdfPage: number): Record<string, unknown> => ({
+      kind: 'create',
+      id,
+      type: 'frame',
+      parentId,
+      properties: { pdfPage }
+    })
+    const crowded = applyChatOperations(
+      empty,
+      [spread('one', 'page-1', 1), spread('two', 'page-1', 2)],
+      generateId
+    )
+    expect(crowded).toMatchObject({ ok: false, message: expect.stringContaining('createPage') })
+    const tidy = applyChatOperations(
+      empty,
+      [
+        spread('one', 'page-1', 1),
+        { kind: 'createPage', id: 'page-2' },
+        spread('two', 'page-2', 2)
+      ],
+      generateId
+    )
+    expect(tidy.ok).toBe(true)
+  })
 })
 
 describe('models', () => {

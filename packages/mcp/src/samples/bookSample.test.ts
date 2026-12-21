@@ -12,6 +12,15 @@ describe('createBookSampleDocument', () => {
     expect(nodes.board?.pdfPage).toBeNull()
   })
 
+  it('puts each numbered frame on a design page of its own', () => {
+    const { nodes } = createBookSampleDocument()
+    const pagesOfFrames = Object.values(nodes)
+      .filter((node) => node.pdfPage !== null)
+      .map((node) => node.parentId)
+    expect(new Set(pagesOfFrames).size).toBe(BOOK_SAMPLE_PAGE_COUNT)
+    expect(pagesOfFrames.every((pageId) => pageId && nodes[pageId]?.type === 'page')).toBe(true)
+  })
+
   it('exports one PDF page for each numbered frame', async () => {
     const document = createBookSampleDocument()
     const bytes = await exportDocumentToPdf(

@@ -693,8 +693,9 @@ The Export section sits at the bottom of the properties panel.
   CSS, or a `create<Name>.js` function and its CSS. Auto-layout frames become flex boxes. The
   **Code card** below the palette is one to try it on. See [Exporting code](code-export.md).
 - **A file to try it on:** `pnpm sample:book` writes `book-sample` to the data directory: twelve
-  numbered page frames laid out on one canvas, and an art direction board with no number. Its
-  PDF has twelve pages and no board. It is rewritten each time it runs, so edit a copy.
+  design pages, each holding one numbered page frame, after an **Art direction** page with a board
+  that has no number. Its PDF has twelve pages and no board. It is rewritten each time it runs, so
+  edit a copy.
 - **Shortcut:** Shift Ctrl/Cmd E exports again with the last-used format and scale.
 
 ![Selecting the two page frames of the sample file; the PDF page field shows 1 and 2](/img/pdf-pages.gif)

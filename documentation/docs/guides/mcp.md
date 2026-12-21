@@ -156,10 +156,16 @@ A `move` operation's `order` puts the node in front of a sibling that holds the 
 sibling and the ones above it shift up by one. So `0` inserts at the front of a parent whose first
 child has order 0, and a number past the end puts the node last. Each page is its own coordinate space and its own page of the PDF.
 
+Each printed page, poster or slide goes on a design page of its own, made with `createPage`, as one
+artboard: a frame with a `pdfPage`, a bleed, facing, guides or a `masterId`. A batch that would set
+a second artboard beside another on one design page is refused, naming the page, and nothing is
+saved; a master (`isMaster`) is not counted. A file that already holds several on one page stays
+editable, but no artboard can be added to that page. The editor's AI chat follows the same rule.
+
 `export_pdf` takes a `fileId` and returns the whole file as one PDF, in an embedded resource of
 type `application/pdf`. Frames with a `pdfPage` (a whole number from 1) are its pages, in that order,
-each as large as its frame and clipped to it; this is how a book laid out as spreads on one canvas
-becomes a PDF of those spreads, and anything on the canvas outside them is left out. A file with
+each as large as its frame and clipped to it, wherever they sit; a frame without one, such as an
+art direction board, is left out. A file with
 no such frame gets a page for each page in the file, in order, each as large as its visible
 content. One design unit is a point. Text is selectable and set in its embedded fonts, broken into
 lines where the editor breaks it; a node with blur or a shadow is an image. It fails, naming the

@@ -34,7 +34,8 @@ The editor shows a file in three sections, and a design fills each of them:
 An artboard is a frame that is a page: it has a `pdfPage`, a bleed, facing, guides, `isMaster` or
 a `masterId`. Two posters are two design pages with one artboard each, never two artboards side by
 side on one page, and never one inside the other: the server refuses an artboard inside an
-artboard, at any depth. Inside an artboard, a frame only lays out its children (a row or column
+artboard, at any depth, and refuses a second artboard beside another on one design page (a master
+is not counted). Inside an artboard, a frame only lays out its children (a row or column
 with `layoutMode`, a card, a repeat); a set of shapes that moves together is a `group`.
 
 Before you report done, `get_document_tree` from each page: the design pages match the printed

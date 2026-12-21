@@ -13,6 +13,8 @@ import {
 import { exportDocumentToPdf } from '@designo/exporter/pdf'
 import {
   DEFAULT_NODE_PROPERTIES,
+  applyOperations,
+  checkOneArtboardPerPage,
   createDocument,
   getBooleanOperations,
   getNodeTree,
@@ -34,6 +36,7 @@ import {
   applyOperationsToFile,
   listDocuments,
   operationBatchSchema,
+  prepareOperations,
   readDocument,
   writeDocument,
   type AppliedBatch,
@@ -78,25 +81,44 @@ export const listFilesTool = (context: DesignoToolContext): Promise<DocumentSumm
 export const listFontsTool = (context: DesignoToolContext): Promise<UploadedFontSummary[]> =>
   listUploadedFonts(context.dataDirectory)
 
+// Agents tend to lay a book or a set of posters out side by side on one page; the editor's Pages
+// section is where printed pages go, so a batch that crowds a page is refused before it is saved.
+// The dry run makes its own ids, so the ids the real batch gets are the same as without it.
+const refuseCrowdedPage = async (
+  context: DesignoToolContext,
+  fileId: string,
+  operations: readonly OperationInput[]
+): Promise<void> => {
+  const before = await readDocument(context.dataDirectory, fileId)
+  const prepared = prepareOperations(operations, (prefix) => `${prefix}-${crypto.randomUUID()}`)
+  const result = applyOperations(before, prepared.operations)
+  // A batch that fails anyway reports its own error from the real apply.
+  const problem = result.ok ? checkOneArtboardPerPage(before, result.document) : undefined
+  if (problem) throw new Error(problem)
+}
+
 /**
  * Applies a batch through the live room when the server has one, so the people on the file see
- * the change at once and the hub is the only writer; straight to the file otherwise.
+ * the change at once and the hub is the only writer; straight to the file otherwise. A batch that
+ * would set a second printed page beside another on one design page is refused.
  * @param context - Where files live, how ids are made, and the live hub if any.
  * @param fileId - The file to change.
  * @param operations - The changes, in order, already validated.
  * @returns The saved document and the ids of the nodes the batch created.
  */
-export const applyBatch = (
+export const applyBatch = async (
   context: DesignoToolContext,
   fileId: string,
   operations: readonly OperationInput[]
-): Promise<AppliedBatch> =>
-  (context.sync?.applyOperations ?? applyOperationsToFile)(
+): Promise<AppliedBatch> => {
+  await refuseCrowdedPage(context, fileId, operations)
+  return (context.sync?.applyOperations ?? applyOperationsToFile)(
     context.dataDirectory,
     fileId,
     operations,
     context.generateId
   )
+}
 
 /**
  * Creates an empty file with one page.
