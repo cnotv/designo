@@ -15,6 +15,7 @@ import PanelToggle from './PanelToggle.vue'
 import PropertiesPanel from './PropertiesPanel.vue'
 import TextEditOverlay from './TextEditOverlay.vue'
 import { useIsNarrow } from '../composables/useIsNarrow.ts'
+import { panBy } from '../editing/viewport.ts'
 import { useEditorShortcuts } from '../composables/useEditorShortcuts.ts'
 import { useCanvasInteractionStore } from '../stores/canvasInteraction.ts'
 import { useEditorStore } from '../stores/editor.ts'
@@ -61,6 +62,17 @@ watch(isLeftPanelOpen, (open) => {
 })
 watch(isRightPanelOpen, (open) => {
   if (open && isNarrow.value) isLeftPanelOpen.value = false
+})
+// A sheet covers the lower part of the screen, so the view moves up by half its height to keep what
+// was in the middle in sight, and back down once no sheet is open. Matches the sheet's 55dvh.
+const SHEET_SHARE_OF_SCREEN = 0.55
+const HALF = 2
+const isSheetOpen = computed(
+  () => isNarrow.value && (isLeftPanelOpen.value || isRightPanelOpen.value)
+)
+watch(isSheetOpen, (open) => {
+  const lift = (window.innerHeight * SHEET_SHARE_OF_SCREEN) / HALF
+  editor.setViewport(panBy(editor.viewport, 0, open ? -lift : lift))
 })
 const sideColumn = (isOpen: boolean, width: string): string =>
   isOpen && !isNarrow.value ? width : '0px'
