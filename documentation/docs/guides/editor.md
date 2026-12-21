@@ -118,12 +118,14 @@ server, new files and names live in this tab only.
 
 ## On a phone
 
-On a screen narrower than 768 px the canvas takes the whole width. The two panel buttons in the
-toolbar open the sidebars as drawers over it; touching the canvas closes them.
+On a screen narrower than 768 px the canvas takes the whole width, with the drawing tools in a bar
+along the bottom, within reach of a thumb. The buttons at the two ends of that bar open the left
+panel (**Pages and layers**) and the right panel (**Properties**) as sheets over the lower half of
+the screen. One sheet shows at a time. The canvas above a sheet still answers: tap a layer to select
+it and the properties sheet shows it. Close a sheet with its close button, by swiping it down, or
+with the button that opened it.
 
-- **Toolbar:** Move, Hand and Frame share one button, which shows the one used last. Undo and Redo
-  share another: it undoes while there is something to undo, then redoes. Press and hold it to
-  choose either.
+- **Top bar:** **Undo** and **Redo**, the AI chat and the settings button.
 - **Settings:** **Zoom to fit**, **Share** and the theme choice sit under the settings button. The
   account button shows only its icon; your name and email are inside its menu.
 - **Select, move, draw:** one finger, as the mouse does. With **Hand**, one finger pans.

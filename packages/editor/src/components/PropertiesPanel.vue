@@ -352,7 +352,7 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
 </script>
 
 <template>
-  <section class="flex flex-col gap-3 p-3" aria-label="Properties">
+  <section class="flex flex-col gap-2 p-2" aria-label="Properties">
     <template v-if="node">
       <NodeRoleNotice :node-id="node.id" />
       <AlignmentControls />
