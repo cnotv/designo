@@ -1,5 +1,6 @@
 import {
   applyOperations,
+  checkOneArtboardPerPage,
   type DesignDocument,
   type DesignOperation,
   type LibraryComponent
@@ -376,6 +377,8 @@ export const buildChatTranscript = (
 /**
  * Applies the operations of a chat step to a document held in the tab, as the server would to a
  * file: checked by the same schema, nothing applied if one fails. The static demo has no server.
+ * Also checks a copy of a server file before it is sent, since the server takes any batch a person
+ * could make: two printed pages on one design page are refused, as the MCP server refuses them.
  * @param document - The document as it is.
  * @param operations - The operations as the model wrote them.
  * @param generateId - Makes ids for created nodes that came without one.
@@ -395,9 +398,11 @@ export const applyChatOperations = (
   }
   const prepared = prepareOperations(parsed.data, generateId)
   const result = applyOperations(document, prepared.operations)
-  return result.ok
-    ? { ok: true, document: result.document, createdNodeIds: prepared.createdNodeIds }
-    : { ok: false, message: result.error }
+  if (!result.ok) return { ok: false, message: result.error }
+  const crowded = checkOneArtboardPerPage(document, result.document)
+  return crowded
+    ? { ok: false, message: crowded }
+    : { ok: true, document: result.document, createdNodeIds: prepared.createdNodeIds }
 }
 
 const HTTP_UNAUTHORIZED = 401

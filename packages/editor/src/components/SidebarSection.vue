@@ -33,7 +33,9 @@ const isOpen = useLocalStorage(
     :aria-label="title"
   >
     <div
-      :class="cn('flex shrink-0 items-center justify-between gap-1 px-1 py-1', isInset && '-mx-3')"
+      :class="
+        cn('flex shrink-0 items-center justify-between gap-1 px-1 py-0.5', isInset && '-mx-2')
+      "
     >
       <h2 class="flex min-w-0 items-center">
         <CollapsibleTrigger as-child>

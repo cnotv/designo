@@ -394,6 +394,29 @@ describe('MCP tools', () => {
     expect((await getNodeTool(context, { fileId, nodeId: 'jp' })).height).toBe(10)
   })
 
+  it('refuses a second printed page beside another on one page, and takes it on a page of its own', async () => {
+    const { fileId, pageId } = await createFileTool(context, { name: 'Book' })
+    const spread = (id: string, parentId: string, pdfPage: number) => ({
+      kind: 'create' as const,
+      id,
+      type: 'frame' as const,
+      parentId,
+      properties: { width: 480, height: 480, pdfPage }
+    })
+    await applyOperationsTool(context, { fileId, operations: [spread('one', pageId, 1)] })
+    await expect(
+      applyOperationsTool(context, { fileId, operations: [spread('two', pageId, 2)] })
+    ).rejects.toThrow('createPage')
+    expect((await readDocument(context.dataDirectory, fileId)).nodes.two).toBeUndefined()
+    await applyOperationsTool(context, {
+      fileId,
+      operations: [{ kind: 'createPage', id: 'back-page' }, spread('two', 'back-page', 2)]
+    })
+    expect((await readDocument(context.dataDirectory, fileId)).nodes.two?.parentId).toBe(
+      'back-page'
+    )
+  })
+
   it('saves nothing when one operation in the batch fails', async () => {
     const { fileId, pageId } = await createFileTool(context, { name: 'Atomic' })
     await expect(
@@ -616,10 +639,11 @@ describe('export tools', () => {
           parentId: pageId,
           properties: { width: 100, height: 100, pdfPage: 1 }
         },
+        { kind: 'createPage', id: 'second-page' },
         {
           kind: 'create',
           type: 'frame',
-          parentId: pageId,
+          parentId: 'second-page',
           properties: { x: 200, width: 100, height: 100, pdfPage: 2 }
         }
       ]
@@ -711,11 +735,12 @@ describe('export tools', () => {
           parentId: pageId,
           properties: { x: 0, y: 0, width: 900, height: 900 }
         },
+        { kind: 'createPage', id: 'back' },
         {
           kind: 'create',
           id: 'second',
           type: 'frame',
-          parentId: pageId,
+          parentId: 'back',
           properties: { x: 1000, y: 0, width: 300, height: 150, pdfPage: 2 }
         },
         {
@@ -815,11 +840,11 @@ describe('export tools', () => {
 
   it("export_svg draws a master on each page that uses it, with that page's number", async () => {
     const { fileId, pageId } = await createFileTool(context, { name: 'Master' })
-    const frame = (id: string, x: number) => ({
+    const frame = (id: string, x: number, parentId = pageId) => ({
       kind: 'create' as const,
       id,
       type: 'frame' as const,
-      parentId: pageId,
+      parentId,
       properties: { x, y: 0, width: 100, height: 100 }
     })
     await applyOperationsTool(context, {
@@ -835,7 +860,8 @@ describe('export tools', () => {
           properties: { x: 510, y: 80, text: 'Page {page}', fontFamily: 'Inter' }
         },
         frame('one', 0),
-        frame('two', 200),
+        { kind: 'createPage', id: 'second-page' },
+        frame('two', 200, 'second-page'),
         { kind: 'update', id: 'one', patch: { masterId: 'master', pdfPage: 1 } },
         { kind: 'update', id: 'two', patch: { masterId: 'master', pdfPage: 2 } }
       ]

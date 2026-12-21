@@ -113,6 +113,11 @@ const applyToFile = async (
     tabFiles.value = { ...tabFiles.value, [fileId]: applied.document }
     return JSON.stringify({ createdNodeIds: applied.createdNodeIds })
   }
+  // The server takes any edit a person could make, so the chat's own rules are checked on a copy
+  // first: a batch that would set two printed pages on one page is refused here.
+  const serverDocument = await readServerDocument(fileId)
+  const checked = serverDocument && applyChatOperations(serverDocument, operations, createNodeId)
+  if (checked && !checked.ok) return `Failed: ${checked.message}`
   const route = `${FILES_ROUTE}/${encodeURIComponent(fileId)}/operations`
   const response = await postJson(route, { operations })
   return response?.ok ? JSON.stringify(await readJson(response)) : describeFailure(response)

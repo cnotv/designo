@@ -118,12 +118,14 @@ server, new files and names live in this tab only.
 
 ## On a phone
 
-On a screen narrower than 768 px the canvas takes the whole width. The two panel buttons in the
-toolbar open the sidebars as drawers over it; touching the canvas closes them.
+On a screen narrower than 768 px the canvas takes the whole width, with the drawing tools in a bar
+along the bottom, within reach of a thumb. The buttons at the two ends of that bar open the left
+panel (**Pages and layers**) and the right panel (**Properties**) as sheets over the lower half of
+the screen. One sheet shows at a time. The canvas above a sheet still answers: tap a layer to select
+it and the properties sheet shows it. Close a sheet with its close button, by swiping it down, or
+with the button that opened it.
 
-- **Toolbar:** Move, Hand and Frame share one button, which shows the one used last. Undo and Redo
-  share another: it undoes while there is something to undo, then redoes. Press and hold it to
-  choose either.
+- **Top bar:** **Undo** and **Redo**, the AI chat and the settings button.
 - **Settings:** **Zoom to fit**, **Share** and the theme choice sit under the settings button. The
   account button shows only its icon; your name and email are inside its menu.
 - **Select, move, draw:** one finger, as the mouse does. With **Hand**, one finger pans.
@@ -691,8 +693,9 @@ The Export section sits at the bottom of the properties panel.
   CSS, or a `create<Name>.js` function and its CSS. Auto-layout frames become flex boxes. The
   **Code card** below the palette is one to try it on. See [Exporting code](code-export.md).
 - **A file to try it on:** `pnpm sample:book` writes `book-sample` to the data directory: twelve
-  numbered page frames laid out on one canvas, and an art direction board with no number. Its
-  PDF has twelve pages and no board. It is rewritten each time it runs, so edit a copy.
+  design pages, each holding one numbered page frame, after an **Art direction** page with a board
+  that has no number. Its PDF has twelve pages and no board. It is rewritten each time it runs, so
+  edit a copy.
 - **Shortcut:** Shift Ctrl/Cmd E exports again with the last-used format and scale.
 
 ![Selecting the two page frames of the sample file; the PDF page field shows 1 and 2](/img/pdf-pages.gif)

@@ -61,3 +61,31 @@ export const checkBecomesArtboard = (
   isArtboard(after) && !isArtboard(before) && before.parentId !== null
     ? checkArtboardNesting(document, after, before.parentId)
     : undefined
+
+// Printed pages on a design page; a master is a template drawn on them, not one of them.
+const countPrintedPages = (document: DesignDocument, pageId: string): number =>
+  document.nodes[pageId]
+    ? getSubtreeNodes(document, pageId).filter((node) => isArtboard(node) && !node.isMaster).length
+    : 0
+
+/**
+ * Refuses a change that sets a second printed page beside another on one design page: each printed
+ * page, poster or slide is its own design page, so the Pages section lists them. A page that already
+ * held several stays editable; only adding to it is refused.
+ * @param before - The document before the change.
+ * @param after - The document after the change.
+ * @returns The reason it is refused, or undefined.
+ */
+export const checkOneArtboardPerPage = (
+  before: DesignDocument,
+  after: DesignDocument
+): string | undefined => {
+  const crowded = Object.values(after.nodes).find((page) => {
+    if (page.type !== 'page' || page.isComponentPage) return false
+    const count = countPrintedPages(after, page.id)
+    return count > 1 && count > countPrintedPages(before, page.id)
+  })
+  return crowded
+    ? `Page ${crowded.id} (${crowded.name}) would hold ${countPrintedPages(after, crowded.id)} artboards; give each printed page its own page with createPage`
+    : undefined
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isArtboard } from './artboards.ts'
+import { checkOneArtboardPerPage, isArtboard } from './artboards.ts'
 import { applyOperations, createDocument } from './document.ts'
 import type { DesignDocument, DesignOperation, OperationResult } from './types.ts'
 
@@ -81,5 +81,67 @@ describe('artboards', () => {
       { kind: 'update', id: 'card', patch: { name: 'Card' } }
     ])
     expect(result.ok).toBe(true)
+  })
+})
+
+describe('checkOneArtboardPerPage', () => {
+  const onePoster = unwrap(
+    applyOperations(createDocument('file', 'File', 'design'), [
+      {
+        kind: 'create',
+        id: 'poster',
+        type: 'frame',
+        parentId: 'design',
+        properties: { pdfPage: 1 }
+      }
+    ])
+  )
+  const after = (operations: DesignOperation[]): DesignDocument =>
+    unwrap(applyOperations(onePoster, operations))
+
+  it('refuses a second printed page beside the first on one design page', () => {
+    const crowded = after([
+      { kind: 'create', id: 'next', type: 'frame', parentId: 'design', properties: { pdfPage: 2 } }
+    ])
+    expect(checkOneArtboardPerPage(onePoster, crowded)).toMatch(/createPage/)
+  })
+
+  it('refuses a frame on the page turned into a second printed page', () => {
+    const crowded = after([
+      { kind: 'create', id: 'loose', type: 'frame', parentId: 'design' },
+      { kind: 'update', id: 'loose', patch: { bleed: 9 } }
+    ])
+    expect(checkOneArtboardPerPage(onePoster, crowded)).toBeDefined()
+  })
+
+  it('takes a printed page on a page of its own, a master beside a page, and layout frames', () => {
+    const tidy = after([
+      { kind: 'createPage', id: 'page-2' },
+      { kind: 'create', id: 'next', type: 'frame', parentId: 'page-2', properties: { pdfPage: 2 } },
+      { kind: 'create', id: 'row', type: 'frame', parentId: 'poster' },
+      { kind: 'create', id: 'board', type: 'frame', parentId: 'design' },
+      { kind: 'create', id: 'master', type: 'frame', parentId: 'design' },
+      { kind: 'update', id: 'master', patch: { isMaster: true } }
+    ])
+    expect(checkOneArtboardPerPage(onePoster, tidy)).toBeUndefined()
+  })
+
+  it('leaves a page that already held several as it was, until another is added', () => {
+    const edited = unwrap(
+      applyOperations(withPoster, [{ kind: 'update', id: 'second', patch: { name: 'Back' } }])
+    )
+    expect(checkOneArtboardPerPage(withPoster, edited)).toBeUndefined()
+    const more = unwrap(
+      applyOperations(withPoster, [
+        {
+          kind: 'create',
+          id: 'third',
+          type: 'frame',
+          parentId: 'design',
+          properties: { pdfPage: 3 }
+        }
+      ])
+    )
+    expect(checkOneArtboardPerPage(withPoster, more)).toBeDefined()
   })
 })
