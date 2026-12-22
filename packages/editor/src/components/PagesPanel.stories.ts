@@ -1,4 +1,5 @@
 // Pages in the left sidebar: adding, renaming, ordering, deleting and showing them.
+import { STATIONERY_TEMPLATES } from '@designo/core'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { expectUndoRedo, openDocument } from '../testing/storyDocument.ts'
@@ -63,6 +64,37 @@ export const AddAPageFromATemplate: Story = {
     await expect(pageNames()).toHaveLength(2)
     await expect(pageNames()[1]).toContain(name)
     await expectUndoRedo(before)
+  }
+}
+
+export const EveryTemplateAddsItsPage: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    await STATIONERY_TEMPLATES.reduce<Promise<void>>(async (previous, template, position) => {
+      await previous
+      await userEvent.click(pages().getByRole('button', { name: 'Add page from a template' }))
+      const entry = await screen().findByRole('menuitem', { name: new RegExp(`^${template.name}`) })
+      await userEvent.click(entry)
+      await waitFor(() => expect(screen().queryByRole('menu')).toBeNull())
+      await expect(pageNames()).toHaveLength(position + 2)
+    }, Promise.resolve())
+  }
+}
+
+export const EndsCannotMoveFurther: Story = {
+  play: async () => {
+    const { first, second } = await addSecondPage()
+    const disabled = async (page: string, item: string): Promise<void> => {
+      await userEvent.click(pages().getByRole('button', { name: `Actions for ${page}` }))
+      await expect(await screen().findByRole('menuitem', { name: item })).toHaveAttribute(
+        'aria-disabled',
+        'true'
+      )
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(screen().queryByRole('menu')).toBeNull())
+    }
+    await disabled(first, 'Move earlier')
+    await disabled(second, 'Move later')
   }
 }
 

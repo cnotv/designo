@@ -79,6 +79,21 @@ export const UseAsAMaster: Story = change(() => pressInPanel('Use as a master pa
   isMaster: true
 })
 
+export const RemoveAMaster: Story = {
+  play: async () => {
+    await drawFrame()
+    await pressInPanel('Use as a master page')
+    await commitField('Name', 'Template')
+    storyStores().editor.select([])
+    await userEvent.keyboard('f')
+    await drag({ x: 300, y: 290 }, { x: 420, y: 400 })
+    const page = selectedNode().id
+    await chooseOption('Master page', 'Template')
+    await chooseOption('Master page', 'None')
+    await expect(nodeOf(page)?.masterId).toBeNull()
+  }
+}
+
 export const PickAMaster: Story = {
   play: async () => {
     const master = await drawFrame()

@@ -41,7 +41,8 @@ const change = (
 const addGuides = (): Promise<void> => pressInPanel('Add')
 
 export const PaperSize: Story = change(() => chooseOption('Paper size', /^A4/), {
-  facing: 'single'
+  width: (210 * 72) / 25.4,
+  height: (297 * 72) / 25.4
 })
 export const Unit: Story = change(() => chooseOption('Unit', 'mm'), { pageUnit: 'mm' })
 export const Facing: Story = change(() => chooseOption('Facing', 'Left page'), { facing: 'left' })
