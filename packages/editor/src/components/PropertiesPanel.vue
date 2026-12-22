@@ -616,9 +616,7 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
         <Separator /><SidebarSection is-inset title="Image">
           <div class="flex flex-col gap-3 pb-1">
             <div class="flex flex-col gap-1.5">
-              <Label for="property-image" class="sr-only">Image</Label>
               <Button
-                id="property-image"
                 variant="outline"
                 size="sm"
                 :disabled="files.isDemo"
