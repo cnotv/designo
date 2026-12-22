@@ -126,6 +126,9 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
   in `@designo/storage` before it is typed.
 - **Editor logic that can be pure lives in `packages/editor/src/editing/`** and is unit tested
   there; components and composables wire it to the DOM.
+- **A feature or a fix comes with its story.** A play function beside the component acts through
+  the visible control and checks what the person sees and what changed in the document. See
+  `documentation/docs/guides/storybook.md`.
 - **UI comes from shadcn-vue** (`packages/editor/src/components/ui`, added from the shadcn-vue
   repository as its CLI would), styled through the theme variables in `src/style.css`.
 - **A new MCP tool** gets a test in `packages/mcp/src/tools.test.ts` and a line in
@@ -173,7 +176,8 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
   create one with the MCP server or `pnpm mcp` first, or the canvas is empty. The 404 for
   `/favicon.ico` in the console is harmless.
 - **Checks:** `pnpm lint:check`, `pnpm format:check`, `pnpm type-check`, `pnpm test:unit`,
-  `pnpm build`
+  `pnpm test:storybook`, `pnpm build`
+- **Storybook:** `pnpm storybook`, served at `http://localhost:5330`
 - **Docs home:** `documentation/docs/` (Docusaurus, its own lockfile outside the workspace), homes
   above
 - **Docs build:** `pnpm --dir documentation install --ignore-workspace && pnpm docs:build`;
@@ -191,6 +195,7 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
 ### Done checklist
 
 - [ ] The feature's sample file has a case for the feature or the fix
+- [ ] A story acts out the feature or the fix
 - [ ] A UI change was checked at 390 px wide with touch, in light and dark
 - [ ] A change to editing or shortcuts is reflected in `documentation/docs/guides/editor.md`
 - [ ] A new MCP tool is registered in `packages/mcp/src/server.ts`, tested, and listed in
