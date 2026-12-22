@@ -1,0 +1,85 @@
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { clickAt, drag } from '../testing/canvasGestures.ts'
+import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
+import EditorWorkspace from './EditorWorkspace.vue'
+
+const meta = {
+  title: 'Editor/Whole editor',
+  component: EditorWorkspace,
+  parameters: { sample: SAMPLES.scratch }
+} satisfies Meta<typeof EditorWorkspace>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+const START = { x: 60, y: 120 }
+const END = { x: 200, y: 200 }
+const INSIDE = { x: 130, y: 160 }
+// Below the sample's background panel, which is 640 by 260.
+const EMPTY = { x: 300, y: 330 }
+
+export const DrawSelectEditUndo: Story = {
+  play: async ({ canvasElement }) => {
+    await waitForCanvas(SAMPLES.scratch)
+    const { editor } = storyStores()
+    const page = within(canvasElement)
+    const nodeCount = () => Object.keys(editor.document?.nodes ?? {}).length
+    const countBefore = nodeCount()
+
+    await userEvent.keyboard('r')
+    await drag(START, END)
+    const [nodeId = ''] = editor.selection
+    await expect(nodeCount()).toBe(countBefore + 1)
+
+    await clickAt(EMPTY)
+    await expect(editor.selection).toEqual([])
+    await clickAt(INSIDE)
+    await expect(editor.selection).toEqual([nodeId])
+
+    const xField = page.getByRole('spinbutton', { name: 'X' })
+    await userEvent.clear(xField)
+    await userEvent.type(xField, '80')
+    // Leaving the field is what commits a number.
+    await userEvent.tab()
+    await waitFor(() => expect(editor.document?.nodes[nodeId]?.x).toBe(80))
+    await expect(xField).toHaveValue(80)
+
+    await userEvent.click(page.getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(editor.document?.nodes[nodeId]?.x).toBe(START.x))
+    await userEvent.click(page.getByRole('button', { name: 'Redo' }))
+    await waitFor(() => expect(editor.document?.nodes[nodeId]?.x).toBe(80))
+  }
+}
+
+export const PickAPageThenDraw: Story = {
+  parameters: { sample: SAMPLES.palette },
+  play: async ({ canvasElement }) => {
+    await waitForCanvas(SAMPLES.palette)
+    const { editor } = storyStores()
+    const page = within(canvasElement)
+    const nodeIds = () => Object.keys(editor.document?.nodes ?? {})
+    const before = nodeIds()
+
+    // A file with several pages opens on all pages, which is for looking: nothing can be drawn.
+    await expect(editor.isAllPages).toBe(true)
+    await userEvent.keyboard('r')
+    await drag(START, END)
+    await expect(nodeIds()).toEqual(before)
+
+    const pages = within(page.getByRole('region', { name: 'Pages' }))
+    await userEvent.click(pages.getByRole('button', { name: 'Palette' }))
+    await expect(editor.isAllPages).toBe(false)
+    const beforeOnPage = nodeIds()
+    await userEvent.keyboard('r')
+    await drag(START, END)
+    const [nodeId = ''] = editor.selection
+    await expect(beforeOnPage).not.toContain(nodeId)
+    await expect(editor.document?.nodes[nodeId]?.type).toBe('rectangle')
+
+    await userEvent.keyboard('{Control>}z{/Control}')
+    await expect(nodeIds()).toEqual(beforeOnPage)
+    await userEvent.keyboard('{Control>}{Shift>}z{/Shift}{/Control}')
+    await expect(editor.document?.nodes[nodeId]?.type).toBe('rectangle')
+  }
+}

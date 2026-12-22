@@ -2,10 +2,19 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   test: {
-    include: [
-      'packages/*/src/**/*.test.ts',
-      'packages/*/server/**/*.test.ts',
-      'scripts/**/*.test.ts'
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          include: [
+            'packages/*/src/**/*.test.ts',
+            'packages/*/server/**/*.test.ts',
+            'scripts/**/*.test.ts'
+          ]
+        }
+      },
+      './packages/editor/vitest.storybook.config.ts'
     ]
   }
 })

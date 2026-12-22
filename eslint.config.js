@@ -19,6 +19,7 @@ export default [
       '**/dist/**',
       '**/node_modules/**',
       '**/coverage/**',
+      '**/storybook-static/**',
       '.claude/worktrees/**'
     ]
   },

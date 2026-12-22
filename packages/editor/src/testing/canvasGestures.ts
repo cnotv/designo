@@ -1,0 +1,252 @@
+// Gestures on the canvas, given in world units and sent as real pointer events. Each one first
+// checks that the canvas is what lies under the pointer, so a panel covering it fails the story.
+import { worldToScreen } from '../editing/viewport.ts'
+import type { Point } from '../editing/types.ts'
+import { storyStores } from './storyHarness.ts'
+import type { GestureOptions, PinchGesture } from './types.ts'
+
+const DRAG_STEPS = 4
+const MOUSE_POINTER_ID = 1
+const SECOND_FINGER_ID = 2
+const HALF = 2
+
+/**
+ * The canvas a person draws on.
+ * @returns The overlay canvas, which takes the pointer.
+ */
+export const designCanvas = (): HTMLElement => {
+  const canvas = document.querySelector<HTMLElement>('[data-testid="design-canvas"]')
+  if (!canvas) throw new Error('There is no design canvas')
+  return canvas
+}
+
+/**
+ * Where a world point is on the page now.
+ * @param world - The point in world units.
+ * @returns The point in client pixels.
+ */
+export const clientPointAt = (world: Point): Point => {
+  const box = designCanvas().getBoundingClientRect()
+  const screen = worldToScreen(storyStores().editor.viewport, world)
+  return { x: box.left + screen.x, y: box.top + screen.y }
+}
+
+// A picture of the page is only true once Vue and the browser have drawn it.
+const nextFrame = (): Promise<void> =>
+  new Promise((resolve) => requestAnimationFrame(() => resolve()))
+
+const assertCanvasUnder = (client: Point): HTMLElement => {
+  const canvas = designCanvas()
+  const found = document.elementFromPoint(client.x, client.y)
+  if (found !== canvas) {
+    const covering = found ? found.outerHTML.slice(0, 200) : 'nothing'
+    throw new Error(`The canvas is not under ${client.x}, ${client.y}: found ${covering}`)
+  }
+  return canvas
+}
+
+const eventInit = (client: Point, options: GestureOptions): PointerEventInit => ({
+  bubbles: true,
+  cancelable: true,
+  composed: true,
+  clientX: client.x,
+  clientY: client.y,
+  pointerId: options.pointerId ?? MOUSE_POINTER_ID,
+  pointerType: options.pointerType ?? 'mouse',
+  isPrimary: (options.pointerId ?? MOUSE_POINTER_ID) === MOUSE_POINTER_ID,
+  button: options.button ?? 0,
+  shiftKey: options.shiftKey ?? false,
+  ctrlKey: options.ctrlKey ?? false,
+  metaKey: options.metaKey ?? false,
+  altKey: options.altKey ?? false
+})
+
+const BUTTONS_MASK: Record<number, number> = { 0: 1, 1: 4, 2: 2 }
+
+const sendPointer = (
+  type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel',
+  client: Point,
+  options: GestureOptions,
+  isHeld: boolean
+): void => {
+  const init = eventInit(client, options)
+  // A pointer that only moves reports no button.
+  const button = type === 'pointermove' ? -1 : init.button
+  const buttons = isHeld ? BUTTONS_MASK[options.button ?? 0] : 0
+  designCanvas().dispatchEvent(new PointerEvent(type, { ...init, button, buttons }))
+}
+
+/**
+ * Presses a button, or a finger, on a world point.
+ * @param world - Where.
+ * @param options - Button, pointer and modifier keys.
+ */
+export const pressAt = async (world: Point, options: GestureOptions = {}): Promise<void> => {
+  const client = clientPointAt(world)
+  assertCanvasUnder(client)
+  sendPointer('pointerdown', client, options, true)
+  await nextFrame()
+}
+
+/**
+ * Moves the pointer to a world point.
+ * @param world - Where.
+ * @param options - Pointer and modifier keys.
+ * @param isHeld - Whether a button is down, as in a drag.
+ */
+export const moveTo = async (
+  world: Point,
+  options: GestureOptions = {},
+  isHeld = false
+): Promise<void> => {
+  const client = clientPointAt(world)
+  assertCanvasUnder(client)
+  sendPointer('pointermove', client, options, isHeld)
+  await nextFrame()
+}
+
+/**
+ * Lets the button or finger go on a world point.
+ * @param world - Where.
+ * @param options - Button, pointer and modifier keys.
+ */
+export const releaseAt = async (world: Point, options: GestureOptions = {}): Promise<void> => {
+  sendPointer('pointerup', clientPointAt(world), options, false)
+  await nextFrame()
+}
+
+/**
+ * Has the browser take the pointer over, which ends a drag without its change.
+ * @param world - Where the pointer was.
+ * @param options - Pointer and modifier keys.
+ */
+export const cancelAt = async (world: Point, options: GestureOptions = {}): Promise<void> => {
+  sendPointer('pointercancel', clientPointAt(world), options, false)
+  await nextFrame()
+}
+
+/**
+ * Presses and releases on one point.
+ * @param world - Where.
+ * @param options - Button, pointer and modifier keys.
+ */
+export const clickAt = async (world: Point, options: GestureOptions = {}): Promise<void> => {
+  await pressAt(world, options)
+  await releaseAt(world, options)
+}
+
+const between = (from: Point, to: Point, share: number): Point => ({
+  x: from.x + (to.x - from.x) * share,
+  y: from.y + (to.y - from.y) * share
+})
+
+/**
+ * Moves the held pointer from where it is to a point, in small steps.
+ * @param from - Where the pointer is.
+ * @param to - Where it goes.
+ * @param options - Pointer and modifier keys.
+ */
+export const moveHeld = async (
+  from: Point,
+  to: Point,
+  options: GestureOptions = {}
+): Promise<void> => {
+  // Taken before the first move, because a pan changes what a world point means while it runs.
+  const start = clientPointAt(from)
+  const end = clientPointAt(to)
+  await Array.from({ length: DRAG_STEPS }, (_, step) => (step + 1) / DRAG_STEPS).reduce(
+    async (previous, share) => {
+      await previous
+      sendPointer('pointermove', between(start, end, share), options, true)
+      await nextFrame()
+    },
+    Promise.resolve()
+  )
+}
+
+/**
+ * Drags from one world point to another.
+ * @param from - Where the drag starts.
+ * @param to - Where it ends, in the view as it was at the start.
+ * @param options - Button, pointer and modifier keys.
+ */
+export const drag = async (from: Point, to: Point, options: GestureOptions = {}): Promise<void> => {
+  const end = clientPointAt(to)
+  await pressAt(from, options)
+  await moveHeld(from, to, options)
+  sendPointer('pointerup', end, options, false)
+  await nextFrame()
+}
+
+/**
+ * Double clicks a point: two clicks and the double click the browser adds.
+ * @param world - Where.
+ * @param options - Modifier keys.
+ */
+export const doubleClickAt = async (world: Point, options: GestureOptions = {}): Promise<void> => {
+  await clickAt(world, options)
+  await clickAt(world, options)
+  const client = clientPointAt(world)
+  assertCanvasUnder(client).dispatchEvent(new MouseEvent('dblclick', eventInit(client, options)))
+  await nextFrame()
+}
+
+/**
+ * Right-clicks a point, which opens the context menu.
+ * @param world - Where.
+ * @param options - Modifier keys.
+ */
+export const rightClickAt = async (world: Point, options: GestureOptions = {}): Promise<void> => {
+  const client = clientPointAt(world)
+  const init = eventInit(client, { ...options, button: HALF })
+  assertCanvasUnder(client)
+  sendPointer('pointerdown', client, { ...options, button: HALF }, true)
+  designCanvas().dispatchEvent(new MouseEvent('contextmenu', init))
+  sendPointer('pointerup', client, { ...options, button: HALF }, false)
+  await nextFrame()
+}
+
+/**
+ * Turns the wheel, or slides two fingers on a touchpad, over a point.
+ * @param world - Where the pointer is.
+ * @param delta - How far it turns, in pixels.
+ * @param options - Modifier keys.
+ */
+export const wheelAt = async (
+  world: Point,
+  delta: Point,
+  options: GestureOptions = {}
+): Promise<void> => {
+  const client = clientPointAt(world)
+  assertCanvasUnder(client).dispatchEvent(
+    new WheelEvent('wheel', { ...eventInit(client, options), deltaX: delta.x, deltaY: delta.y })
+  )
+  await nextFrame()
+}
+
+/**
+ * Pinches with two fingers around a point, moving them apart or together.
+ * @param gesture - The centre and the spread at the start and end.
+ */
+export const pinch = async (gesture: PinchGesture): Promise<void> => {
+  const center = clientPointAt(gesture.center)
+  const fingers = (spread: number): [Point, Point] => [
+    { x: center.x - spread / HALF, y: center.y },
+    { x: center.x + spread / HALF, y: center.y }
+  ]
+  const ids = [MOUSE_POINTER_ID, SECOND_FINGER_ID]
+  const send = async (
+    type: 'pointerdown' | 'pointermove' | 'pointerup',
+    spread: number
+  ): Promise<void> => {
+    fingers(spread).forEach((point, finger) => {
+      if (type === 'pointerdown') assertCanvasUnder(point)
+      const options = { pointerType: 'touch' as const, pointerId: ids[finger] }
+      sendPointer(type, point, options, type !== 'pointerup')
+    })
+    await nextFrame()
+  }
+  await send('pointerdown', gesture.startSpread)
+  await send('pointermove', gesture.endSpread)
+  await send('pointerup', gesture.endSpread)
+}
