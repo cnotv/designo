@@ -84,7 +84,7 @@ const updateShadowColor = (event: Event): void => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3" aria-label="Effects">
+  <div class="flex flex-col gap-3" role="group" aria-label="Effects">
     <div v-if="takesGradient" class="flex flex-col gap-1.5">
       <div class="flex items-center justify-between">
         <Label>Gradient</Label>

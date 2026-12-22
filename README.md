@@ -5,10 +5,9 @@ your agents can design without usage limits. Local-first: your files live on you
 
 ## Plan
 
-[![The Designo plan: architecture, MCP tools, milestones and risks](documentation/static/img/plan.svg)](https://claude.ai/artifact/V8reHYNtJRQpuMm3M6diRx)
+![The Designo plan: architecture, MCP tools, milestones and risks](documentation/static/img/plan.svg)
 
-The image links to the [plan whiteboard](https://claude.ai/artifact/V8reHYNtJRQpuMm3M6diRx). In
-the docs: [architecture](https://cnotv.github.io/designo/architecture) and
+In the docs: [architecture](https://cnotv.github.io/designo/architecture) and
 [roadmap](https://cnotv.github.io/designo/roadmap).
 
 ## Run it

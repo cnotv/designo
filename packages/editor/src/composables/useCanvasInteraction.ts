@@ -281,6 +281,29 @@ const startPathEditDrag = (editor: EditorStore, world: Point): Interaction | und
   return { kind: 'editingPath', nodeId: node.id, target, startWorld: world, currentWorld: world }
 }
 
+// A group or a frame holding the layer may be what is selected, as after grouping.
+const isWithinSelection = (
+  document: DesignDocument,
+  selection: readonly string[],
+  nodeId: string | null | undefined
+): boolean =>
+  typeof nodeId === 'string' &&
+  (selection.includes(nodeId) ||
+    isWithinSelection(document, selection, document.nodes[nodeId]?.parentId))
+
+// A right click picks the layer under it, unless that is already part of what is selected, so the
+// menu that opens acts on it.
+const selectForMenu = (
+  editor: EditorStore,
+  document: DesignDocument,
+  index: SpatialIndex,
+  world: Point
+): void => {
+  const hit = findNodeAtPoint(document, index, world)
+  if (!hit || isWithinSelection(document, editor.selection, hit.id)) return
+  editor.select([getSelectionUnit(document, hit).id])
+}
+
 const startDrag = (
   editor: EditorStore,
   document: DesignDocument,
@@ -508,9 +531,6 @@ export const useCanvasInteraction = (editor: EditorStore): CanvasInteraction => 
     if (state.tool === 'text') editor.startTextEdit(state.nodeId, true)
   }
 
-  const onDoubleClick = (event: MouseEvent): void =>
-    doubleClickAt(editor, hitIndex.value, worldAt(event))
-
   return {
     shownDocument: usePreview(editor, interaction, shiftHeld, snapThreshold, pendingPoint),
     guides: useGuides(editor, interaction, snapThreshold),
@@ -527,9 +547,13 @@ export const useCanvasInteraction = (editor: EditorStore): CanvasInteraction => 
     spaceHeld,
     onPointerDown: (event: PointerEvent) => {
       const document = editor.document
-      // A right-click opens the context menu on the current selection instead of starting a drag.
       const index = hitIndex.value
-      if (!document || !index || event.button === SECONDARY_BUTTON) return
+      if (!document || !index) return
+      // A right click opens the context menu instead of starting a drag.
+      if (event.button === SECONDARY_BUTTON) {
+        selectForMenu(editor, document, index, worldAt(event))
+        return
+      }
       ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
       if (pinch.press(event.pointerId, pointerOnCanvas(event))) return
       shiftHeld.value = event.shiftKey
@@ -543,7 +567,7 @@ export const useCanvasInteraction = (editor: EditorStore): CanvasInteraction => 
       pinch.lift(event.pointerId)
       interaction.value = { kind: 'idle' }
     },
-    onDoubleClick,
+    onDoubleClick: (event: MouseEvent) => doubleClickAt(editor, hitIndex.value, worldAt(event)),
     onPointerLeave: () => {
       hoveredId.value = undefined
     },

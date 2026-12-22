@@ -91,3 +91,39 @@ describe('document metadata', () => {
     expectUndoRestores([{ kind: 'renameDocument', name: 'Poster' }])
   })
 })
+
+describe('undoing what automatic layout moved', () => {
+  const built = applyOperations(createDocument('file', 'Layout', 'page'), [
+    {
+      kind: 'create',
+      id: 'frame',
+      type: 'frame',
+      parentId: 'page',
+      properties: { x: 0, y: 0, width: 200, height: 100 }
+    },
+    {
+      kind: 'create',
+      id: 'box',
+      type: 'rectangle',
+      parentId: 'frame',
+      properties: { x: 50, y: 40, width: 20, height: 20 }
+    }
+  ])
+  if (!built.ok) throw new Error(built.error)
+
+  it.each<[string, DesignOperation[]]>([
+    [
+      'the children it placed',
+      [{ kind: 'update', id: 'frame', patch: { layoutMode: 'horizontal' } }]
+    ],
+    [
+      'the frame it shrank',
+      [{ kind: 'update', id: 'frame', patch: { layoutMode: 'horizontal', widthSizing: 'hug' } }]
+    ]
+  ])('puts back %s', (_, operations) => {
+    const after = applyOperations(built.document, operations)
+    if (!after.ok) throw new Error(after.error)
+    const undone = applyOperations(after.document, invertOperations(built.document, operations))
+    expect(undone).toEqual({ ok: true, document: built.document })
+  })
+})

@@ -83,7 +83,8 @@ const uploadChosenFont = async (event: Event): Promise<void> => {
     @update:model-value="pickFamily"
   >
     <ComboboxAnchor as-child>
-      <ComboboxTrigger as-child>
+      <!-- The trigger names itself "Show popup", which hides the family it shows. -->
+      <ComboboxTrigger as-child :aria-label="`${currentName || 'Choose a font'}, font`">
         <Button
           :id="id"
           variant="outline"

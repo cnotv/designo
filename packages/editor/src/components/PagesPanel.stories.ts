@@ -1,0 +1,198 @@
+// Pages in the left sidebar: adding, renaming, ordering, deleting and showing them.
+import { STATIONERY_TEMPLATES } from '@designo/core'
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
+import { expectUndoRedo, openDocument } from '../testing/storyDocument.ts'
+import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
+import EditorWorkspace from './EditorWorkspace.vue'
+
+const meta = {
+  title: 'Editor/Left sidebar/Pages',
+  component: EditorWorkspace,
+  parameters: { sample: SAMPLES.scratch }
+} satisfies Meta<typeof EditorWorkspace>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+const screen = () => within(document.body)
+const pages = () => within(screen().getByRole('region', { name: 'Pages' }))
+
+const pageNames = (): string[] => storyStores().editor.pages.map((page) => page.name)
+
+const listedNames = (): (string | null)[] =>
+  pages()
+    .getAllByRole('button', { name: /^Actions for / })
+    .map((actions) => actions.getAttribute('aria-label')?.replace('Actions for ', '') ?? null)
+
+const pageButton = (name: string): HTMLElement => pages().getByRole('button', { name })
+
+const chooseFrom = async (trigger: string, item: string | RegExp): Promise<void> => {
+  await userEvent.click(pages().getByRole('button', { name: trigger }))
+  await userEvent.click(await screen().findByRole('menuitem', { name: item }))
+  await waitFor(() => expect(screen().queryByRole('menu')).toBeNull())
+}
+
+const addSecondPage = async () => {
+  await waitForCanvas(SAMPLES.scratch)
+  await userEvent.click(pages().getByRole('button', { name: 'Add page' }))
+  const [first = '', second = ''] = pageNames()
+  return { first, second }
+}
+
+export const AddAPage: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const before = openDocument()
+    await userEvent.click(pages().getByRole('button', { name: 'Add page' }))
+    await expect(pageNames()).toHaveLength(2)
+    await expect(listedNames()).toEqual(pageNames())
+    await expect(pageButton(pageNames()[1] ?? '')).toHaveAttribute('aria-current', 'page')
+    await expectUndoRedo(before)
+  }
+}
+
+export const AddAPageFromATemplate: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const before = openDocument()
+    await userEvent.click(pages().getByRole('button', { name: 'Add page from a template' }))
+    const [template] = await screen().findAllByRole('menuitem')
+    const name = template?.textContent?.trim() ?? ''
+    await userEvent.click(template as HTMLElement)
+    await waitFor(() => expect(screen().queryByRole('menu')).toBeNull())
+    await expect(pageNames()).toHaveLength(2)
+    await expect(pageNames()[1]).toContain(name)
+    await expectUndoRedo(before)
+  }
+}
+
+export const EveryTemplateAddsItsPage: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    await STATIONERY_TEMPLATES.reduce<Promise<void>>(async (previous, template, position) => {
+      await previous
+      await userEvent.click(pages().getByRole('button', { name: 'Add page from a template' }))
+      const entry = await screen().findByRole('menuitem', { name: new RegExp(`^${template.name}`) })
+      await userEvent.click(entry)
+      await waitFor(() => expect(screen().queryByRole('menu')).toBeNull())
+      await expect(pageNames()).toHaveLength(position + 2)
+    }, Promise.resolve())
+  }
+}
+
+export const EndsCannotMoveFurther: Story = {
+  play: async () => {
+    const { first, second } = await addSecondPage()
+    const disabled = async (page: string, item: string): Promise<void> => {
+      await userEvent.click(pages().getByRole('button', { name: `Actions for ${page}` }))
+      await expect(await screen().findByRole('menuitem', { name: item })).toHaveAttribute(
+        'aria-disabled',
+        'true'
+      )
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(screen().queryByRole('menu')).toBeNull())
+    }
+    await disabled(first, 'Move earlier')
+    await disabled(second, 'Move later')
+  }
+}
+
+export const ShowAnotherPage: Story = {
+  play: async () => {
+    const { first, second } = await addSecondPage()
+    const { editor } = storyStores()
+    await userEvent.click(pageButton(first))
+    await expect(pageButton(first)).toHaveAttribute('aria-current', 'page')
+    await expect(pageButton(second)).not.toHaveAttribute('aria-current')
+    await expect(editor.pages[0]?.id).toBe(editor.activePageId)
+  }
+}
+
+const rename = (start: (name: string) => Promise<void>, ending: string): Story => ({
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const [name = ''] = pageNames()
+    const before = openDocument()
+    await start(name)
+    const field = pages().getByRole('textbox', { name: `Name of ${name}` })
+    await userEvent.clear(field)
+    await userEvent.type(field, `Cover${ending}`)
+    if (!ending) await userEvent.tab()
+    await waitFor(() => expect(pageNames()).toEqual(['Cover']))
+    await expect(pageButton('Cover')).toBeVisible()
+    await expectUndoRedo(before)
+  }
+})
+
+export const RenameFromTheMenu = rename(
+  (name) => chooseFrom(`Actions for ${name}`, 'Rename'),
+  '{Enter}'
+)
+export const RenameByDoubleClick = rename((name) => userEvent.dblClick(pageButton(name)), '')
+
+export const EscapeKeepsTheName: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const [name = ''] = pageNames()
+    const before = openDocument()
+    await userEvent.dblClick(pageButton(name))
+    await userEvent.type(pages().getByRole('textbox'), 'Dropped{Escape}')
+    await expect(pageButton(name)).toBeVisible()
+    await expect(openDocument()).toEqual(before)
+  }
+}
+
+const move = (label: 'Move earlier' | 'Move later', from: 'first' | 'second'): Story => ({
+  play: async () => {
+    const names = await addSecondPage()
+    const before = openDocument()
+    await chooseFrom(`Actions for ${names[from]}`, label)
+    await expect(pageNames()).toEqual([names.second, names.first])
+    await expect(listedNames()).toEqual(pageNames())
+    await expectUndoRedo(before)
+  }
+})
+
+export const MoveAPageEarlier = move('Move earlier', 'second')
+export const MoveAPageLater = move('Move later', 'first')
+
+export const DeleteAPage: Story = {
+  play: async () => {
+    const { first, second } = await addSecondPage()
+    const before = openDocument()
+    await chooseFrom(`Actions for ${second}`, 'Delete')
+    await expect(pageNames()).toEqual([first])
+    await expect(listedNames()).toEqual([first])
+    await expectUndoRedo(before)
+  }
+}
+
+export const TheOnlyPageStays: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const [name = ''] = pageNames()
+    await userEvent.click(pages().getByRole('button', { name: `Actions for ${name}` }))
+    await expect(await screen().findByRole('menuitem', { name: 'Delete' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen().queryByRole('menu')).toBeNull())
+  }
+}
+
+export const AllPagesSideBySide: Story = {
+  play: async () => {
+    const { first } = await addSecondPage()
+    const { editor } = storyStores()
+    const all = pages().getByRole('button', { name: 'Show all pages' })
+    await userEvent.click(all)
+    await expect(all).toHaveAttribute('aria-pressed', 'true')
+    await expect(editor.isAllPages).toBe(true)
+    await expect(pageButton(first)).not.toHaveAttribute('aria-current')
+    await userEvent.click(pageButton(first))
+    await expect(editor.isAllPages).toBe(false)
+  }
+}

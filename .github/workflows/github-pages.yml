@@ -3,9 +3,13 @@ name: Docs to GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ['documentation/**', '.github/workflows/github-pages.yml']
+    paths: &paths
+      - 'documentation/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/github-pages.yml'
   pull_request:
-    paths: ['documentation/**', '.github/workflows/github-pages.yml']
+    paths: *paths
   workflow_dispatch:
 
 permissions:
@@ -28,12 +32,17 @@ jobs:
         with:
           node-version: '24'
           cache: pnpm
-          cache-dependency-path: documentation/pnpm-lock.yaml
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            documentation/pnpm-lock.yaml
       # The docs site keeps its own lockfile outside the workspace, as in generative-art.
       - run: pnpm install --frozen-lockfile --ignore-workspace
         working-directory: documentation
       - run: pnpm build
         working-directory: documentation
+      # Storybook is served beside the docs, at /designo/storybook/.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @designo/editor build-storybook -o ../../documentation/build/storybook
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:

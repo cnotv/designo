@@ -6,3 +6,4 @@ build
 .docusaurus
 packages/parity/report
 parity-report
+storybook-static

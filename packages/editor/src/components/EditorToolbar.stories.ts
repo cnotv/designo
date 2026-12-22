@@ -1,0 +1,139 @@
+// The bar above the canvas: history, zoom, sharing, the theme, the panels and the account.
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect, fn, spyOn, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
+import { wheelAt } from '../testing/canvasGestures.ts'
+import { drawRectangle, nodeOf } from '../testing/storyDocument.ts'
+import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
+import EditorWorkspace from './EditorWorkspace.vue'
+
+const meta = {
+  title: 'Editor/Toolbar',
+  component: EditorWorkspace,
+  parameters: { sample: SAMPLES.scratch }
+} satisfies Meta<typeof EditorWorkspace>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+const screen = () => within(document.body)
+
+const button = (name: string | RegExp): HTMLElement => screen().getByRole('button', { name })
+
+const gone = (role: 'dialog' | 'menu'): Promise<void> =>
+  waitFor(() => expect(screen().queryByRole(role)).toBeNull())
+
+export const UndoAndRedo: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    await expect(button('Undo')).toBeDisabled()
+    await expect(button('Redo')).toBeDisabled()
+    const drawn = await drawRectangle({ x: 40, y: 290 }, { x: 140, y: 360 })
+    await userEvent.click(button('Undo'))
+    await expect(nodeOf(drawn)).toBeUndefined()
+    await expect(button('Undo')).toBeDisabled()
+    await userEvent.click(button('Redo'))
+    await expect(nodeOf(drawn)).toBeTruthy()
+    await expect(button('Redo')).toBeDisabled()
+  }
+}
+
+export const ZoomToFit: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const { editor } = storyStores()
+    const zoom = button(/zoom to fit/)
+    const fitted = zoom.textContent
+    await wheelAt({ x: 100, y: 100 }, { x: 0, y: -200 }, { ctrlKey: true })
+    await waitFor(() => expect(zoom.textContent).not.toBe(fitted))
+    await userEvent.click(zoom)
+    await expect(zoom.textContent).toBe(fitted)
+    await expect(zoom).toHaveTextContent(`${Math.round(editor.viewport.scale * 100)}%`)
+  }
+}
+
+const theme = (label: string, isDark: boolean): Story => ({
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    await userEvent.click(button('Theme'))
+    await userEvent.click(await screen().findByRole('menuitemradio', { name: label }))
+    await gone('menu')
+    await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(isDark))
+  }
+})
+
+export const DarkTheme = theme('Dark', true)
+export const LightTheme = theme('Light', false)
+
+export const ShareTheDemo: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    await expect(screen().getByText('Demo: edits stay in this tab')).toBeVisible()
+    const copy = spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    await userEvent.click(button('Share'))
+    const dialog = within(await screen().findByRole('dialog'))
+    const link = dialog.getByRole<HTMLInputElement>('textbox', { name: 'View link' })
+    await expect(link.value).toContain('share=')
+    await userEvent.click(dialog.getByRole('button', { name: 'Copy' }))
+    await expect(copy).toHaveBeenCalledWith(link.value)
+    await waitFor(() => expect(dialog.getByRole('button', { name: 'Copied' })).toBeVisible())
+    await userEvent.keyboard('{Escape}')
+    await gone('dialog')
+    copy.mockRestore()
+  }
+}
+
+const panelToggle = (side: 'left' | 'right', panel: string): Story => ({
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const toggle = button(`Toggle ${side} panel`)
+    const { editor } = storyStores()
+    const narrow = editor.canvasSize.width
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(toggle)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await waitFor(() => expect(editor.canvasSize.width).toBeGreaterThan(narrow))
+    await expect(screen().queryByRole('complementary', { name: panel })).toBeNull()
+    await userEvent.click(toggle)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() => expect(editor.canvasSize.width).toBe(narrow))
+    await expect(screen().getByRole('complementary', { name: panel })).toBeVisible()
+  }
+})
+
+export const LeftPanelToggle = panelToggle('left', 'Pages and layers')
+export const RightPanelToggle = panelToggle('right', 'Properties')
+
+export const AiChatOpens: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    await userEvent.click(screen().getByRole('link', { name: 'AI chat' }))
+    await expect(storyStores().route.isChat).toBe(true)
+  }
+}
+
+export const SourceLink: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const link = screen().getByRole('link', { name: 'Designo on GitHub' })
+    await expect(link).toHaveAttribute('href', 'https://github.com/cnotv/designo')
+    await expect(link).toHaveAttribute('target', '_blank')
+  }
+}
+
+const account = { name: 'Ada Lovelace', email: 'ada@example.test', isAdmin: true }
+
+export const AccountMenu: Story = {
+  args: { account, onSignOut: fn() },
+  play: async ({ args }) => {
+    await waitForCanvas(SAMPLES.scratch)
+    await userEvent.click(button(/account menu/))
+    const menu = within(await screen().findByRole('menu'))
+    await waitFor(() => expect(menu.getByText(account.email)).toBeVisible())
+    await expect(menu.getByRole('menuitem', { name: 'Accounts' })).toBeVisible()
+    await expect(menu.getByRole('menuitem', { name: 'Connected agents' })).toBeVisible()
+    await userEvent.click(menu.getByRole('menuitem', { name: 'Sign out' }))
+    await expect(args.onSignOut).toHaveBeenCalledOnce()
+    await gone('menu')
+  }
+}

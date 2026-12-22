@@ -1,0 +1,140 @@
+// Panning and zooming: the view changes, the document never does.
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
+import { screenToWorld } from '../editing/viewport.ts'
+import type { Point } from '../editing/types.ts'
+import { clientPointAt, designCanvas, drag, pinch, wheelAt } from '../testing/canvasGestures.ts'
+import { openDocument } from '../testing/storyDocument.ts'
+import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
+import EditorWorkspace from './EditorWorkspace.vue'
+
+const meta = {
+  title: 'Editor/View',
+  component: EditorWorkspace,
+  parameters: { sample: SAMPLES.scratch }
+} satisfies Meta<typeof EditorWorkspace>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+const FROM: Point = { x: 100, y: 100 }
+const TO: Point = { x: 160, y: 140 }
+
+const setUp = async () => {
+  await waitForCanvas(SAMPLES.scratch)
+  const { editor } = storyStores()
+  return { editor, document: openDocument(), view: { ...editor.viewport } }
+}
+
+// The point of the document under a place on the page, which zooming there must keep still.
+const worldUnder = (client: Point): Point => {
+  const box = designCanvas().getBoundingClientRect()
+  return screenToWorld(storyStores().editor.viewport, {
+    x: client.x - box.left,
+    y: client.y - box.top
+  })
+}
+
+const expectPannedBy = async (
+  view: { offsetX: number; offsetY: number; scale: number },
+  deltaX: number,
+  deltaY: number
+): Promise<void> => {
+  const { viewport } = storyStores().editor
+  await expect(viewport.offsetX).toBeCloseTo(view.offsetX + deltaX)
+  await expect(viewport.offsetY).toBeCloseTo(view.offsetY + deltaY)
+  await expect(viewport.scale).toBeCloseTo(view.scale)
+}
+
+export const HandDrag: Story = {
+  play: async () => {
+    const { editor, document, view } = await setUp()
+    await expect(editor.tool).toBe('hand')
+    await drag(FROM, TO)
+    await expectPannedBy(view, (TO.x - FROM.x) * view.scale, (TO.y - FROM.y) * view.scale)
+    await expect(openDocument()).toEqual(document)
+  }
+}
+
+export const SpaceDrag: Story = {
+  play: async () => {
+    const { document, view } = await setUp()
+    // One keyboard for both, so the release is of the key that was held.
+    const user = userEvent.setup()
+    await user.keyboard('v')
+    await user.keyboard('[Space>]')
+    await expect(designCanvas().style.cursor).toBe('grab')
+    await drag(FROM, TO)
+    await user.keyboard('[/Space]')
+    await expectPannedBy(view, (TO.x - FROM.x) * view.scale, (TO.y - FROM.y) * view.scale)
+    await expect(designCanvas().style.cursor).toBe('default')
+    await expect(openDocument()).toEqual(document)
+  }
+}
+
+export const MiddleButtonDrag: Story = {
+  play: async () => {
+    const { document, view } = await setUp()
+    await userEvent.keyboard('r')
+    await drag(FROM, TO, { button: 1 })
+    await expectPannedBy(view, (TO.x - FROM.x) * view.scale, (TO.y - FROM.y) * view.scale)
+    await expect(openDocument()).toEqual(document)
+  }
+}
+
+export const WheelPans: Story = {
+  play: async () => {
+    const { document, view } = await setUp()
+    // With the hand tool the wheel zooms, so panning by wheel is the other tools'.
+    await userEvent.keyboard('v')
+    await wheelAt(FROM, { x: 30, y: 50 })
+    await expectPannedBy(view, -30, -50)
+    await expect(openDocument()).toEqual(document)
+  }
+}
+
+const zoomsAtThePointer = (tool: 'h' | 'v', options: object): Story => ({
+  play: async () => {
+    const { editor, view } = await setUp()
+    await userEvent.keyboard(tool)
+    const client = clientPointAt(FROM)
+    await wheelAt(FROM, { x: 0, y: -100 }, options)
+    await expect(editor.viewport.scale).toBeGreaterThan(view.scale)
+    // A wheel event carries whole pixels, so the point holds to about one.
+    await expect(worldUnder(client).x).toBeCloseTo(FROM.x, 0)
+    await expect(worldUnder(client).y).toBeCloseTo(FROM.y, 0)
+  }
+})
+
+export const CtrlWheelZooms = zoomsAtThePointer('v', { ctrlKey: true })
+export const CmdWheelZooms = zoomsAtThePointer('v', { metaKey: true })
+export const HandWheelZooms = zoomsAtThePointer('h', {})
+
+export const Pinch: Story = {
+  play: async () => {
+    const { editor, document, view } = await setUp()
+    await userEvent.keyboard('v')
+    await pinch({ center: TO, startSpread: 100, endSpread: 200 })
+    await expect(editor.viewport.scale).toBeCloseTo(view.scale * 2)
+    await expect(openDocument()).toEqual(document)
+    await expect(editor.selection).toEqual([])
+  }
+}
+
+export const ZoomToFitAndActualSize: Story = {
+  play: async ({ canvasElement }) => {
+    const { editor, view } = await setUp()
+    await userEvent.keyboard('{Shift>}[Digit0]{/Shift}')
+    await expect(editor.viewport.scale).toBeCloseTo(1)
+    await expect(
+      within(canvasElement).getByRole('button', { name: /100% zoom to fit/ })
+    ).toBeVisible()
+    await wheelAt(FROM, { x: 300, y: 300 })
+    await userEvent.keyboard('{Shift>}[Digit1]{/Shift}')
+    await expect(editor.viewport).toEqual(view)
+    await userEvent.keyboard('{Shift>}[Digit0]{/Shift}')
+    await userEvent.click(within(canvasElement).getByRole('button', { name: /zoom to fit/ }))
+    await expect(editor.viewport).toEqual(view)
+  }
+}

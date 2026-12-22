@@ -218,6 +218,8 @@ export interface Editor {
   copySelection: () => void
   cutSelection: () => void
   paste: () => void
+  /** Whether anything has been copied or cut to paste. */
+  canPaste: Readonly<Ref<boolean>>
   groupSelection: () => void
   ungroupSelection: () => void
   /** Replaces the selected shapes with one path: their union, subtraction, intersection or exclusion. */

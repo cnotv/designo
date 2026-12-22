@@ -24,9 +24,10 @@ const isAgentsOpen = ref(false)
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button variant="ghost" size="sm" aria-label="Account menu">
+      <Button variant="ghost" size="sm">
         <UserRound />
         <span class="max-w-40 truncate max-md:hidden">{{ account.name }}</span>
+        <span class="sr-only">account menu</span>
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" class="w-56">

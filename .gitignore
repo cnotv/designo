@@ -14,5 +14,9 @@ documentation/.docusaurus
 packages/parity/report/
 parity-report/
 
+# Storybook
+storybook-static/
+__screenshots__/
+
 # Browser tool output
 .playwright-mcp/

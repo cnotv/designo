@@ -94,9 +94,10 @@ const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}
       <template v-else>
         <Tooltip>
           <TooltipTrigger as-child>
-            <Button variant="ghost" size="sm" aria-label="Zoom to fit" @click="editor.zoomToFit">
+            <Button variant="ghost" size="sm" @click="editor.zoomToFit">
               <Maximize />
               <span class="tabular-nums">{{ zoomLabel }}</span>
+              <span class="sr-only">zoom to fit</span>
             </Button>
           </TooltipTrigger>
           <TooltipContent>Zoom to fit <Kbd>Shift 1</Kbd></TooltipContent>

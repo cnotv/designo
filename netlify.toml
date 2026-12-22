@@ -1,8 +1,10 @@
 # The public editor is a static demo: Netlify has no Designo server behind it, so the editor
 # shows a bundled sample. Self-hosting gives it real files and the MCP server.
 [build]
-  command = "pnpm --filter @designo/editor build"
+  # Storybook is served beside the demo, at /storybook/.
+  command = "pnpm --filter @designo/editor build && pnpm --filter @designo/editor build-storybook -o dist/storybook"
   publish = "packages/editor/dist"
+  # Built again only when something the editor or its Storybook is made from has changed.
   ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- packages/editor packages/core packages/storage pnpm-lock.yaml netlify.toml"
 
 [build.environment]
@@ -20,3 +22,9 @@
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     X-Frame-Options = "DENY"
+
+# Storybook shows each story in a frame of its own site, which DENY blocks.
+[[headers]]
+  for = "/storybook/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"

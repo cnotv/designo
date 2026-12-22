@@ -181,7 +181,7 @@ const selectLayer = (nodeId: string, event: MouseEvent): void => {
             <Button
               variant="ghost"
               size="icon-xs"
-              class="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+              class="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100 pointer-coarse:opacity-100"
               :class="!node.visible && 'opacity-100'"
               :aria-label="node.visible ? `Hide ${node.name}` : `Show ${node.name}`"
               @click="editor.updateNode(node.id, { visible: !node.visible })"

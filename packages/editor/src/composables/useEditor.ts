@@ -211,6 +211,7 @@ type SelectionActions = Pick<
   | 'copySelection'
   | 'cutSelection'
   | 'paste'
+  | 'canPaste'
   | 'groupSelection'
   | 'ungroupSelection'
   | 'combineSelection'
@@ -270,6 +271,7 @@ const useSelectionActions = (
     cutSelection: () => {
       if (copySelection()) deleteSelection()
     },
+    canPaste: computed(() => clipboard.value !== undefined),
     paste: () =>
       withDocument((current) => {
         const held = clipboard.value

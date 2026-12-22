@@ -73,3 +73,32 @@ jobs:
           name: render-parity
           path: parity-report
           if-no-files-found: ignore
+
+  storybook:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @designo/editor exec playwright install --with-deps chromium
+      - run: pnpm test:storybook
+      - run: pnpm build-storybook
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: storybook
+          path: packages/editor/storybook-static
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: storybook-failures
+          path: packages/editor/__screenshots__
+          if-no-files-found: ignore
