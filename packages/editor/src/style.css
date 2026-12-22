@@ -97,3 +97,8 @@
     @apply bg-background text-foreground m-0 text-xs antialiased;
   }
 }
+
+/* A popup is dark in both themes, so its quiet text takes the dark theme's grey to stay legible. */
+.bg-popover {
+  --muted-foreground: oklch(0.708 0 0);
+}
