@@ -258,15 +258,11 @@ export const pinch = async (gesture: PinchGesture): Promise<void> => {
 }
 
 const MARK_REACH = 2
+const CHANNELS = 4
 
-/**
- * Whether the overlay, which draws outlines, handles and guides, has painted around a point.
- * @param world - The point in world units.
- * @returns True when any pixel within two of the point is painted.
- */
-export const isMarkedAt = (world: Point): boolean => {
+const markedPixels = (world: Point): Uint8ClampedArray => {
   const canvas = designCanvas()
-  if (!(canvas instanceof HTMLCanvasElement)) return false
+  if (!(canvas instanceof HTMLCanvasElement)) return new Uint8ClampedArray()
   const box = canvas.getBoundingClientRect()
   const client = clientPointAt(world)
   const ratio = window.devicePixelRatio
@@ -279,5 +275,45 @@ export const isMarkedAt = (world: Point): boolean => {
       side,
       side
     )
-  return pixels?.data.some((value, index) => index % 4 === 3 && value > 0) ?? false
+  return pixels?.data ?? new Uint8ClampedArray()
 }
+
+/**
+ * Whether the overlay, which draws outlines, handles and guides, has painted around a point.
+ * @param world - The point in world units.
+ * @returns True when any pixel within two of the point is painted.
+ */
+export const isMarkedAt = (world: Point): boolean =>
+  markedPixels(world).some((value, index) => index % CHANNELS === CHANNELS - 1 && value > 0)
+
+// A wrong pixel says nothing on a CI runner: the failure names the colour and what could draw it.
+const markReport = (world: Point): string => {
+  const data = markedPixels(world)
+  const alpha = data.findIndex((value, index) => index % CHANNELS === CHANNELS - 1 && value > 0)
+  const { editor, interaction } = storyStores()
+  const canvas = designCanvas()
+  const box = canvas.getBoundingClientRect()
+  return JSON.stringify({
+    world,
+    colour: alpha < 0 ? null : [...data.slice(alpha - CHANNELS + 1, alpha + 1)],
+    selection: editor.selection,
+    hovered: interaction.hoveredId ?? null,
+    guides: interaction.guides,
+    marquee: interaction.marquee ?? null,
+    viewport: editor.viewport,
+    box: [box.width, box.height],
+    stored: editor.canvasSize,
+    drawn: canvas instanceof HTMLCanvasElement ? [canvas.width, canvas.height] : null
+  })
+}
+
+/**
+ * Waits until the overlay has, or has not, painted around a point.
+ * @param world - The point in world units.
+ * @param isMarked - Whether something should be painted there.
+ * @returns Once it is so.
+ */
+export const expectMark = (world: Point, isMarked: boolean): Promise<void> =>
+  waitFor(() => {
+    if (isMarkedAt(world) !== isMarked) throw new Error(`Overlay mark: ${markReport(world)}`)
+  })

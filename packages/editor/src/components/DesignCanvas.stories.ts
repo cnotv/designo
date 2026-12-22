@@ -1,7 +1,7 @@
 // Selecting on the canvas: what a click, a marquee, a key and a double click pick.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { clickAt, doubleClickAt, drag, isMarkedAt, moveTo } from '../testing/canvasGestures.ts'
+import { expect, userEvent, within } from 'storybook/test'
+import { clickAt, doubleClickAt, drag, expectMark, moveTo } from '../testing/canvasGestures.ts'
 import { drawRectangle, nodeOf, openDocument } from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
 import { openTextBox } from '../testing/textField.ts'
@@ -39,7 +39,7 @@ export const ClickAndShiftClick: Story = {
     await expect(editor.selection).toEqual([])
     await clickAt(FIRST.inside)
     await expect(editor.selection).toEqual([first])
-    await waitFor(() => expect(isMarkedAt(FIRST.from)).toBe(true))
+    await expectMark(FIRST.from, true)
     await clickAt(SECOND.inside)
     await expect(editor.selection).toEqual([second])
     await clickAt(FIRST.inside, { shiftKey: true })
@@ -48,7 +48,7 @@ export const ClickAndShiftClick: Story = {
     await expect(editor.selection).toEqual([first])
     await clickAt(NOTHING)
     await expect(editor.selection).toEqual([])
-    await waitFor(() => expect(isMarkedAt(FIRST.from)).toBe(false))
+    await expectMark(FIRST.from, false)
   }
 }
 
@@ -80,13 +80,13 @@ export const HoverOutlines: Story = {
   play: async () => {
     const { interaction, first } = await setUp()
     const edge = { x: FIRST.from.x, y: FIRST.inside.y }
-    await expect(isMarkedAt(edge)).toBe(false)
+    await expectMark(edge, false)
     await moveTo(FIRST.inside)
     await expect(interaction.hoveredId).toBe(first)
-    await waitFor(() => expect(isMarkedAt(edge)).toBe(true))
+    await expectMark(edge, true)
     await moveTo(NOTHING)
     await expect(interaction.hoveredId).toBeUndefined()
-    await waitFor(() => expect(isMarkedAt(edge)).toBe(false))
+    await expectMark(edge, false)
   }
 }
 
