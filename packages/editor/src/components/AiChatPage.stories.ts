@@ -204,9 +204,10 @@ export const SaveToTheAccount: Story = {
 
 export const BackToTheFiles: Story = {
   play: async () => {
-    await expect(screen().getByRole('link', { name: 'Back to the editor' })).toHaveAttribute(
-      'href',
-      expect.not.stringContaining('chat')
+    const link = screen().getByRole('link', { name: 'Back to the editor' })
+    // The path alone: the query is the test page's own, which names the story.
+    await expect(new URL(link.getAttribute('href') ?? '', window.location.href).pathname).toBe(
+      '/files'
     )
   }
 }

@@ -8,6 +8,7 @@ import {
   expectUndoRedo,
   nodeIds,
   nodeOf,
+  rounded,
   openDocument,
   selectedNode
 } from '../testing/storyDocument.ts'
@@ -37,7 +38,7 @@ const setUpPen = async () => {
 const anchorsOf = (nodeId: string) => {
   const node = nodeOf(nodeId)
   if (!node) return []
-  return getPathContours(node.pathData).flatMap((contour) =>
+  return rounded(getPathContours(node.pathData)).flatMap((contour) =>
     contour.anchors.map((anchor) => ({
       ...anchor,
       x: node.x + anchor.x,

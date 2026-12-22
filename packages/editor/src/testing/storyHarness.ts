@@ -108,3 +108,13 @@ export const waitForCanvas = async (sampleId: string): Promise<void> => {
     { timeout: OPEN_TIMEOUT_MILLISECONDS }
   )
 }
+
+const PHONE_WIDTH = 390
+
+/**
+ * Waits for the window to be as narrow as a phone. The hosted Storybook narrows its frame only
+ * after a story has started.
+ * @returns Once it is.
+ */
+export const waitForPhone = (): Promise<void> =>
+  waitFor(() => expect(window.innerWidth).toBe(PHONE_WIDTH))

@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { drag, clickAt, pinch } from '../testing/canvasGestures.ts'
 import { expectUndoRedo, nodeIds, openDocument, selectedNode } from '../testing/storyDocument.ts'
-import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
+import { SAMPLES, storyStores, waitForCanvas, waitForPhone } from '../testing/storyHarness.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
 
 const meta = {
@@ -13,7 +13,9 @@ const meta = {
     sample: SAMPLES.scratch,
     viewport: { options: { phone: { name: 'Phone', styles: { width: '390px', height: '844px' } } } }
   },
-  globals: { viewport: { value: 'phone', isRotated: false } }
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  // Before the editor mounts, so that it fits the file to a phone.
+  loaders: [waitForPhone]
 } satisfies Meta<typeof EditorWorkspace>
 
 export default meta

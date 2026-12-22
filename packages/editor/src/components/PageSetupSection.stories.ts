@@ -3,7 +3,13 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent } from 'storybook/test'
 import { drag } from '../testing/canvasGestures.ts'
 import { chooseOption, commitField, pressInPanel, properties } from '../testing/panelFields.ts'
-import { expectUndoRedo, nodeOf, openDocument, selectedNode } from '../testing/storyDocument.ts'
+import {
+  expectUndoRedo,
+  nodeOf,
+  openDocument,
+  rounded,
+  selectedNode
+} from '../testing/storyDocument.ts'
 import { SAMPLES, waitForCanvas } from '../testing/storyHarness.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
 
@@ -33,7 +39,7 @@ const change = (
     await setUp?.()
     const before = openDocument()
     await act()
-    await expect(nodeOf(id)).toMatchObject(expected)
+    await expect(nodeOf(id)).toMatchObject(rounded(expected))
     await expectUndoRedo(before)
   }
 })

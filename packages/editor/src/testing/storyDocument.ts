@@ -5,6 +5,21 @@ import type { Point } from '../editing/types.ts'
 import { drag } from './canvasGestures.ts'
 import { storyStores } from './storyHarness.ts'
 
+const PRECISION = 1e6
+
+/**
+ * Rounds every number a value holds. A pointer position goes through the zoom and back, so it
+ * lands a hair off the whole number, by how much depending on the window's size.
+ * @param value - Plain data.
+ * @returns A copy with the hair removed.
+ */
+export const rounded = <Value>(value: Value): Value =>
+  JSON.parse(
+    JSON.stringify(value, (_key, item: unknown) =>
+      typeof item === 'number' ? Math.round(item * PRECISION) / PRECISION : item
+    )
+  )
+
 /**
  * The document the editor shows now.
  * @returns The open document.
@@ -20,7 +35,10 @@ export const openDocument = (): DesignDocument => {
  * @param nodeId - Its id.
  * @returns The node, or undefined once it is gone.
  */
-export const nodeOf = (nodeId: string): DesignNode | undefined => openDocument().nodes[nodeId]
+export const nodeOf = (nodeId: string): DesignNode | undefined => {
+  const node = openDocument().nodes[nodeId]
+  return node && rounded(node)
+}
 
 /**
  * The ids of every node in the open document.
@@ -79,7 +97,9 @@ const press = async (name: 'Undo' | 'Redo', times: number): Promise<void> => {
 export const expectUndoRedo = async (before: DesignDocument, steps = 1): Promise<void> => {
   const after = openDocument()
   await press('Undo', steps)
-  await waitFor(() => expect(asStacked(openDocument())).toEqual(asStacked(before)))
+  await waitFor(() =>
+    expect(rounded(asStacked(openDocument()))).toEqual(rounded(asStacked(before)))
+  )
   await press('Redo', steps)
-  await waitFor(() => expect(asStacked(openDocument())).toEqual(asStacked(after)))
+  await waitFor(() => expect(rounded(asStacked(openDocument()))).toEqual(rounded(asStacked(after))))
 }

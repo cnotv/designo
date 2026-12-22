@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { clickAt, drag } from '../testing/canvasGestures.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
+import { nodeOf } from '../testing/storyDocument.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
 
 const meta = {
@@ -42,13 +43,13 @@ export const DrawSelectEditUndo: Story = {
     await userEvent.type(xField, '80')
     // Leaving the field is what commits a number.
     await userEvent.tab()
-    await waitFor(() => expect(editor.document?.nodes[nodeId]?.x).toBe(80))
+    await waitFor(() => expect(nodeOf(nodeId)?.x).toBe(80))
     await expect(xField).toHaveValue(80)
 
     await userEvent.click(page.getByRole('button', { name: 'Undo' }))
-    await waitFor(() => expect(editor.document?.nodes[nodeId]?.x).toBe(START.x))
+    await waitFor(() => expect(nodeOf(nodeId)?.x).toBe(START.x))
     await userEvent.click(page.getByRole('button', { name: 'Redo' }))
-    await waitFor(() => expect(editor.document?.nodes[nodeId]?.x).toBe(80))
+    await waitFor(() => expect(nodeOf(nodeId)?.x).toBe(80))
   }
 }
 
