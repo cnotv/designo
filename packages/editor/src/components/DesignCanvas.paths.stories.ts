@@ -1,7 +1,8 @@
 // Drawing paths with the pen, and editing their anchors and bezier handles.
 import { getPathContours } from '@designo/core'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent } from 'storybook/test'
+import { expect } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import type { Point } from '../editing/types.ts'
 import { clickAt, doubleClickAt, drag } from '../testing/canvasGestures.ts'
 import {

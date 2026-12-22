@@ -1,6 +1,7 @@
 // The layers list: selecting, folding, hiding, dragging and the menu of a row.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fireEvent, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { drag } from '../testing/canvasGestures.ts'
 import { drawRectangle, expectUndoRedo, nodeOf, openDocument } from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'

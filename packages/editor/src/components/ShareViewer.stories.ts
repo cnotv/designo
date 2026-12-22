@@ -1,6 +1,7 @@
 // What a view link shows: pages to flip through and a canvas to pan and zoom, nothing to edit.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, fireEvent, spyOn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fireEvent, spyOn, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { createViewLinkDocument } from '../samples/viewLinkDocument.ts'
 import type { ServerAnswers } from '../testing/types.ts'
 import ShareViewer from './ShareViewer.vue'

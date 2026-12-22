@@ -1,6 +1,7 @@
 // Exporting: the format, scale, PDF metadata and print settings, checks and the download itself.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, spyOn, userEvent, waitFor } from 'storybook/test'
+import { expect, spyOn, waitFor } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { chooseOption, commitField, pressInPanel, properties } from '../testing/panelFields.ts'
 import { expectUndoRedo, openDocument } from '../testing/storyDocument.ts'
 import { interFont } from '../testing/storyFonts.ts'

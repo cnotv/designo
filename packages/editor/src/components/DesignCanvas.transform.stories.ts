@@ -1,6 +1,7 @@
 // Moving, resizing and rotating what is selected, and what a drag snaps to.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, waitFor } from 'storybook/test'
+import { expect, waitFor } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { rotatePoint } from '../editing/rotation.ts'
 import type { Bounds, Point, ResizeHandle } from '../editing/types.ts'
 import {

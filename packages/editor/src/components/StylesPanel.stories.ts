@@ -1,6 +1,7 @@
 // Colour and number variables and text styles in the left sidebar.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, fireEvent, userEvent, within } from 'storybook/test'
+import { expect, fireEvent, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { clickAt } from '../testing/canvasGestures.ts'
 import { expectUndoRedo, openDocument } from '../testing/storyDocument.ts'
 import { SAMPLES, waitForCanvas } from '../testing/storyHarness.ts'

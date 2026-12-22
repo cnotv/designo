@@ -1,6 +1,7 @@
 // The bar above the canvas: history, zoom, sharing, the theme, the panels and the account.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, fn, spyOn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, spyOn, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { wheelAt } from '../testing/canvasGestures.ts'
 import { drawRectangle, nodeOf } from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'

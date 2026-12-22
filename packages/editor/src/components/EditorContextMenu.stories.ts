@@ -1,7 +1,8 @@
 // The canvas's context menu: each entry run once where it applies, and greyed with its reason
 // where it would change nothing.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import type { Point } from '../editing/types.ts'
 import { clickAt, rightClickAt } from '../testing/canvasGestures.ts'
 import {

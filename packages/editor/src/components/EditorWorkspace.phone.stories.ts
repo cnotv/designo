@@ -1,6 +1,7 @@
 // The editor on a phone: the bottom bar, the two sheets and one or two fingers on the canvas.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { drag, clickAt, pinch } from '../testing/canvasGestures.ts'
 import { expectUndoRedo, nodeIds, openDocument, selectedNode } from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas, waitForPhone } from '../testing/storyHarness.ts'

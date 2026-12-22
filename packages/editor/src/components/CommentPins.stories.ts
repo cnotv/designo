@@ -1,6 +1,7 @@
 // A comment's pin on the canvas, which tells who wrote what.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { SAMPLES, waitForCanvas } from '../testing/storyHarness.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
 

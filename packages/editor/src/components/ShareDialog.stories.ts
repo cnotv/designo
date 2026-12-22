@@ -2,7 +2,8 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { h, ref } from 'vue'
 import { Button } from '../components/ui/button'
-import { expect, fn, spyOn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, spyOn, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import type { ServerAnswers } from '../testing/types.ts'
 import ShareDialog from './ShareDialog.vue'
 

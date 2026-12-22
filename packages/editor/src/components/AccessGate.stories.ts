@@ -1,6 +1,7 @@
 // The screens in front of the editor: signed out, waiting for approval and refused.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fn, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import AccessGate from './AccessGate.vue'
 
 const meta = {

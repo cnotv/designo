@@ -7,6 +7,7 @@ import {
   prepareStoryEnvironment,
   useStoryDisposal
 } from '../src/testing/storyHarness.ts'
+import { startPace } from '../src/testing/pace.ts'
 import '../src/style.css'
 
 // A synthetic pointer is not one the browser can capture.
@@ -32,6 +33,23 @@ configure({ asyncUtilTimeout: 5000 })
 setup((app, context) => installStoryApp(app, context?.parameters.sample))
 
 const preview: Preview = {
+  // How fast a story plays for whoever watches it. The checks ignore it and run at once.
+  globalTypes: {
+    speed: {
+      description: 'How fast a story plays',
+      toolbar: {
+        title: 'Speed',
+        icon: 'timer',
+        dynamicTitle: true,
+        items: [
+          { value: 'slow', title: 'Slow' },
+          { value: 'normal', title: 'Normal' },
+          { value: 'instant', title: 'Instant' }
+        ]
+      }
+    }
+  },
+  initialGlobals: { speed: 'slow' },
   parameters: {
     layout: 'fullscreen',
     a11y: { test: 'error' }
@@ -44,7 +62,10 @@ const preview: Preview = {
       }
     })
   ],
-  beforeEach: ({ parameters }) => prepareStoryEnvironment(parameters.server)
+  beforeEach: ({ parameters, globals, abortSignal }) => {
+    startPace(globals.speed, abortSignal)
+    return prepareStoryEnvironment(parameters.server)
+  }
 }
 
 export default preview

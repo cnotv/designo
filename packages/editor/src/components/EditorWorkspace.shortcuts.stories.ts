@@ -1,7 +1,8 @@
 // Every keyboard shortcut of the editor, and the places that keep their keys to themselves.
 import { getPathContours, type DesignNode } from '@designo/core'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, spyOn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, spyOn, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import type { Point } from '../editing/types.ts'
 import { clickAt, rightClickAt } from '../testing/canvasGestures.ts'
 import {

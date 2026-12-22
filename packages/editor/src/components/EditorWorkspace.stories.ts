@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { clickAt, drag } from '../testing/canvasGestures.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
 import { nodeOf } from '../testing/storyDocument.ts'

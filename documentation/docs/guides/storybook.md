@@ -16,6 +16,21 @@ The built Storybook is served beside the docs at `https://cnotv.github.io/design
 beside the demo at `/storybook/`, every pull request preview included. Nothing links to it, search
 engines are told to stay out, and this page is unlisted.
 
+## Watch a story
+
+A story opened in Storybook plays at a pace a person can follow, with a dot where the pointer is.
+**Speed** in the toolbar chooses it, for every story until it is changed:
+
+| Speed          | What happens                                                                            |
+| -------------- | --------------------------------------------------------------------------------------- |
+| Slow (default) | half a second between clicks and keys, drags over a second, typed text letter by letter |
+| Normal         | the same, about two and a half times as fast                                            |
+| Instant        | no waiting and no dot                                                                   |
+
+Under Vitest, in CI too, it is always Instant. An address can name it with
+`&globals=speed:instant`. Leaving a story while it plays reloads its frame, so none of its steps
+reaches the next one.
+
 ## Run them
 
 ```sh
@@ -48,8 +63,13 @@ live in `packages/editor/src/testing/`:
 | `storyDocument.ts`  | reading the document, undo and redo checks                 |
 | `panelFields.ts`    | fields and choices of the properties panel                 |
 | `textField.ts`      | typing in the text box on the canvas                       |
+| `userEvent.ts`      | Storybook's user events at the chosen speed                |
+| `pace.ts`           | the speed of the running story and its pointer dot         |
 | `storyServer.ts`    | a server holding one file                                  |
 | `storyFonts.ts`     | the default font, for what needs real glyphs               |
+
+Import `userEvent` from `testing/userEvent.ts`, never from `storybook/test`, and never write a delay
+in a story: the helpers hold the pace.
 
 `src/components/storyCoverage.test.ts` fails when a component has no story file. A component that
 is only worked through its parent is named there with that parent's story file.

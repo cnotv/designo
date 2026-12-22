@@ -1,6 +1,7 @@
 // Selecting on the canvas: what a click, a marquee, a key and a double click pick.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { clickAt, doubleClickAt, drag, expectMark, moveTo } from '../testing/canvasGestures.ts'
 import { drawRectangle, nodeOf, openDocument } from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'

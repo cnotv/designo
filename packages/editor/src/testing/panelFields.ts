@@ -1,5 +1,6 @@
 // Using the controls of the properties panel as a person does.
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
+import { userEvent } from './userEvent.ts'
 
 /**
  * Queries inside the properties panel.

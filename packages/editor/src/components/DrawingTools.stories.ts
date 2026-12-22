@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import type { Tool } from '../editing/types.ts'
 import { createScratchDocument } from '../samples/scratchDocument.ts'
 import { clickAt, drag, moveTo } from '../testing/canvasGestures.ts'
@@ -212,7 +213,7 @@ const textTool = (choose: ChooseTool): Story => ({
     const before = openDocument()
     await clickAt(START)
     const field = await openTextBox()
-    typeText('Hello')
+    await typeText('Hello')
     await userEvent.keyboard('{Escape}')
     await expect(selectedNode()).toMatchObject({ type: 'text', text: 'Hello', x: START.x })
     await expect(field).not.toBeInTheDocument()

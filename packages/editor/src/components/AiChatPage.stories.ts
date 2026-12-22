@@ -1,6 +1,7 @@
 // The AI chat with a stubbed model: the key, a design built by tool calls, and the history.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, spyOn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, spyOn, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import type { ServerAnswer, ServerAnswers } from '../testing/types.ts'
 import AiChatPage from './AiChatPage.vue'
 

@@ -6,6 +6,15 @@ export type ServerAnswer = (init: RequestInit | undefined) => Response | Promise
 /** The server answers of one story, keyed by method and path, such as `GET /api/session`. */
 export type ServerAnswers = Readonly<Record<string, ServerAnswer>>
 
+export type Speed = 'slow' | 'normal' | 'instant'
+
+/** How long, in milliseconds, each kind of action takes when a story is watched. */
+export interface Pace {
+  betweenActions: number
+  drag: number
+  betweenLetters: number
+}
+
 export interface GestureOptions {
   shiftKey?: boolean
   ctrlKey?: boolean

@@ -1,7 +1,8 @@
 // Pages in the left sidebar: adding, renaming, ordering, deleting and showing them.
 import { STATIONERY_TEMPLATES } from '@designo/core'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { expectUndoRedo, openDocument } from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
 import EditorWorkspace from './EditorWorkspace.vue'

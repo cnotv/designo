@@ -1,6 +1,7 @@
 // The text box on the canvas: how it opens, what ends the edit, and styling part of the words.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fireEvent, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import type { DesignNode } from '@designo/core'
 import { placeSelection } from '../editing/editableSelection.ts'
 import { getStyleAt } from '../editing/textSpanEditing.ts'
@@ -52,7 +53,7 @@ export const CreateTypeAndLeave: Story = {
     await userEvent.keyboard('t')
     await drag({ x: 40, y: 290 }, { x: 240, y: 330 })
     await openTextBox()
-    typeText('Written here')
+    await typeText('Written here')
     // A click elsewhere takes the focus, which commits.
     await userEvent.click(designCanvas())
     await textBoxIsGone()
@@ -65,7 +66,7 @@ export const CreateTypeAndLeave: Story = {
 export const EscapeCommits: Story = {
   play: async () => {
     const { before, box, note } = await openNote()
-    typeText('New words')
+    await typeText('New words')
     await expect(box).toHaveTextContent('New words')
     await leaveWithEscape()
     await expect(note().text).toBe('New words')
@@ -76,7 +77,7 @@ export const EscapeCommits: Story = {
 export const ModifierEnterCommits: Story = {
   play: async () => {
     const { before, note } = await openNote()
-    typeText('Kept')
+    await typeText('Kept')
     await userEvent.keyboard('{Control>}{Enter}{/Control}')
     await textBoxIsGone()
     await expect(note().text).toBe('Kept')

@@ -1,7 +1,8 @@
 // What only a frame, a repeat or a picture has: automatic layout, PDF page, master and fit.
 import { applyOperations, type DesignDocument } from '@designo/core'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { createScratchDocument } from '../samples/scratchDocument.ts'
 import { drag } from '../testing/canvasGestures.ts'
 import { chooseOption, commitField, pressInPanel, properties } from '../testing/panelFields.ts'

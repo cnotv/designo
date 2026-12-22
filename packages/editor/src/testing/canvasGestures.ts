@@ -3,10 +3,13 @@
 import { waitFor } from 'storybook/test'
 import { worldToScreen } from '../editing/viewport.ts'
 import type { Point } from '../editing/types.ts'
+import { beat, currentPace, showPointer, wait } from './pace.ts'
 import { storyStores } from './storyHarness.ts'
 import type { GestureOptions, PinchGesture } from './types.ts'
 
 const DRAG_STEPS = 4
+// Often enough that a watched drag looks like movement.
+const STEP_MILLISECONDS = 16
 const MOUSE_POINTER_ID = 1
 const SECOND_FINGER_ID = 2
 const HALF = 2
@@ -77,7 +80,20 @@ const sendPointer = (
   // A pointer that only moves reports no button.
   const button = type === 'pointermove' ? -1 : init.button
   const buttons = isHeld ? BUTTONS_MASK[options.button ?? 0] : 0
+  showPointer(client, isHeld)
   designCanvas().dispatchEvent(new PointerEvent(type, { ...init, button, buttons }))
+}
+
+const press = async (world: Point, options: GestureOptions): Promise<void> => {
+  const client = clientPointAt(world)
+  await assertCanvasUnder(client)
+  sendPointer('pointerdown', client, options, true)
+  await nextFrame()
+}
+
+const release = async (world: Point, options: GestureOptions): Promise<void> => {
+  sendPointer('pointerup', clientPointAt(world), options, false)
+  await nextFrame()
 }
 
 /**
@@ -86,10 +102,8 @@ const sendPointer = (
  * @param options - Button, pointer and modifier keys.
  */
 export const pressAt = async (world: Point, options: GestureOptions = {}): Promise<void> => {
-  const client = clientPointAt(world)
-  await assertCanvasUnder(client)
-  sendPointer('pointerdown', client, options, true)
-  await nextFrame()
+  await beat()
+  await press(world, options)
 }
 
 /**
@@ -103,6 +117,8 @@ export const moveTo = async (
   options: GestureOptions = {},
   isHeld = false
 ): Promise<void> => {
+  // A held pointer is already in the middle of its gesture.
+  if (!isHeld) await beat()
   const client = clientPointAt(world)
   await assertCanvasUnder(client)
   sendPointer('pointermove', client, options, isHeld)
@@ -115,8 +131,8 @@ export const moveTo = async (
  * @param options - Button, pointer and modifier keys.
  */
 export const releaseAt = async (world: Point, options: GestureOptions = {}): Promise<void> => {
-  sendPointer('pointerup', clientPointAt(world), options, false)
-  await nextFrame()
+  await beat()
+  await release(world, options)
 }
 
 /**
@@ -135,14 +151,30 @@ export const cancelAt = async (world: Point, options: GestureOptions = {}): Prom
  * @param options - Button, pointer and modifier keys.
  */
 export const clickAt = async (world: Point, options: GestureOptions = {}): Promise<void> => {
-  await pressAt(world, options)
-  await releaseAt(world, options)
+  await beat()
+  await press(world, options)
+  await release(world, options)
 }
 
 const between = (from: Point, to: Point, share: number): Point => ({
   x: from.x + (to.x - from.x) * share,
   y: from.y + (to.y - from.y) * share
 })
+
+// The way from the start to the end, in a few steps, or in as many as the pace can show.
+const travel = async (moveBy: (share: number) => void): Promise<void> => {
+  const { drag: duration } = currentPace()
+  const steps = Math.max(DRAG_STEPS, Math.round(duration / STEP_MILLISECONDS))
+  await Array.from({ length: steps }, (_, step) => (step + 1) / steps).reduce(
+    async (previous, share) => {
+      await previous
+      moveBy(share)
+      await nextFrame()
+      await wait(duration / steps)
+    },
+    Promise.resolve()
+  )
+}
 
 /**
  * Moves the held pointer from where it is to a point, in small steps.
@@ -158,14 +190,7 @@ export const moveHeld = async (
   // Taken before the first move, because a pan changes what a world point means while it runs.
   const start = clientPointAt(from)
   const end = clientPointAt(to)
-  await Array.from({ length: DRAG_STEPS }, (_, step) => (step + 1) / DRAG_STEPS).reduce(
-    async (previous, share) => {
-      await previous
-      sendPointer('pointermove', between(start, end, share), options, true)
-      await nextFrame()
-    },
-    Promise.resolve()
-  )
+  await travel((share) => sendPointer('pointermove', between(start, end, share), options, true))
 }
 
 /**
@@ -176,7 +201,8 @@ export const moveHeld = async (
  */
 export const drag = async (from: Point, to: Point, options: GestureOptions = {}): Promise<void> => {
   const end = clientPointAt(to)
-  await pressAt(from, options)
+  await beat()
+  await press(from, options)
   await moveHeld(from, to, options)
   sendPointer('pointerup', end, options, false)
   await nextFrame()
@@ -189,7 +215,8 @@ export const drag = async (from: Point, to: Point, options: GestureOptions = {})
  */
 export const doubleClickAt = async (world: Point, options: GestureOptions = {}): Promise<void> => {
   await clickAt(world, options)
-  await clickAt(world, options)
+  await press(world, options)
+  await release(world, options)
   const client = clientPointAt(world)
   const canvas = await assertCanvasUnder(client)
   canvas.dispatchEvent(new MouseEvent('dblclick', eventInit(client, options)))
@@ -202,6 +229,7 @@ export const doubleClickAt = async (world: Point, options: GestureOptions = {}):
  * @param options - Modifier keys.
  */
 export const rightClickAt = async (world: Point, options: GestureOptions = {}): Promise<void> => {
+  await beat()
   const client = clientPointAt(world)
   const init = eventInit(client, { ...options, button: HALF })
   await assertCanvasUnder(client)
@@ -222,8 +250,10 @@ export const wheelAt = async (
   delta: Point,
   options: GestureOptions = {}
 ): Promise<void> => {
+  await beat()
   const client = clientPointAt(world)
   const canvas = await assertCanvasUnder(client)
+  showPointer(client)
   canvas.dispatchEvent(
     new WheelEvent('wheel', { ...eventInit(client, options), deltaX: delta.x, deltaY: delta.y })
   )
@@ -241,20 +271,24 @@ export const pinch = async (gesture: PinchGesture): Promise<void> => {
     { x: center.x + spread / HALF, y: center.y }
   ]
   const ids = [MOUSE_POINTER_ID, SECOND_FINGER_ID]
-  const send = async (
-    type: 'pointerdown' | 'pointermove' | 'pointerup',
-    spread: number
-  ): Promise<void> => {
-    if (type === 'pointerdown') await Promise.all(fingers(spread).map(assertCanvasUnder))
+  const send = (type: 'pointerdown' | 'pointermove' | 'pointerup', spread: number): void =>
     fingers(spread).forEach((point, finger) => {
       const options = { pointerType: 'touch' as const, pointerId: ids[finger] }
       sendPointer(type, point, options, type !== 'pointerup')
     })
+  const { startSpread, endSpread } = gesture
+  await beat()
+  await Promise.all(fingers(startSpread).map(assertCanvasUnder))
+  send('pointerdown', startSpread)
+  await nextFrame()
+  if (currentPace().drag === 0) {
+    send('pointermove', endSpread)
     await nextFrame()
+  } else {
+    await travel((share) => send('pointermove', startSpread + (endSpread - startSpread) * share))
   }
-  await send('pointerdown', gesture.startSpread)
-  await send('pointermove', gesture.endSpread)
-  await send('pointerup', gesture.endSpread)
+  send('pointerup', endSpread)
+  await nextFrame()
 }
 
 const MARK_REACH = 2

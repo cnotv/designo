@@ -1,6 +1,7 @@
 // The admin's list of accounts: approve, block, unblock, and what a server can answer.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import type { AccountSummary } from '../editing/types.ts'
 import type { ServerAnswers } from '../testing/types.ts'
 import AccountMenu from './AccountMenu.vue'

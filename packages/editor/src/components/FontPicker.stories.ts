@@ -1,6 +1,7 @@
 // Picking a font family: the list, searching it, and what it says when the list does not load.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { clickAt } from '../testing/canvasGestures.ts'
 import { properties } from '../testing/panelFields.ts'
 import { expectUndoRedo, openDocument, selectedNode } from '../testing/storyDocument.ts'

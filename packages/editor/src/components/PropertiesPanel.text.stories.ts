@@ -1,7 +1,8 @@
 // The properties of a text layer.
 import type { DesignNode } from '@designo/core'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { listTextStyles } from '../editing/styleLibrary.ts'
 import { clickAt } from '../testing/canvasGestures.ts'
 import { chooseOption, commitField, pressInPanel } from '../testing/panelFields.ts'

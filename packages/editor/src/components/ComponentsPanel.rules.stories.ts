@@ -1,6 +1,7 @@
 // How a component comes to be, why one cannot, and how its instances follow it.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { drag, rightClickAt } from '../testing/canvasGestures.ts'
 import { commitField } from '../testing/panelFields.ts'
 import { drawRectangle, nodeOf, openDocument, selectedNode } from '../testing/storyDocument.ts'

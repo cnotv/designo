@@ -1,6 +1,7 @@
 // Paper size, units, bleed and guides of a frame.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent } from 'storybook/test'
+import { expect } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { drag } from '../testing/canvasGestures.ts'
 import { chooseOption, commitField, pressInPanel, properties } from '../testing/panelFields.ts'
 import {

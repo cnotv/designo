@@ -1,6 +1,7 @@
 // What a story reads from the open document, and the steps most editing stories share.
 import type { DesignDocument, DesignNode } from '@designo/core'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
+import { userEvent } from './userEvent.ts'
 import type { Point } from '../editing/types.ts'
 import { drag } from './canvasGestures.ts'
 import { storyStores } from './storyHarness.ts'

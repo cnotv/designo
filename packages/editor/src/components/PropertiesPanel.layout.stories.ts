@@ -1,6 +1,7 @@
 // Automatic layout moves what a frame holds, after each change to the frame or to its children.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent } from 'storybook/test'
+import { expect } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { nextTick } from 'vue'
 import { drag } from '../testing/canvasGestures.ts'
 import { chooseOption, commitField, pressInPanel } from '../testing/panelFields.ts'

@@ -1,6 +1,7 @@
 // The agents an account has approved, and disconnecting them.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import type { ServerAnswers } from '../testing/types.ts'
 import AccountMenu from './AccountMenu.vue'
 

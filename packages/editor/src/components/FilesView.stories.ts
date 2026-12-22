@@ -1,6 +1,7 @@
 // The files list: opening, making, renaming, deleting, finding and importing files.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, spyOn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, spyOn, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { storyStores } from '../testing/storyHarness.ts'
 import { pdfFile } from '../testing/storyPdf.ts'
 import SignedInWorkspace from './SignedInWorkspace.vue'

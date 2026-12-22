@@ -1,6 +1,7 @@
 // Comments in the left sidebar, and their pins on the canvas.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { clickAt } from '../testing/canvasGestures.ts'
 import { expectUndoRedo, openDocument } from '../testing/storyDocument.ts'
 import { SAMPLES, waitForCanvas } from '../testing/storyHarness.ts'

@@ -1,6 +1,7 @@
 // Panning and zooming: the view changes, the document never does.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { screenToWorld } from '../editing/viewport.ts'
 import type { Point } from '../editing/types.ts'
 import { clientPointAt, designCanvas, drag, pinch, wheelAt } from '../testing/canvasGestures.ts'

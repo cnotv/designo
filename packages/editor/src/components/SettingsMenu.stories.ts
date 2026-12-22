@@ -1,6 +1,7 @@
 // The phone's settings menu, which holds what the wide toolbar shows as buttons.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { SAMPLES, storyStores, waitForCanvas, waitForPhone } from '../testing/storyHarness.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
 
