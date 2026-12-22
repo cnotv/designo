@@ -43,7 +43,8 @@ watch(
         <ChevronDown class="size-3" />
       </Button>
     </DropdownMenuTrigger>
-    <DropdownMenuContent align="start">
+    <!-- Focus stays off the button, so Enter and Escape reach the path being drawn. -->
+    <DropdownMenuContent align="start" @close-auto-focus.prevent>
       <DropdownMenuItem
         v-for="entry in entries"
         :key="entry.tool"
