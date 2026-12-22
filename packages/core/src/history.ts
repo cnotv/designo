@@ -1,4 +1,4 @@
-import { applyOperation, getChildren, getSubtreeIds } from './document.ts'
+import { applyOperation, applyOperations, getChildren, getSubtreeIds } from './document.ts'
 import { invertCommentOperation, isCommentOperation } from './comments.ts'
 import { invertStyleOperation, isStyleOperation, STYLE_LINK_KEYS } from './styles.ts'
 import { invertLibraryOperation, isLibraryOperation } from './libraries.ts'
@@ -131,6 +131,27 @@ export const invertOperation = (
   return [{ kind: 'move', id: node.id, parentId: node.parentId, order: node.order }]
 }
 
+const GEOMETRY_KEYS = ['x', 'y', 'width', 'height'] as const
+
+// Automatic layout moves and sizes nodes the batch never named, so undoing the named edits can
+// leave them where layout put them.
+const restoreGeometry = (
+  before: DesignDocument,
+  after: DesignDocument,
+  backward: readonly DesignOperation[]
+): DesignOperation[] => {
+  const undone = applyOperations(after, backward)
+  if (!undone.ok) return []
+  return Object.values(undone.document.nodes).flatMap((node) => {
+    const was = before.nodes[node.id]
+    if (!was || GEOMETRY_KEYS.every((key) => node[key] === was[key])) return []
+    const { x, y, width, height, pathData } = was
+    // The outline comes along, or resizing a path back would scale it.
+    const outline = was.type === 'path' ? { pathData } : {}
+    return [{ kind: 'update' as const, id: node.id, patch: { x, y, width, height, ...outline } }]
+  })
+}
+
 /**
  * Works out the operations that undo a whole batch, which run in reverse order of the batch.
  * @param document - The document before the batch.
@@ -140,16 +161,17 @@ export const invertOperation = (
 export const invertOperations = (
   document: DesignDocument,
   operations: readonly DesignOperation[]
-): DesignOperation[] =>
-  operations
-    .reduce<{ document: DesignDocument; inverses: DesignOperation[][] }>(
-      (state, operation) => {
-        const result = applyOperation(state.document, operation)
-        return {
-          document: result.ok ? result.document : state.document,
-          inverses: [invertOperation(state.document, operation), ...state.inverses]
-        }
-      },
-      { document, inverses: [] }
-    )
-    .inverses.flat()
+): DesignOperation[] => {
+  const applied = operations.reduce<{ document: DesignDocument; inverses: DesignOperation[][] }>(
+    (state, operation) => {
+      const result = applyOperation(state.document, operation)
+      return {
+        document: result.ok ? result.document : state.document,
+        inverses: [invertOperation(state.document, operation), ...state.inverses]
+      }
+    },
+    { document, inverses: [] }
+  )
+  const backward = applied.inverses.flat()
+  return [...backward, ...restoreGeometry(document, applied.document, backward)]
+}
