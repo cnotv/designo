@@ -8,6 +8,7 @@ import {
   ContextMenuShortcut,
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
+import { getMenuBlockers } from '../editing/menuBlockers.ts'
 import { useEditorStore } from '../stores/editor.ts'
 import type { EditorStore } from '../stores/types.ts'
 
@@ -20,7 +21,6 @@ interface MenuEntry {
   destructive?: boolean
   /** Why the entry cannot be used right now, shown where its shortcut would be. */
   reason?: (editor: EditorStore) => string | undefined
-  unavailable?: (editor: EditorStore) => boolean
 }
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
@@ -36,7 +36,12 @@ const MENU_SECTIONS: readonly (readonly MenuEntry[])[] = [
     },
     { label: 'Copy', shortcut: `${commandKey}C`, run: (target) => target.copySelection() },
     { label: 'Cut', shortcut: `${commandKey}X`, run: (target) => target.cutSelection() },
-    { label: 'Paste', shortcut: `${commandKey}V`, run: (target) => target.paste() }
+    {
+      label: 'Paste',
+      shortcut: `${commandKey}V`,
+      run: (target) => target.paste(),
+      reason: (target) => (target.canPaste ? undefined : 'Nothing copied')
+    }
   ],
   [
     { label: 'Group', shortcut: `${commandKey}G`, run: (target) => target.groupSelection() },
@@ -63,7 +68,7 @@ const MENU_SECTIONS: readonly (readonly MenuEntry[])[] = [
       label: 'Remove component',
       shortcut: '',
       run: (target) => target.removeComponent(),
-      unavailable: (target) => !target.canRemoveComponent
+      reason: (target) => (target.canRemoveComponent ? undefined : 'Not a component')
     },
     {
       label: 'Repeat',
@@ -110,10 +115,18 @@ const MENU_SECTIONS: readonly (readonly MenuEntry[])[] = [
 
 const hasSelection = computed(() => editor.selection.length > 0)
 
+// With nothing selected only Paste can run, and the rest keep their shortcuts in view.
+const needsSelection = (entry: MenuEntry): boolean => !hasSelection.value && entry.label !== 'Paste'
+
+const blockers = computed(() =>
+  editor.document && hasSelection.value ? getMenuBlockers(editor.document, editor.selection) : {}
+)
+
+const blockerOf = (entry: MenuEntry): string | undefined =>
+  needsSelection(entry) ? undefined : (entry.reason?.(editor) ?? blockers.value[entry.label])
+
 const isDisabled = (entry: MenuEntry): boolean =>
-  (!hasSelection.value && entry.label !== 'Paste') ||
-  entry.reason?.(editor) !== undefined ||
-  entry.unavailable?.(editor) === true
+  needsSelection(entry) || blockerOf(entry) !== undefined
 </script>
 
 <template>
@@ -132,7 +145,7 @@ const isDisabled = (entry: MenuEntry): boolean =>
           @select="entry.run(editor)"
         >
           {{ entry.label }}
-          <ContextMenuShortcut>{{ entry.reason?.(editor) ?? entry.shortcut }}</ContextMenuShortcut>
+          <ContextMenuShortcut>{{ blockerOf(entry) ?? entry.shortcut }}</ContextMenuShortcut>
         </ContextMenuItem>
       </template>
     </ContextMenuContent>
