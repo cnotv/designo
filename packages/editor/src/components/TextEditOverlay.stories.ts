@@ -196,3 +196,80 @@ export const PasteKeepsFormatting: Story = {
     await expectUndoRedo(before)
   }
 }
+
+export const LinesMakeTheBoxTaller: Story = {
+  play: async () => {
+    const { box, note } = await openNote()
+    paste(box, { 'text/plain': 'one\ntwo\nthree' })
+    await waitFor(() => expect(box).toHaveTextContent('three'))
+    await leaveWithEscape()
+    await expect(note().text).toBe('one\ntwo\nthree')
+    await expect(note().height).toBe(Math.ceil(3 * (note().fontSize ?? 0) * note().lineHeight))
+  }
+}
+
+export const ANewTextLeftBlankIsDropped: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const before = openDocument()
+    await userEvent.keyboard('t')
+    await clickAt({ x: 40, y: 290 })
+    await openTextBox()
+    await typeText('  ')
+    await leaveWithEscape()
+    await expect(Object.keys(openDocument().nodes)).toEqual(Object.keys(before.nodes))
+  }
+}
+
+const boldFirstWord = async () => {
+  const opened = await openNote()
+  const end = (opened.note().text ?? '').indexOf(' ')
+  await select(opened.box, end)
+  await userEvent.keyboard('{Control>}b{/Control}')
+  return { ...opened, end }
+}
+
+// Puts the caret, or a selection, at these places in the words.
+const pick = async (box: HTMLElement, start: number, end = start): Promise<void> => {
+  const reported = new Promise((resolve) =>
+    document.addEventListener('selectionchange', resolve, { once: true })
+  )
+  placeSelection(box, { start, end })
+  await reported
+}
+
+const retype = (
+  act: (box: HTMLElement, end: number) => Promise<void>,
+  expected: (end: number) => object[]
+): Story => ({
+  play: async () => {
+    const { box, note, end } = await boldFirstWord()
+    await act(box, end)
+    await leaveWithEscape()
+    await expect(note().spans ?? []).toEqual(expected(end))
+  }
+})
+
+export const TypingBeforeAStyleShiftsIt = retype(
+  async (box) => {
+    await pick(box, 0)
+    await typeText('X ')
+  },
+  (end) => [{ start: 2, end: end + 2, fontWeight: 700 }]
+)
+
+export const TypingAtTheEndOfAStyleJoinsIt = retype(
+  async (box, end) => {
+    await pick(box, end)
+    await typeText('s')
+  },
+  (end) => [{ start: 0, end: end + 1, fontWeight: 700 }]
+)
+
+export const DeletingStyledWordsDropsTheStyle = retype(
+  async (box, end) => {
+    await pick(box, 0, end)
+    await typeText('')
+  },
+  () => []
+)

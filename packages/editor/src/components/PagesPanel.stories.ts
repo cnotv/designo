@@ -196,3 +196,84 @@ export const AllPagesSideBySide: Story = {
     await expect(editor.isAllPages).toBe(false)
   }
 }
+
+const activeName = (): string | undefined => {
+  const { editor } = storyStores()
+  return editor.pages.find((page) => page.id === editor.activePageId)?.name
+}
+
+const addThirdPage = async (): Promise<string[]> => {
+  await addSecondPage()
+  await userEvent.click(pages().getByRole('button', { name: 'Add page' }))
+  return pageNames()
+}
+
+export const ANameIsTrimmedAndNeverEmpty: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const retitle = async (from: string, typed: string): Promise<void> => {
+      await userEvent.dblClick(pageButton(from))
+      const field = pages().getByRole('textbox')
+      await userEvent.clear(field)
+      await userEvent.type(field, `${typed}{Enter}`)
+      await waitFor(() => expect(pages().queryByRole('textbox')).toBeNull())
+    }
+    const [name = ''] = pageNames()
+    const before = openDocument()
+    await retitle(name, '   ')
+    await retitle(name, name)
+    await expect(openDocument()).toEqual(before)
+    await retitle(name, '  Cover ')
+    await expect(pageNames()).toEqual(['Cover'])
+  }
+}
+
+export const DeletingShowsTheNeighbour: Story = {
+  play: async () => {
+    const [first = '', second = '', third = ''] = await addThirdPage()
+    await expect(pageNames()).toEqual([first, second, third])
+    await userEvent.click(pageButton(second))
+    await chooseFrom(`Actions for ${second}`, 'Delete')
+    await expect(activeName()).toBe(first)
+    await chooseFrom(`Actions for ${first}`, 'Delete')
+    await expect(pageNames()).toEqual([third])
+    await expect(activeName()).toBe(third)
+  }
+}
+
+const isEntryDisabled = async (page: string, item: string): Promise<boolean> => {
+  await userEvent.click(screen().getByRole('button', { name: `Actions for ${page}` }))
+  const entry = await screen().findByRole('menuitem', { name: item })
+  const isDisabled = entry.getAttribute('aria-disabled') === 'true'
+  await userEvent.keyboard('{Escape}')
+  await waitFor(() => expect(screen().queryByRole('menu')).toBeNull())
+  return isDisabled
+}
+
+export const ComponentPagesKeepToTheirOwnSection: Story = {
+  play: async () => {
+    const { first, second } = await addSecondPage()
+    const components = within(screen().getByRole('region', { name: 'Components' }))
+    await userEvent.click(components.getByRole('button', { name: 'Add component page' }))
+    await expect(pageNames()).toContain('Components 1')
+    await expect(await isEntryDisabled('Components 1', 'Move earlier')).toBe(true)
+    await userEvent.click(pages().getByRole('button', { name: 'Add page' }))
+    const added = activeName() ?? ''
+    await chooseFrom(`Actions for ${added}`, 'Move earlier')
+    await expect(pageNames()).toEqual([first, added, 'Components 1', second])
+    await expect(listedNames()).toEqual([first, added, second])
+  }
+}
+
+export const EveryComponentPageCanGo: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const [name = ''] = pageNames()
+    const components = within(screen().getByRole('region', { name: 'Components' }))
+    await userEvent.click(components.getByRole('button', { name: 'Add component page' }))
+    await expect(await isEntryDisabled(name, 'Delete')).toBe(true)
+    await userEvent.click(components.getByRole('button', { name: 'Actions for Components 1' }))
+    await userEvent.click(await screen().findByRole('menuitem', { name: 'Delete' }))
+    await expect(pageNames()).toEqual([name])
+  }
+}

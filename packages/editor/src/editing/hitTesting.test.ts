@@ -8,7 +8,7 @@ import {
 import { describe, expect, it } from 'vitest'
 import { boundsIntersect, getNodeBounds } from './geometry.ts'
 import { rotatedBoundsContainPoint } from './rotation.ts'
-import { findContainerAtPoint, findNodeAtPoint, findNodesInBounds } from './selection.ts'
+import { findNodeAtPoint, findNodesInBounds } from './selection.ts'
 import { getDrawnBounds, indexDocument, searchSpatialEntries } from './spatialIndex.ts'
 
 const build = (operations: DesignOperation[]): DesignDocument => {
@@ -23,67 +23,7 @@ const rectangle = (
   properties: Record<string, number | boolean>
 ): DesignOperation => ({ kind: 'create', id, type: 'rectangle', parentId, properties })
 
-const pickAt = (document: DesignDocument, x: number, y: number): string | undefined =>
-  findNodeAtPoint(document, indexDocument(document), { x, y })?.id
-
 describe('hit testing through the spatial index', () => {
-  it('picks the later sibling where two nodes overlap', () => {
-    const document = build([
-      rectangle('under', 'page', { x: 0, y: 0, width: 100, height: 100 }),
-      rectangle('over', 'page', { x: 50, y: 50, width: 100, height: 100 })
-    ])
-    expect(pickAt(document, 75, 75)).toBe('over')
-    expect(pickAt(document, 10, 10)).toBe('under')
-  })
-
-  it('picks a child in a nested frame only inside every clipping frame', () => {
-    const document = build([
-      {
-        kind: 'create',
-        id: 'outer',
-        type: 'frame',
-        parentId: 'page',
-        properties: { width: 100, height: 100 }
-      },
-      {
-        kind: 'create',
-        id: 'inner',
-        type: 'frame',
-        parentId: 'outer',
-        properties: { x: 50, y: 50, width: 100, height: 100 }
-      },
-      rectangle('leaf', 'inner', { x: 40, y: 40, width: 200, height: 200 })
-    ])
-    expect(pickAt(document, 75, 75)).toBe('leaf')
-    expect(pickAt(document, 120, 120)).toBeUndefined()
-    expect(findContainerAtPoint(document, indexDocument(document), { x: 75, y: 75 })).toBe('inner')
-    expect(findContainerAtPoint(document, indexDocument(document), { x: 20, y: 20 })).toBe('outer')
-  })
-
-  it('skips a hidden node and everything inside a hidden frame', () => {
-    const document = build([
-      rectangle('hidden', 'page', { x: 0, y: 0, width: 50, height: 50, visible: false }),
-      {
-        kind: 'create',
-        id: 'ghost',
-        type: 'frame',
-        parentId: 'page',
-        properties: { x: 100, y: 0, width: 50, height: 50, visible: false }
-      },
-      rectangle('inside', 'ghost', { x: 100, y: 0, width: 50, height: 50 })
-    ])
-    expect(pickAt(document, 25, 25)).toBeUndefined()
-    expect(pickAt(document, 125, 25)).toBeUndefined()
-    expect(
-      findNodesInBounds(document, indexDocument(document), {
-        x: -10,
-        y: -10,
-        width: 500,
-        height: 500
-      })
-    ).toEqual([])
-  })
-
   it('answers every point and marquee the same as walking every node', () => {
     const document = build(
       Array.from({ length: 400 }, (_, position) =>

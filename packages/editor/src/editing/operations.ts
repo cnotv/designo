@@ -308,6 +308,9 @@ export const createPropertyOperations = (
 ): DesignOperation[] => {
   const node = document.nodes[nodeId]
   if (!node) return []
+  // A typed angle carries what the node holds, as dragging its corner does. It arrives alone.
+  if (patch.rotation !== undefined && Object.keys(patch).length === 1)
+    return createRotateOperations(document, nodeId, patch.rotation)
   if (node.type !== 'text') return [{ kind: 'update', id: nodeId, patch }]
   const setsWidth = 'width' in patch && !('textWrap' in patch)
   const typedPatch: DesignNodePatch = setsWidth ? { ...patch, textWrap: true } : patch

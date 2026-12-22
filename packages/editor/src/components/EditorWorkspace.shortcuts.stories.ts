@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, spyOn, waitFor, within } from 'storybook/test'
 import { userEvent } from '../testing/userEvent.ts'
 import type { Point } from '../editing/types.ts'
-import { clickAt, rightClickAt } from '../testing/canvasGestures.ts'
+import { clickAt, drag, rightClickAt } from '../testing/canvasGestures.ts'
 import {
   drawRectangle,
   expectUndoRedo,
@@ -375,5 +375,171 @@ export const ADialogKeepsItsKeys: Story = {
     await expect(openDocument()).toEqual(before)
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen().queryByRole('dialog')).toBeNull())
+  }
+}
+
+// A frame on the page holding one box, both below the sample's background frame.
+const drawHolder = async (): Promise<{ frame: string; box: string }> => {
+  await waitForCanvas(SAMPLES.scratch)
+  await userEvent.keyboard('f')
+  await drag({ x: 100, y: 300 }, { x: 300, y: 420 })
+  const frame = selectedNode().id
+  const box = await drawRectangle({ x: 120, y: 320 }, { x: 170, y: 370 })
+  return { frame, box }
+}
+
+const childrenOf = (parentId: string): DesignNode[] =>
+  nodeIds()
+    .map(node)
+    .filter((child) => child.parentId === parentId)
+    .toSorted((first, second) => first.order - second.order)
+
+export const DuplicatingAFrameCopiesWhatItHolds: Story = {
+  play: async () => {
+    const { frame, box } = await drawHolder()
+    const { editor } = storyStores()
+    // Both picked, and only the outermost is copied.
+    editor.select([frame, box])
+    const before = openDocument()
+    const ids = nodeIds()
+    await userEvent.keyboard('{Control>}d{/Control}')
+    await expect(addedSince(ids)).toHaveLength(2)
+    const copy = selectedNode()
+    await expect(copy).toMatchObject({
+      x: 110,
+      y: 310,
+      width: 200,
+      parentId: openDocument().rootId
+    })
+    await expect(childrenOf(copy.id)).toMatchObject([{ type: 'rectangle', x: 130, y: 330 }])
+    await expect(node(box)).toMatchObject({ x: 120, y: 320 })
+    await expect(isInFront(copy.id, frame)).toBe(true)
+    await expectUndoRedo(before)
+  }
+}
+
+export const PastingAgainCascades: Story = {
+  play: async () => {
+    const { frame } = await drawHolder()
+    await userEvent.keyboard('{Control>}c{/Control}{Control>}v{/Control}')
+    await expect(selectedNode()).toMatchObject({ parentId: frame, x: 130 })
+    await userEvent.keyboard('{Control>}v{/Control}')
+    await expect(selectedNode()).toMatchObject({ parentId: frame, x: 140 })
+  }
+}
+
+export const PastingOntoThePageWhenTheFrameIsGone: Story = {
+  play: async () => {
+    const { frame } = await drawHolder()
+    const { editor } = storyStores()
+    await userEvent.keyboard('{Control>}c{/Control}')
+    editor.select([frame])
+    await userEvent.keyboard('{Delete}')
+    await userEvent.keyboard('{Control>}v{/Control}')
+    await expect(selectedNode().parentId).toBe(openDocument().rootId)
+  }
+}
+
+export const NothingToCopy: Story = {
+  play: async () => {
+    const { editor } = await setUp()
+    await userEvent.keyboard('{Escape}')
+    const before = openDocument()
+    await userEvent.keyboard('{Control>}c{/Control}{Control>}v{/Control}{Control>}d{/Control}')
+    await expect(openDocument()).toEqual(before)
+    await expect(editor.selection).toEqual([])
+  }
+}
+
+export const DeletingAFrameAndItsChildIsOneStep: Story = {
+  play: async () => {
+    const { frame, box } = await drawHolder()
+    const { editor } = storyStores()
+    editor.select([box, frame])
+    const before = openDocument()
+    await userEvent.keyboard('{Delete}')
+    await expect(nodeOf(frame)).toBeUndefined()
+    await expect(nodeOf(box)).toBeUndefined()
+    await expectUndoRedo(before)
+  }
+}
+
+export const GroupingNeedsOneParent: Story = {
+  play: async () => {
+    const { box } = await drawHolder()
+    const loose = await drawRectangle({ x: 320, y: 320 }, { x: 370, y: 370 })
+    storyStores().editor.select([box, loose])
+    const before = openDocument()
+    await userEvent.keyboard('{Control>}g{/Control}')
+    await expect(openDocument()).toEqual(before)
+  }
+}
+
+export const AGroupTakesTheLowestPlace: Story = {
+  play: async () => {
+    const { editor, back, front } = await setUp()
+    const top = await drawRectangle({ x: 220, y: 300 }, { x: 260, y: 340 })
+    editor.select([back, front])
+    await userEvent.keyboard('{Control>}g{/Control}')
+    const group = selectedNode()
+    await expect(group).toMatchObject({ x: 40, y: 290, width: 160, height: 100 })
+    await expect(childrenOf(group.id).map((child) => child.id)).toEqual([back, front])
+    await expect(isInFront(top, group.id)).toBe(true)
+  }
+}
+
+// Three layers above the sample's own two, drawn so that a is behind and c in front.
+const drawStack = async () => {
+  await waitForCanvas(SAMPLES.scratch)
+  const under = childrenOf(openDocument().rootId).map((child) => child.id)
+  const a = await drawRectangle({ x: 40, y: 290 }, { x: 80, y: 330 })
+  const b = await drawRectangle({ x: 100, y: 290 }, { x: 140, y: 330 })
+  const c = await drawRectangle({ x: 160, y: 290 }, { x: 200, y: 330 })
+  const names: Record<string, string> = {
+    [a]: 'a',
+    [b]: 'b',
+    [c]: 'c',
+    ...Object.fromEntries(under.map((nodeId, position) => [nodeId, `under${position}`]))
+  }
+  const stack = (): string[] =>
+    childrenOf(openDocument().rootId).map((child) => names[child.id] ?? child.id)
+  return { ids: { a, b, c }, stack }
+}
+
+const FORWARD = '{Control>}[BracketRight]{/Control}'
+const BACKWARD = '{Control>}[BracketLeft]{/Control}'
+const FRONTMOST = '{Control>}{Shift>}[BracketRight]{/Shift}{/Control}'
+const BACKMOST = '{Control>}{Shift>}[BracketLeft]{/Shift}{/Control}'
+
+const restack = (keys: string, picked: ('a' | 'b' | 'c')[], expected: string): Story => ({
+  play: async () => {
+    const { ids, stack } = await drawStack()
+    storyStores().editor.select(picked.map((name) => ids[name]))
+    const before = openDocument()
+    await userEvent.keyboard(keys)
+    await expect(stack().join(' ')).toBe(expected)
+    await expectUndoRedo(before)
+  }
+})
+
+export const OneStepForward = restack(FORWARD, ['a'], 'under0 under1 b a c')
+export const OneStepBackward = restack(BACKWARD, ['c'], 'under0 under1 a c b')
+export const AllTheWayForward = restack(FRONTMOST, ['a'], 'under0 under1 b c a')
+export const AllTheWayBack = restack(BACKMOST, ['c'], 'c under0 under1 a b')
+export const TwoLayersToTheFront = restack(FRONTMOST, ['a', 'b'], 'under0 under1 c a b')
+export const TwoLayersOneStepForward = restack(FORWARD, ['a', 'b'], 'under0 under1 c a b')
+export const TwoLayersToTheBack = restack(BACKMOST, ['b', 'c'], 'b c under0 under1 a')
+
+export const NothingFurtherThanTheEnd: Story = {
+  play: async () => {
+    const { ids, stack } = await drawStack()
+    const { editor } = storyStores()
+    const before = openDocument()
+    editor.select([ids.c])
+    await userEvent.keyboard(FORWARD + FRONTMOST)
+    editor.select([childrenOf(openDocument().rootId)[0]?.id ?? ''])
+    await userEvent.keyboard(BACKMOST)
+    await expect(openDocument()).toEqual(before)
+    await expect(stack().join(' ')).toBe('under0 under1 a b c')
   }
 }

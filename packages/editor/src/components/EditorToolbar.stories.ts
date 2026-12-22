@@ -137,3 +137,21 @@ export const AccountMenu: Story = {
     await gone('menu')
   }
 }
+
+export const HistoryGoesBackInOrder: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const first = await drawRectangle({ x: 40, y: 290 }, { x: 140, y: 360 })
+    const second = await drawRectangle({ x: 160, y: 290 }, { x: 260, y: 360 })
+    await userEvent.click(button('Undo'))
+    await expect(nodeOf(second)).toBeUndefined()
+    await expect(nodeOf(first)).toBeTruthy()
+    await userEvent.click(button('Redo'))
+    await expect(nodeOf(second)).toBeTruthy()
+    await userEvent.click(button('Undo'))
+    // A new step takes the place of what was undone.
+    await drawRectangle({ x: 280, y: 290 }, { x: 380, y: 360 })
+    await expect(button('Redo')).toBeDisabled()
+    await expect(nodeOf(second)).toBeUndefined()
+  }
+}

@@ -1,7 +1,9 @@
 // Moving, resizing and rotating what is selected, and what a drag snaps to.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, waitFor } from 'storybook/test'
+import { nextTick } from 'vue'
 import { userEvent } from '../testing/userEvent.ts'
+import { commitField } from '../testing/panelFields.ts'
 import { rotatePoint } from '../editing/rotation.ts'
 import type { Bounds, Point, ResizeHandle } from '../editing/types.ts'
 import {
@@ -181,3 +183,116 @@ export const PointerCancelDropsTheDrag: Story = {
     await expect(editor.history.undoStack).toHaveLength(steps)
   }
 }
+
+export const AClickWithoutADragChangesNothing: Story = {
+  play: async () => {
+    const { editor } = await setUp()
+    const before = openDocument()
+    const steps = editor.history.undoStack.length
+    await drag(MIDDLE, MIDDLE)
+    await expect(openDocument()).toEqual(before)
+    await expect(editor.history.undoStack).toHaveLength(steps)
+  }
+}
+
+export const DraggingPastTheOppositeEdgeFlips: Story = {
+  play: async () => {
+    const { nodeId } = await setUp()
+    const before = openDocument()
+    const from = at(BOX, 1, 0.5)
+    await drag(from, moved(from, { x: -180, y: 0 }), { ctrlKey: true })
+    await expect(nodeOf(nodeId)).toMatchObject({ ...BOX, x: 40, width: 60 })
+    await expectUndoRedo(before)
+  }
+}
+
+export const AFrameMovesAndTurnsWithWhatItHolds: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const { editor } = storyStores()
+    await userEvent.keyboard('f')
+    await drag({ x: 100, y: 300 }, { x: 200, y: 400 })
+    const [frame = ''] = editor.selection
+    const child = await drawRectangle({ x: 175, y: 340 }, { x: 195, y: 360 })
+    const loose = await drawRectangle({ x: 320, y: 300 }, { x: 360, y: 340 })
+    editor.select([frame, child])
+    const before = openDocument()
+    await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}{ArrowDown}')
+    await expect(nodeOf(frame)).toMatchObject({ x: 110, y: 301 })
+    await expect(nodeOf(child)).toMatchObject({ x: 185, y: 341 })
+    await expect(nodeOf(loose)).toMatchObject({ x: 320, y: 300 })
+    await expectUndoRedo(before, 2)
+
+    editor.select([frame])
+    await nextTick()
+    const upright = openDocument()
+    await commitField('Rotation', '90')
+    await expect(nodeOf(frame)?.rotation).toBe(90)
+    await expect(nodeOf(child)).toMatchObject({ rotation: 90, x: 150, y: 376 })
+    await expectUndoRedo(upright)
+  }
+}
+
+// A 40 by 40 box in a 400 by 300 frame beside a 60 by 60 one, and a hidden box further down.
+const setUpSnapping = async () => {
+  await waitForCanvas(SAMPLES.scratch)
+  const { editor } = storyStores()
+  await userEvent.keyboard('f')
+  await drag({ x: 0, y: 300 }, { x: 400, y: 600 })
+  await drawRectangle({ x: 270, y: 400 }, { x: 330, y: 460 })
+  const hidden = await drawRectangle({ x: 90, y: 500 }, { x: 100, y: 510 })
+  editor.updateNode(hidden, { visible: false })
+  const mover = await drawRectangle({ x: 50, y: 350 }, { x: 90, y: 390 })
+  return { ...storyStores(), mover }
+}
+
+// Drags the small box by its middle and says where it landed.
+const landing = async (delta: Point, expected: Partial<Bounds>, scale?: number): Promise<void> => {
+  const { editor, mover } = await setUpSnapping()
+  if (scale) editor.setViewport({ offsetX: 0, offsetY: -800, scale })
+  await nextTick()
+  const from = { x: 70, y: 370 }
+  await drag(from, moved(from, delta))
+  await expect(nodeOf(mover)).toMatchObject(expected)
+}
+
+const snapMove = (delta: Point, expected: Partial<Bounds>): Story => ({
+  play: () => landing(delta, expected)
+})
+
+// The right edge lands 4 short of the sibling's left edge.
+export const SnapsToASiblingsEdge = snapMove({ x: 176, y: 0 }, { x: 230 })
+// The centre lands 3 short of the sibling's centre.
+export const SnapsCentreToCentre = snapMove({ x: 0, y: 57 }, { y: 410 })
+export const SnapsToTheFramesEdge = snapMove({ x: -47, y: 0 }, { x: 0 })
+export const DoesNotSnapFromFurtherAway = snapMove({ x: 20, y: 20 }, { x: 70, y: 370 })
+// Level with the hidden box's left edge, which pulls nothing.
+export const HiddenLayersDoNotPull = snapMove({ x: 43, y: 20 }, { x: 93 })
+
+// At four times the zoom the same 4 short is 16 pixels on screen, out of reach.
+export const SnappingReachesLessWhenZoomedIn: Story = {
+  play: () => landing({ x: 176, y: 0 }, { x: 226 }, 4)
+}
+
+const snapResize = (column: number, row: number, delta: Point, expected: Bounds): Story => ({
+  play: async () => {
+    const { mover } = await setUpSnapping()
+    const from = at({ x: 50, y: 350, width: 40, height: 40 }, column, row)
+    await drag(from, moved(from, delta))
+    await expect(nodeOf(mover)).toMatchObject(expected)
+  }
+})
+
+// The east edge lands 3 short of the sibling: only that edge snaps.
+export const ResizingSnapsTheDraggedEdge = snapResize(
+  1,
+  0.5,
+  { x: 177, y: 3 },
+  { x: 50, y: 350, width: 220, height: 40 }
+)
+export const ResizingSnapsToTheFrame = snapResize(
+  0.5,
+  0,
+  { x: 0, y: -47 },
+  { x: 50, y: 300, width: 40, height: 90 }
+)

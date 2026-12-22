@@ -138,3 +138,15 @@ export const ZoomToFitAndActualSize: Story = {
     await expect(editor.viewport).toEqual(view)
   }
 }
+
+export const ZoomingInStopsAt6400Percent: Story = {
+  play: async () => {
+    const { editor } = await setUp()
+    await userEvent.keyboard('v')
+    await Array.from({ length: 12 }).reduce<Promise<void>>(async (previous) => {
+      await previous
+      await wheelAt(FROM, { x: 0, y: -300 }, { ctrlKey: true })
+    }, Promise.resolve())
+    await expect(editor.viewport.scale).toBe(64)
+  }
+}
