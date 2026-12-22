@@ -73,7 +73,8 @@ worked, and after each change a preview of the file as it stands. **Open in Desi
 editor's **AI chat** button reads **Its AI chat** on it; both open the chat it came from, until that
 chat is deleted. Asked for a change later in the same conversation, the assistant edits the file it
 made rather than making another. Every request carries the MCP server's `designo-rules` skill, so
-the assistant writes no character the PDF export has no font for, such as `↻` or an emoji. The address names the chat shown, as `/chat?chat=<id>`, so a chat can be linked to.
+the assistant writes no character the PDF export has no font for, such as `↻` or an emoji, and
+gives each poster or sheet its own design page. The address names the chat shown, as `/chat?chat=<id>`, so a chat can be linked to.
 
 On the static demo, with no Designo server behind it, the chat still works: it keeps its designs in
 this browser (the newest twenty, in its local storage), says so on the page, and the demo editor

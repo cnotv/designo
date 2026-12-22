@@ -124,6 +124,19 @@ describe('the bundled skills over MCP', () => {
     expect(JSON.stringify(loaded.content)).toContain('Never write a character no font has')
   })
 
+  it('tells every agent to give each printed page its own design page, plain frames included', async () => {
+    const client = await connect()
+    expect(client.getInstructions()).toContain('never two on one design page')
+    const loaded = await client.callTool({
+      name: 'get_skill',
+      arguments: { name: 'designo-rules' }
+    })
+    const text = JSON.stringify(loaded.content)
+    expect(text).toContain('Never put two posters, sheets or screens on one design page')
+    expect(text).toContain('with or without a `pdfPage`')
+    expect(text).toContain('To split a page')
+  })
+
   it('serves the components workflow', async () => {
     const loaded = await (
       await connect()

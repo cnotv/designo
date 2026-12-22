@@ -55,6 +55,7 @@ describe('buildChatRequestBody', () => {
     ])
     const [system] = correction.messages as { content: string }[]
     expect(system?.content).toContain('Never write a character no font has')
+    expect(system?.content).toContain('Never put two posters, sheets or screens on one design page')
     expect(system?.content).toContain('never call create_file for it')
     expect(system?.content).not.toContain('name: designo-rules')
   })
