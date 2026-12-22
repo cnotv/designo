@@ -1,7 +1,13 @@
 import { fileURLToPath } from 'node:url'
 import type { StorybookConfig } from '@storybook/vue3-vite'
 
+// The hosted Storybook is reached by its address only, so search engines are kept out.
+const hideFromSearch = (head: string | undefined): string =>
+  `${head ?? ''}<meta name="robots" content="noindex">`
+
 const config: StorybookConfig = {
+  managerHead: hideFromSearch,
+  previewHead: hideFromSearch,
   stories: ['../src/**/*.stories.ts'],
   addons: ['@storybook/addon-vitest', '@storybook/addon-a11y'],
   framework: {

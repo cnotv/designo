@@ -1,5 +1,6 @@
 ---
 sidebar_position: 7
+unlisted: true
 ---
 
 # Storybook checks
@@ -8,6 +9,12 @@ Every part of the editor has a story that works it: a play function presses the 
 then checks what the person sees and what changed in the document. Editing stories also undo and
 redo their change. Accessibility problems fail a story too. CI runs all of them in the
 `storybook` job.
+
+## Hosted
+
+The built Storybook is served beside the docs at `https://cnotv.github.io/designo/storybook/` and
+beside the demo at `/storybook/`, every pull request preview included. Nothing links to it, search
+engines are told to stay out, and this page is unlisted.
 
 ## Run them
 

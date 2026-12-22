@@ -20,7 +20,7 @@ the production server that serves it with the API, sync and MCP endpoint. Using 
   `@designo/text`.
 - `src/components/`: panels and the shadcn-vue components in `components/ui`.
 - `src/samples/paletteDocument.ts`: the default view, the sample every feature adds a case to.
-- `src/testing/`: the harness of the [Storybook checks](../guides/storybook.md), whose stories sit
+- `src/testing/`: the harness of the Storybook checks (`guides/storybook.md`), whose stories sit
   beside the components.
 - `server/`: the production server (`pnpm start`): file, picture and font APIs, auth and OAuth
   routes, the sync hub, the MCP endpoint and share routes.

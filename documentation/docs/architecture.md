@@ -83,8 +83,7 @@ flowchart LR
 
 - **Pure parts** live in `packages/editor/src/editing/`: viewport maths, hit testing and marquee
   selection, the operations a move, resize or draw produces, history stacks and layer rows. They
-  are unit tested without a browser. Components are checked by stories that run in a real one, as
-  [Storybook checks](guides/storybook.md) describes.
+  are unit tested without a browser. Components are checked by Storybook stories that run in a real one.
 - **Shared state** lives in Pinia setup stores in `packages/editor/src/stores/`: `files` (the list,
   the open file, saving and polling), `editor` (page, selection, tool, view, history), and
   `canvasInteraction` and `export` over it, plus `uploadedFonts` and `fontFamilyList`. Each store's
