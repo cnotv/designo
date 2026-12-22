@@ -25,13 +25,13 @@ const currentName = computed(
       variant="ghost"
       size="sm"
       class="min-w-0 flex-1 justify-start"
-      aria-label="Show all files"
       @click="route.openList()"
     >
       <LayoutGrid class="text-muted-foreground" />
       <span class="text-muted-foreground font-semibold">Files</span>
       <Badge variant="secondary">{{ documentSummaries.length }}</Badge>
       <span v-if="currentName" class="truncate font-normal">{{ currentName }}</span>
+      <span class="sr-only">show all</span>
     </Button>
     <Tooltip v-if="isDemo">
       <TooltipTrigger as-child>

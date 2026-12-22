@@ -11,7 +11,11 @@ const pins = computed(() =>
 </script>
 
 <template>
-  <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-label="Comment pins">
+  <div
+    class="pointer-events-none absolute inset-0 overflow-hidden"
+    role="group"
+    aria-label="Comment pins"
+  >
     <Tooltip v-for="pin in pins" :key="pin.comment.id">
       <TooltipTrigger as-child>
         <button
