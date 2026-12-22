@@ -83,14 +83,19 @@ The learner draws each study on its own, so a whole frame is not a reference.
      the hand off that it is unconfirmed.
      Practice pages then start at `pdfPage` 2.
 
-## 4. Pictures: what the server cannot do
+## 4. Pictures
 
-The server cannot read files from the agent's sandbox or the user's disk: `add_image` with `path`
+When `create_image_upload` is listed, use it for every picture on your side: call it, run the `curl`
+command it returns with the path of the crop, and pass the `assetId` it prints to `add_image`. Each
+picture needs its own command. The pictures are then part of the design and nothing below is needed.
+
+Without that tool, or when the command cannot reach the server from your sandbox, a server on another
+machine cannot read files from the agent's sandbox or the user's disk: `add_image` with `path`
 fails with ENOENT. The `data` option (base64) works, but a long string cannot be copied reliably
 by hand: strings over about 8,000 characters come back truncated or wrong, giving corrupt or blank
 images. Do not retry a large image that way.
 
-Instead, export the layout with `export_pdf` and put the crops, numbers and labels on the exported
+In that case, export the layout with `export_pdf` and put the crops, numbers and labels on the exported
 pages in code (reportlab to draw an overlay, pypdf to merge it), using the same coordinates as the
 rows. Fit each crop inside its slot, centred. Say plainly in the hand off that the reference
 pictures live in the overlay, so re-exporting from Designo alone gives empty reference slots.

@@ -8,6 +8,9 @@ import { writeAtomically } from './writeAtomically.ts'
 export const MAX_ASSET_BYTES = 20_971_520
 const MAX_ASSET_MEGABYTES = 20
 
+/** Said of a file whose first bytes are not those of a type the store keeps. */
+export const NOT_A_PICTURE = 'The file is not a PNG, JPEG, WebP or GIF picture'
+
 const ASSET_DIRECTORY = 'assets'
 
 /** A picture type the store accepts, found from the file's own bytes. */
@@ -65,7 +68,7 @@ export const writeAsset = async (dataDirectory: string, bytes: Uint8Array): Prom
     throw new Error(`The picture is larger than ${MAX_ASSET_MEGABYTES} MB`)
   }
   const type = detectImageType(bytes)
-  if (!type) throw new Error('The file is not a PNG, JPEG, WebP or GIF picture')
+  if (!type) throw new Error(NOT_A_PICTURE)
   const assetId = `${createHash('sha256').update(bytes).digest('hex')}.${type.extension}`
   const targetPath = assetPath(dataDirectory, assetId)
   await mkdir(path.dirname(targetPath), { recursive: true })

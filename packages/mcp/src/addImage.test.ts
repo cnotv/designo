@@ -188,3 +188,39 @@ describe('the add_image tool', () => {
     expect(result.isError).toBeUndefined()
   })
 })
+
+describe('the create_image_upload tool', () => {
+  const connect = async (toolContext: DesignoToolContext): Promise<Client> => {
+    const [serverTransport, clientTransport] = InMemoryTransport.createLinkedPair()
+    await createDesignoServer(toolContext).connect(serverTransport)
+    const client = new Client({ name: 'test', version: '0.0.0' })
+    await client.connect(clientTransport)
+    return client
+  }
+
+  it('answers with a command that sends one file', async () => {
+    const client = await connect({
+      ...context,
+      createImageUpload: () => ({
+        url: 'https://designo.example.com/api/image-uploads',
+        token: 'one-time-token',
+        expiresInSeconds: 300
+      })
+    })
+    const result = await client.callTool({ name: 'create_image_upload', arguments: {} })
+    const text = JSON.stringify(result.content)
+    expect(text).toContain('curl')
+    expect(text).toContain('Authorization: Bearer one-time-token')
+    expect(text).toContain('https://designo.example.com/api/image-uploads')
+    const addImage = (await client.listTools()).tools.find(({ name }) => name === 'add_image')
+    expect(addImage?.description).toContain('create_image_upload')
+  })
+
+  it('is left out where the server can already read the files, as over stdio', async () => {
+    const { tools } = await (await connect(context)).listTools()
+    expect(tools.map(({ name }) => name)).not.toContain('create_image_upload')
+    expect(tools.find(({ name }) => name === 'add_image')?.description).not.toContain(
+      'create_image_upload'
+    )
+  })
+})

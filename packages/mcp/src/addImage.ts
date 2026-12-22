@@ -1,16 +1,16 @@
 import { readFile } from 'node:fs/promises'
 import {
   MAX_ASSET_BYTES,
-  detectImageType,
+  UNDECODABLE_PICTURE,
+  findPictureProblem,
   readAsset,
   readImageSize,
   writeAsset
 } from '@designo/storage'
 import { applyOperationsTool } from './tools.ts'
-import type { DesignoToolContext } from './types.ts'
+import type { DesignoToolContext, ImageUpload } from './types.ts'
 
 const FETCH_TIMEOUT_MS = 15_000
-const UNDECODABLE = 'The picture does not decode: its header is damaged or cut short'
 
 type PictureSource = { data?: string; path?: string; url?: string; assetId?: string }
 
@@ -24,6 +24,19 @@ const downloadPicture = async (url: string): Promise<Uint8Array> => {
   return new Uint8Array(await response.arrayBuffer())
 }
 
+// An agent with a picture on its own machine tries its path first, so the refusal says what works.
+const readPicture = async (context: DesignoToolContext, location: string): Promise<Uint8Array> => {
+  try {
+    return new Uint8Array(await readFile(location))
+  } catch (error) {
+    if (!context.createImageUpload) throw error
+    throw new Error(
+      'The server cannot read that path. It is looked for on the machine Designo runs on, not on yours: for a file on your machine call create_image_upload, run its command and pass the assetId here.',
+      { cause: error }
+    )
+  }
+}
+
 const resolveAssetId = async (
   context: DesignoToolContext,
   source: PictureSource
@@ -35,12 +48,12 @@ const resolveAssetId = async (
     return source.assetId
   }
   const bytes = source.path
-    ? new Uint8Array(await readFile(source.path))
+    ? await readPicture(context, source.path)
     : source.url
       ? await downloadPicture(source.url)
       : new Uint8Array(Buffer.from(source.data ?? '', 'base64'))
-  // A header that gives no size is cut short or damaged: refuse it rather than store a blank.
-  if (detectImageType(bytes) && !readImageSize(bytes)) throw new Error(UNDECODABLE)
+  const problem = findPictureProblem(bytes)
+  if (problem) throw new Error(problem)
   return writeAsset(context.dataDirectory, bytes)
 }
 
@@ -89,7 +102,7 @@ export const addImageTool = async (
   const assetId = await resolveAssetId(context, input)
   const { bytes } = await readAsset(context.dataDirectory, assetId)
   const natural = readImageSize(bytes)
-  if (!natural) throw new Error(UNDECODABLE)
+  if (!natural) throw new Error(UNDECODABLE_PICTURE)
   const { width, height } = fitBox(natural, input)
   const { createdNodeIds, warnings } = await applyOperationsTool(context, {
     fileId: input.fileId,
@@ -111,3 +124,20 @@ export const addImageTool = async (
   })
   return { assetId, nodeId: createdNodeIds[0] ?? '', width, height, warnings }
 }
+
+/**
+ * Makes a command that sends one picture from the agent's own machine to the store, so its bytes
+ * never pass through the model.
+ * @param upload - Where the picture goes, the single-use token and how long it works.
+ * @returns The command to run, its lifetime and what to do with the answer.
+ */
+export const describeImageUpload = ({
+  url,
+  token,
+  expiresInSeconds
+}: ImageUpload): { command: string; expiresInSeconds: number; next: string } => ({
+  // -g: without it curl reads brackets and braces in a file name as a pattern.
+  command: `curl -sS -g --fail-with-body -T "PICTURE_FILE" -H "Authorization: Bearer ${token}" "${url}"`,
+  expiresInSeconds,
+  next: 'Replace PICTURE_FILE with the full path of the picture and run the command once. It prints an assetId: pass it to add_image, or set it as the imageAsset of an image node. Each picture needs its own command.'
+})

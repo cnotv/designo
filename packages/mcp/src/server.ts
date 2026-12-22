@@ -21,7 +21,7 @@ import {
   pageSetupSchema,
   textSpansSchema
 } from '@designo/storage'
-import { addImageTool } from './addImage.ts'
+import { addImageTool, describeImageUpload } from './addImage.ts'
 import { fetchFontFamilyNames, importPdfTool } from './importPdfTool.ts'
 import { addCommentTool, getCommentsTool, getSelectionTool } from './liveTools.ts'
 import {
@@ -55,6 +55,11 @@ const SERVER_VERSION = '0.0.0'
 // Designo carries its own skills so an agent needs no outside skill pack to build with it.
 const SERVER_INSTRUCTIONS =
   'Designo is a design tool. Before building or changing any design, a correction included, call get_skill with the name designo-rules and follow it: it lists what must never go in a design. Before building, changing or reviewing a design (a template, picture book, zine, card, stationery set, poster, flowchart, diagram, cheat sheet or infographic), call get_skill with no arguments to list the skills, then get_skill with the matching name and follow it. The skill states what this version of the tools supports. When changing an existing design, edit its file in place: never delete it or make a new file in its place, and delete only what the owner asks you to. Read designo-components for how a design fills the Pages and Components sections: each printed page, poster or screen is its own design page with one artboard frame, and a part that repeats is a component on a component page.'
+const ADD_IMAGE_DESCRIPTION =
+  'Store a picture (PNG, JPEG, WebP or GIF, at most 20 MB) and place it as an image node under a page, frame or group. Give the picture as exactly one of: data (base64), path (a file on the machine the server runs on), url (http or https), or assetId (a picture already stored, no bytes needed). Bytes that do not decode as a picture are refused. It is stretched to the node box by default, so give the width or the height alone to keep its proportions; with neither it takes its own size in pixels. Set the imageFit property to fit (all of it, in proportion, inside the box) or fill (covers the box in proportion, cropped) with update_node. Coordinates are absolute on the page. Returns assetId, which another image node can use as its imageAsset, the new nodeId, and its size. Screenshots, SVG and PDF include the picture, but get_screenshot and export_pdf leave a WebP blank: convert it to JPEG or PNG first.'
+// Only where the server is on another machine than the agent, which `path` cannot reach.
+const LOCAL_PICTURE_HINT =
+  'When the picture is a file on your own machine, path cannot reach it: call create_image_upload, run the curl command it returns, and pass the assetId it prints here. Never type out a picture as data.'
 const MAX_TREE_DEPTH = 50
 const MAX_COMBINED_NODES = 100
 const MAX_MEASURED_TEXT_LENGTH = 100_000
@@ -283,6 +288,19 @@ const registerShapeTools = (server: McpServer, context: DesignoToolContext): voi
   )
 }
 
+const registerUploadTools = (server: McpServer, context: DesignoToolContext): void => {
+  const { createImageUpload } = context
+  if (!createImageUpload) return
+  server.registerTool(
+    'create_image_upload',
+    {
+      description:
+        'Get a command that uploads one picture (PNG, JPEG, WebP or GIF, at most 20 MB) from your own machine, so its bytes never pass through you. Put the path of the file in the curl command and run it: it prints an assetId, which add_image takes and an image node can hold as its imageAsset. Convert a WebP to JPEG or PNG first, because get_screenshot and export_pdf leave a WebP blank. The command works once and for five minutes; call this again for each picture. Treat the command as a secret: it lets whoever has it store one picture in this account.'
+    },
+    () => toToolResult(() => Promise.resolve(describeImageUpload(createImageUpload())))
+  )
+}
+
 const registerWriteTools = (server: McpServer, context: DesignoToolContext): void => {
   server.registerTool(
     'create_file',
@@ -312,8 +330,9 @@ const registerWriteTools = (server: McpServer, context: DesignoToolContext): voi
   server.registerTool(
     'add_image',
     {
-      description:
-        'Store a picture (PNG, JPEG, WebP or GIF, at most 20 MB) and place it as an image node under a page, frame or group. Give the picture as exactly one of: data (base64), path (a file the server can read), url (http or https), or assetId (a picture already stored, no bytes needed). Bytes that do not decode as a picture are refused. It is stretched to the node box by default, so give the width or the height alone to keep its proportions; with neither it takes its own size in pixels. Set the imageFit property to fit (all of it, in proportion, inside the box) or fill (covers the box in proportion, cropped) with update_node. Coordinates are absolute on the page. Returns assetId, which another image node can use as its imageAsset, the new nodeId, and its size. Screenshots, SVG and PDF include the picture.',
+      description: context.createImageUpload
+        ? `${ADD_IMAGE_DESCRIPTION} ${LOCAL_PICTURE_HINT}`
+        : ADD_IMAGE_DESCRIPTION,
       inputSchema: {
         fileId: fileIdSchema,
         parentId: nodeIdSchema,
@@ -518,6 +537,7 @@ export const createDesignoServer = (context: DesignoToolContext): McpServer => {
   registerAtsTools(server, context)
   registerImportTools(server, { loadFontFamilies: fetchFontFamilyNames, ...context })
   registerWriteTools(server, context)
+  registerUploadTools(server, context)
   registerShapeTools(server, context)
   registerCodeTools(server, context)
   registerSkillTools(server)

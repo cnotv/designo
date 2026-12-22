@@ -1,7 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { accountDirectory, listOtherAccountFolders, type Account } from '@designo/auth'
 import { createShortId } from '@designo/storage'
-import { MAX_BODY_BYTES, readJsonBody, sendJson } from './http.ts'
+import { MAX_BODY_BYTES, bearerToken, readJsonBody, sendJson } from './http.ts'
+import { issueImageUpload } from './imageUploadRoute.ts'
 import { protectedResourceMetadataUrl } from './oauthMetadata.ts'
 import type { AuthContext } from './types.ts'
 
@@ -15,8 +16,6 @@ const JSON_RPC_PARSE_ERROR = -32_700
 const JSON_RPC_INVALID_REQUEST = -32_600
 const JSON_RPC_METHOD_NOT_ALLOWED = -32_000
 const JSON_RPC_INTERNAL_ERROR = -32_603
-const MAX_TOKEN_LENGTH = 512
-const BEARER_PATTERN = /^bearer ([\w+./~-]+=*)$/i
 
 // Loaded on the first agent request, not at start-up: the tools bring a native renderer and the
 // MCP SDK with them, which a server with sign-in off, or one nobody connects an agent to, never needs.
@@ -35,11 +34,6 @@ const sendRpcError = (
   message: string
 ): void => {
   sendJson(response, status, { jsonrpc: '2.0', error: { code, message }, id: null })
-}
-
-const bearerToken = (request: IncomingMessage): string | undefined => {
-  const token = BEARER_PATTERN.exec(request.headers.authorization ?? '')?.[1]
-  return token !== undefined && token.length <= MAX_TOKEN_LENGTH ? token : undefined
 }
 
 // The challenge points an agent at the metadata that tells it where to sign in (RFC 9728).
@@ -123,6 +117,7 @@ const serveToolCall = async (
       sync: context.syncHub,
       listLibraryOwners: () =>
         listOtherAccountFolders(context.accountStore, context.dataDirectory, account.id),
+      createImageUpload: () => issueImageUpload(context, account.id),
       authorName: `${account.name} (agent)`
     })
     const transport = new StreamableHTTPServerTransport({

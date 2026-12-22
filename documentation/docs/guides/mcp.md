@@ -250,6 +250,7 @@ order of the frame's children. A PDF with no tagged text is not tagged.
 | `create_node`         | Creates one frame, group, rectangle, ellipse, path, text or image node                                                                                                                                     |
 | `combine_nodes`       | Replaces two or more shapes with one path: `union`, `subtract`, `intersect` or `exclude`                                                                                                                   |
 | `add_image`           | Stores a PNG, JPEG, WebP or GIF from base64, a file path, a URL or a stored `assetId`; places it as an image node                                                                                          |
+| `create_image_upload` | With remote login only: returns a `curl` command that sends one picture from the agent's own machine and prints its `assetId`                                                                              |
 | `update_node`         | Changes some properties of one node                                                                                                                                                                        |
 | `delete_node`         | Deletes a node and everything inside it                                                                                                                                                                    |
 | `set_page_setup`      | Sets a frame as a printed page: size, bleed, facing and layout guides, in millimetres or points                                                                                                            |
@@ -341,6 +342,44 @@ can be placed again with `create_node` or `apply_ops`. The node's `imageFit` pro
 proportion, inside the box) or `fill` (covers the box in proportion and crops the overflow); set it
 with `update_node`. The server decides the type from the
 file's first bytes, never from a name, and refuses anything that is not one of the four.
+
+### A picture on the agent's machine
+
+Over [remote login](#remote-login) the server runs elsewhere, so a `path` on the agent's machine
+means nothing to it. `create_image_upload` closes that gap without passing the bytes through the
+model:
+
+1. The agent calls `create_image_upload`, with no arguments. It answers with a `command` and
+   `expiresInSeconds`.
+2. The agent puts the path of the picture in place of `PICTURE_FILE` and runs the command:
+
+   ```sh
+   curl -sS -g --fail-with-body -T "photo.jpg" -H "Authorization: Bearer <token>" "https://<your-host>/api/image-uploads"
+   ```
+
+   The server prints `{"assetId":"<64 hex>.jpg"}`.
+
+3. The agent calls `add_image` with that `assetId`, or sets it as the `imageAsset` of an image node
+   that is already there.
+
+The token works once and for five minutes, and all it allows is storing one PNG, JPEG, WebP or GIF
+of at most 20 MB in the account that asked. A refused file spends the token too, so ask for a new
+command. The machine that runs the command must be able to reach your Designo: an agent in a
+sandbox with an allowlist needs your host on it.
+
+A WebP is stored and the editor shows it, but `get_screenshot` and `export_pdf` leave it blank for
+now, because their renderer has no WebP decoder. Convert it to JPEG or PNG first, on a Mac with
+`sips -s format jpeg photo.webp --out photo.jpg`.
+
+The tool is not listed over stdio. There the server usually reads the same disk, so `path` works. Over
+SSH, copy the file into the container first and give `add_image` the path it has there:
+
+```sh
+ssh you@your-server "docker exec -i designo sh -c 'cat > /tmp/photo.webp'" < photo.webp
+```
+
+A server without sign-in has no `/mcp`. Its files API takes a picture as it is:
+`curl -H "Content-Type: image/webp" --data-binary "@photo.webp" http://127.0.0.1:3000/api/files/assets`.
 
 Prefer `apply_ops` for layouts: give `create` operations your own ids and later operations in
 the same batch can nest inside them. If any operation fails, nothing is saved. An artboard, a frame

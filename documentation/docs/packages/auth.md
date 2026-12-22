@@ -25,6 +25,8 @@ directory works as before.
 - **Identity providers**: `createGoogleIdentityProvider` and a fake one for tests
   (`@designo/auth/testing`).
 - **View links**: `createShareStore` keeps `shares.json`.
+- **Picture uploads**: `createImageUploadStore` keeps, in memory, the single-use tokens an agent sends
+  one picture with.
 - **Agent connections** (`oauth/`): an OAuth 2.1 style server in pieces: `createOAuthStore` (clients,
   grants, tokens, `oauth.json`), `createAuthorizationCodeStore`, PKCE checks
   (`verifyCodeChallengeS256`), redirect URI rules, a consent token, a rate limiter and token
@@ -71,7 +73,7 @@ See [self-hosting](../guides/self-hosting.md) for the environment variables.
 ## Where it is used
 
 `packages/editor/server/` (`authRoutes.ts`, `oauthRoutes.ts`, `shareRoutes.ts`, `adminRoutes.ts`,
-`tokenRoutes.ts`) and the MCP server, which resolves a token to its account folder.
+`tokenRoutes.ts`, `imageUploadRoute.ts`) and the MCP server, which resolves a token to its account folder.
 
 ## Known limits
 

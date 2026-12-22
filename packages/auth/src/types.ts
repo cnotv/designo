@@ -173,3 +173,15 @@ export interface ShareStore {
   enable: (accountId: string, fileId: string) => Promise<Share>
   disable: (accountId: string, fileId: string) => Promise<void>
 }
+
+/** The uploads agents have asked for and not made yet. */
+export interface ImageUploadStore {
+  /**
+   * Makes a single-use token that lives for five minutes.
+   * @param accountId - The account the picture will belong to.
+   * @returns The token, in the clear; only its hash is kept.
+   */
+  issue: (accountId: string) => string
+  /** Spends a token: the account it was made for, or undefined when it is unknown, used or late. */
+  redeem: (token: string) => string | undefined
+}

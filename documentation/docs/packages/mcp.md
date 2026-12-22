@@ -13,7 +13,7 @@ this page is about how the package is built.
 
 - `createDesignoServer` (`server.ts`) registers the tools: files and nodes (`list_files`,
   `create_file`, `get_document_tree`, `get_node`, `create_node`, `update_node`, `delete_node`,
-  `apply_ops`), pictures, fonts, libraries, `get_screenshot`, `export_svg`, `export_pdf`,
+  `apply_ops`), pictures (`create_image_upload` only when the host passes `createImageUpload`), fonts, libraries, `get_screenshot`, `export_svg`, `export_pdf`,
   `export_code`, `check_ats`, `import_pdf`, comments, selection and page setup.
 - **Skills** (`skills/`, served by `get_skill`): instructions an agent loads before a template, a
   picture book or a card, so how an agent edits designs lives in markdown, not in the tools.
