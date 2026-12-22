@@ -131,6 +131,8 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
 - **A feature or a fix comes with its story.** A play function beside the component acts through
   the visible control and checks what the person sees and what changed in the document. See
   `documentation/docs/guides/storybook.md`.
+- **A behaviour is checked once.** What a person can do and see is a story; a unit test is for what
+  no screen shows, listed under "Story or unit test" in that guide.
 - **UI comes from shadcn-vue** (`packages/editor/src/components/ui`, added from the shadcn-vue
   repository as its CLI would), styled through the theme variables in `src/style.css`.
 - **A new MCP tool** gets a test in `packages/mcp/src/tools.test.ts` and a line in

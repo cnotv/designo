@@ -77,6 +77,13 @@ is only worked through its parent is named there with that parent's story file.
 A phone story sets the 390 px viewport with `parameters.viewport` and `globals.viewport`, and sends
 `pointerType: 'touch'`.
 
+## Story or unit test
+
+What a person can do in the editor and see is checked by a story, once. A unit test is for what no
+screen shows: tables of geometry and option values, parsers of files and server answers, refusals
+of malformed input, operation shapes, requests sent to a server, how browser history is written,
+the server, and every package other than the editor.
+
 ## Read a failure
 
 The report names the story and the line of the play function. In `pnpm storybook`, open that story:

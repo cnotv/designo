@@ -307,7 +307,7 @@ shadow.
   handle stays put.
 - **Rotate:** with a single selection, drag just outside a corner handle; the cursor turns into a
   rotate cursor. The node turns around its centre, and Shift snaps to 15 degree steps. A frame
-  takes what it holds along, though rotating through the properties panel turns only that node.
+  takes what it holds along, and so does typing an angle in the properties panel.
   The selection outline and handles turn with the node.
 - **Clipping:** a frame clips what it holds to its bounds, corner radius and rotation included.
   What sticks out of a frame is not drawn there, and cannot be picked outside it.

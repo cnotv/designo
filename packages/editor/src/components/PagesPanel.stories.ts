@@ -1,5 +1,6 @@
 // Pages in the left sidebar: adding, renaming, ordering, deleting and showing them.
 import { STATIONERY_TEMPLATES } from '@designo/core'
+import { getChildren, getDesignPages } from '@designo/core'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, waitFor, within } from 'storybook/test'
 import { userEvent } from '../testing/userEvent.ts'
@@ -187,11 +188,27 @@ export const AllPagesSideBySide: Story = {
   play: async () => {
     const { first } = await addSecondPage()
     const { editor } = storyStores()
+    editor.commit([
+      {
+        kind: 'create',
+        id: 'on-the-second-page',
+        type: 'rectangle',
+        parentId: editor.activePageId,
+        properties: { x: 10, y: 0, width: 50, height: 50 }
+      }
+    ])
     const all = pages().getByRole('button', { name: 'Show all pages' })
     await userEvent.click(all)
     await expect(all).toHaveAttribute('aria-pressed', 'true')
     await expect(editor.isAllPages).toBe(true)
     await expect(pageButton(first)).not.toHaveAttribute('aria-current')
+    // A row, 80 apart, drawn from a copy: the stored places stay.
+    const stored = storyStores().files.activeDocument
+    if (!stored) throw new Error('Nothing is open')
+    const [left, right] = editor.pages.map((page) => getChildren(stored, page.id))
+    const rightEdge = Math.max(...(left ?? []).map((node) => node.x + node.width))
+    const [moved] = right ?? []
+    await expect(editor.document?.nodes[moved?.id ?? '']?.x).toBe((moved?.x ?? 0) + rightEdge + 80)
     await userEvent.click(pageButton(first))
     await expect(editor.isAllPages).toBe(false)
   }
@@ -288,5 +305,21 @@ export const AFileWithSeveralPagesKeepsItsViewInTheAddress: Story = {
     const [first] = editor.pages
     await userEvent.click(pageButton(first?.name ?? ''))
     await waitFor(() => expect(window.location.search).toContain(`page=${first?.id}`))
+  }
+}
+
+export const AllPagesLeaveComponentPagesOut: Story = {
+  parameters: { sample: SAMPLES.components },
+  play: async () => {
+    await waitForCanvas(SAMPLES.components)
+    const { editor } = storyStores()
+    await expect(editor.isAllPages).toBe(true)
+    const document = editor.document
+    if (!document) throw new Error('Nothing is open')
+    const stored = storyStores().files.activeDocument
+    if (!stored) throw new Error('Nothing is open')
+    const shown = getChildren(document, document.rootId).map((page) => page.id)
+    await expect(shown).toEqual(getDesignPages(stored).map((page) => page.id))
+    await expect(shown.length).toBeLessThan(getChildren(stored, stored.rootId).length)
   }
 }
