@@ -258,6 +258,7 @@ export const pinch = async (gesture: PinchGesture): Promise<void> => {
 }
 
 const MARK_REACH = 2
+const RECENT_CLEARS = 6
 const CHANNELS = 4
 
 const markedPixels = (world: Point): Uint8ClampedArray => {
@@ -286,6 +287,24 @@ const markedPixels = (world: Point): Uint8ClampedArray => {
 export const isMarkedAt = (world: Point): boolean =>
   markedPixels(world).some((value, index) => index % CHANNELS === CHANNELS - 1 && value > 0)
 
+// Temporary: tells a missed repaint from a readback that lags behind the drawing.
+const clears = new WeakMap<object, unknown[]>()
+const clearRect = CanvasRenderingContext2D.prototype.clearRect
+Reflect.set(
+  CanvasRenderingContext2D.prototype,
+  'clearRect',
+  function (this: CanvasRenderingContext2D, ...rectangle: [number, number, number, number]) {
+    if (window.document.querySelector('[data-testid="design-canvas"]') === this.canvas) {
+      const { editor, interaction } = storyStores()
+      clears.set(this.canvas, [
+        ...(clears.get(this.canvas) ?? []),
+        [Math.round(performance.now()), editor.selection.length, interaction.hoveredId ?? null]
+      ])
+    }
+    clearRect.apply(this, rectangle)
+  }
+)
+
 // A wrong pixel says nothing on a CI runner: the failure names the colour and what could draw it.
 const markReport = (world: Point): string => {
   const data = markedPixels(world)
@@ -295,6 +314,8 @@ const markReport = (world: Point): string => {
   const box = canvas.getBoundingClientRect()
   return JSON.stringify({
     world,
+    now: Math.round(performance.now()),
+    clears: clears.get(designCanvas())?.slice(-RECENT_CLEARS),
     colour: alpha < 0 ? null : [...data.slice(alpha - CHANNELS + 1, alpha + 1)],
     selection: editor.selection,
     hovered: interaction.hoveredId ?? null,
