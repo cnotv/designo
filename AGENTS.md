@@ -126,6 +126,8 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
   in `@designo/storage` before it is typed.
 - **Editor logic that can be pure lives in `packages/editor/src/editing/`** and is unit tested
   there; components and composables wire it to the DOM.
+- **A file with more than one page opens on the all pages view**, unless its link names a page.
+  Never change this default to make editing or a test easier.
 - **A feature or a fix comes with its story.** A play function beside the component acts through
   the visible control and checks what the person sees and what changed in the document. See
   `documentation/docs/guides/storybook.md`.
@@ -170,7 +172,8 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
 - **Preview link:** the pull request's `**Preview:**` line is always the full address,
   `https://deploy-preview-<pull request number>--design-o.netlify.app/`, written as soon as the
   pull request exists, never "pending" and never a bare path. The editor is a single page, so the
-  body carries no other preview address line.
+  body carries no other preview address line except the `**Storybook:**` line under it, always
+  `https://deploy-preview-<pull request number>--design-o.netlify.app/storybook/`.
 - **Production server:** `pnpm build && pnpm start`, on `http://127.0.0.1:3000`
 - **Verify notes:** the editor lists files from `DESIGNO_DATA_DIR` (default `~/.designo-data`);
   create one with the MCP server or `pnpm mcp` first, or the canvas is empty. The 404 for
