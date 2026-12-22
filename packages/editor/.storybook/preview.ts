@@ -12,6 +12,20 @@ import '../src/style.css'
 // A synthetic pointer is not one the browser can capture.
 Reflect.set(HTMLCanvasElement.prototype, 'setPointerCapture', () => undefined)
 
+// Stories read the overlay's pixels back. On the Linux runner an accelerated 2D canvas handed back
+// an older picture than the one just drawn, so here every 2D canvas is drawn on the CPU.
+const getContext = HTMLCanvasElement.prototype.getContext
+Reflect.set(
+  HTMLCanvasElement.prototype,
+  'getContext',
+  function (this: HTMLCanvasElement, kind: string, options?: object) {
+    return Reflect.apply(getContext, this, [
+      kind,
+      kind === '2d' ? { ...options, willReadFrequently: true } : options
+    ])
+  }
+)
+
 // A CI runner draws slower than a laptop: a dialog can take more than the default second to leave.
 configure({ asyncUtilTimeout: 5000 })
 
