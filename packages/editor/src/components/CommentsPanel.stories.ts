@@ -37,8 +37,9 @@ export const AddWithEnter: Story = {
   play: async () => {
     await open()
     const before = openDocument()
-    await write('Looks good{Enter}')
-    await expect(comments()).toMatchObject([{ text: 'Looks good' }])
+    await write('  Looks good  {Enter}')
+    await expect(comments()).toMatchObject([{ text: 'Looks good', resolved: false }])
+    await expect(comments()[0]?.nodeId).toBe(openDocument().rootId)
     await expect(panel().getByText('Looks good')).toBeVisible()
     await expect(panel().getByRole('textbox', { name: 'New comment' })).toHaveValue('')
     await expectUndoRedo(before)
@@ -53,7 +54,12 @@ export const AddOnASelection: Story = {
     await expect(panel().getByPlaceholderText('Comment on the selection')).toBeVisible()
     await write('Shorter')
     await userEvent.click(panel().getByRole('button', { name: 'Add comment' }))
-    await expect(comments()[0]?.nodeId).toBe('note')
+    // Pinned to the top right corner of what is picked.
+    await expect(comments()[0]).toMatchObject({
+      nodeId: 'note',
+      x: openDocument().nodes.note?.width,
+      y: 0
+    })
   }
 }
 

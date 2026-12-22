@@ -107,6 +107,13 @@ export const PickATextStyle: Story = {
     await expectUndoRedo(unlinked)
     await chooseOption('Text style', 'No text style')
     await expect(selectedNode().textStyleId).toBeUndefined()
+    // Detaching keeps the settings, and picking the style again brings its own back.
+    const { fontSize } = selectedNode()
+    await commitField('Font size', '30')
+    await chooseOption('Text style', style?.name ?? '')
+    await expect(selectedNode().fontSize).toBe(fontSize)
+    await chooseOption('Text style', 'No text style')
+    await expect(selectedNode().fontSize).toBe(fontSize)
   }
 }
 

@@ -1,4 +1,3 @@
-import { getPathArea, getPathBounds } from '@designo/core'
 import { describe, expect, it } from 'vitest'
 import {
   CLOSE_DISTANCE_PX,
@@ -68,36 +67,6 @@ describe('getPenPathData', () => {
 })
 
 describe('createPathDraftOperation', () => {
-  it('creates a path node at the box of its points, with the outline relative to it', () => {
-    const operation = createPathDraftOperation(
-      draft([
-        { x: 10, y: 20 },
-        { x: 30, y: 20 },
-        { x: 30, y: 60 }
-      ]),
-      { closed: true }
-    )
-    expect(operation.kind).toBe('create')
-    if (operation.kind !== 'create') return
-    expect(operation.type).toBe('path')
-    expect(operation.properties).toMatchObject({ x: 10, y: 20, width: 20, height: 40 })
-    expect(getPathArea(operation.properties?.pathData ?? '')).toBeCloseTo(400)
-    expect(getPathBounds(operation.properties?.pathData ?? '').x).toBe(0)
-  })
-
-  it('fills a closed polygon and only strokes an open pen line', () => {
-    const points = [
-      { x: 0, y: 0 },
-      { x: 10, y: 0 },
-      { x: 10, y: 10 }
-    ]
-    const closed = createPathDraftOperation(draft(points), { closed: true })
-    const open = createPathDraftOperation(draft(points, 'pen'), { closed: false })
-    expect(closed.kind === 'create' && closed.properties?.fill).toBe('#d9d9d9')
-    expect(open.kind === 'create' && open.properties?.fill).toBe(null)
-    expect(open.kind === 'create' && open.properties?.stroke).toBe('#000000')
-  })
-
   it('ends the outline at a point the pointer is still moving to', () => {
     const operation = createPathDraftOperation(draft([{ x: 0, y: 0 }]), {
       closed: false,
@@ -118,19 +87,6 @@ describe('isNearFirstPoint', () => {
     expect(isNearFirstPoint(triangle, { x: 1, y: 1 }, 1)).toBe(true)
     expect(isNearFirstPoint(triangle, { x: CLOSE_DISTANCE_PX, y: 0 }, 1)).toBe(true)
     expect(isNearFirstPoint(triangle, { x: CLOSE_DISTANCE_PX, y: 0 }, 4)).toBe(false)
-  })
-
-  it('needs three points, so a click on the only point does not close it', () => {
-    expect(
-      isNearFirstPoint(
-        [
-          { x: 0, y: 0 },
-          { x: 50, y: 0 }
-        ],
-        { x: 0, y: 0 },
-        1
-      )
-    ).toBe(false)
   })
 })
 

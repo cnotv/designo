@@ -1,6 +1,7 @@
 // Components in the left sidebar: their pages, inserting them and the libraries of other files.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, waitFor, within } from 'storybook/test'
+import { screenToWorld } from '../editing/viewport.ts'
 import { userEvent } from '../testing/userEvent.ts'
 import { expectUndoRedo, openDocument, selectedNode } from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
@@ -61,6 +62,11 @@ export const InsertAnInstance: Story = {
     const before = openDocument()
     await userEvent.click(panel().getByRole('button', { name: `Insert ${component.name}` }))
     await expect(selectedNode().sourceId).toBe(component.id)
+    // Centred on what the canvas shows.
+    const { canvasSize, viewport } = storyStores().editor
+    const middle = screenToWorld(viewport, { x: canvasSize.width / 2, y: canvasSize.height / 2 })
+    await expect(selectedNode().x + selectedNode().width / 2).toBeCloseTo(middle.x, 0)
+    await expect(selectedNode().y + selectedNode().height / 2).toBeCloseTo(middle.y, 0)
     await expectUndoRedo(before)
   }
 }

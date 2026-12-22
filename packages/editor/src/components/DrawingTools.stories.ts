@@ -196,6 +196,8 @@ const pathTool = (
     await userEvent.keyboard('{Enter}')
     await expect(selectedNode()).toMatchObject({ type: 'path', ...expected })
     await expect(selectedNode()).toMatchObject({ x: START.x, width: THIRD.x - START.x })
+    // An open pen line is only stroked; a polygon is only filled.
+    if (tool === 'pen') await expect(selectedNode().stroke).toBe('#000000')
     await expect(editor.tool).toBe('select')
     await expectUndoRedo(before)
   }

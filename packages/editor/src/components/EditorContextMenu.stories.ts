@@ -222,10 +222,15 @@ export const CreateAndRemoveComponent: Story = {
     await expect(selectedNode().isComponent).toBe(true)
     await expectUndoRedo(before)
 
+    await clickAt(NOTHING)
+    await choose(BACK.alone, 'New instance')
+    const instance = selectedNode().id
     const asComponent = openDocument()
     await clickAt(NOTHING)
     await choose(BACK.alone, 'Remove component')
     await expect(nodeOf(componentId)?.isComponent).toBeFalsy()
+    await expect(nodeOf(instance)).toBeTruthy()
+    await expect(nodeOf(instance)?.sourceId).toBeUndefined()
     await expectUndoRedo(asComponent)
   }
 }
@@ -234,8 +239,21 @@ export const Repeat: Story = {
   play: async () => {
     await setUp()
     const before = openDocument()
+    const shape = Object.values(before.nodes).find(
+      (node) => node.x === BACK.from.x && node.y === BACK.from.y
+    )
     await choose(BACK.alone, 'Repeat')
     await expect(selectedNode().repeatOf).toBeDefined()
+    // One copy where the shape stood; the new component moved to a component page.
+    await expect(selectedNode()).toMatchObject({
+      repeatCount: 1,
+      parentId: shape?.parentId,
+      x: shape?.x,
+      y: shape?.y
+    })
+    const component = nodeOf(selectedNode().repeatOf ?? '')
+    await expect(component?.isComponent).toBe(true)
+    await expect(nodeOf(component?.parentId ?? '')?.isComponentPage).toBe(true)
     await expectUndoRedo(before)
   }
 }
@@ -249,6 +267,12 @@ export const NewInstanceAndGoToComponent: Story = {
     await choose(BACK.alone, 'New instance')
     const instance = selectedNode()
     await expect(instance.sourceId).toBe(componentId)
+    // Beside the component, a gap to the right of it.
+    const component = nodeOf(componentId)
+    await expect(instance).toMatchObject({
+      x: (component?.x ?? 0) + (component?.width ?? 0) + 24,
+      y: component?.y
+    })
     await expectUndoRedo(before)
 
     await clickAt(NOTHING)

@@ -2,10 +2,11 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, waitFor, within } from 'storybook/test'
 import { userEvent } from '../testing/userEvent.ts'
-import { drag, rightClickAt } from '../testing/canvasGestures.ts'
+import { clickAt, drag, rightClickAt } from '../testing/canvasGestures.ts'
 import { commitField } from '../testing/panelFields.ts'
 import { drawRectangle, nodeOf, openDocument, selectedNode } from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
+import { openTextBox, typeText } from '../testing/textField.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
 
 const meta = {
@@ -48,13 +49,17 @@ export const AFrameOnAComponentPage: Story = {
     await drag({ x: 40, y: 40 }, { x: 240, y: 170 })
     await expect(selectedNode().isComponent).toBe(true)
     await expect(storyStores().editor.components).toHaveLength(1)
+    await drawRectangle({ x: 300, y: 40 }, { x: 360, y: 90 })
+    await expect(selectedNode().isComponent).toBeFalsy()
+    await expect(storyStores().editor.components).toHaveLength(1)
   }
 }
 
 export const FromALayer: Story = {
   play: async () => {
     const component = await boxAsComponent()
-    await expect(nodeOf(component)?.isComponent).toBe(true)
+    // A lone shape is wrapped in a group, which is the component.
+    await expect(nodeOf(component)).toMatchObject({ type: 'group', isComponent: true })
     await expect(storyStores().editor.components).toHaveLength(1)
   }
 }
@@ -118,5 +123,70 @@ export const InstancesFollowAndKeepOverrides: Story = {
     storyStores().editor.select([original])
     await commitField('Opacity %', '30')
     await expect(copyOf(instance)?.opacity).toBe(0.8)
+  }
+}
+
+export const SeveralLayersMakeOneComponent: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const first = await drawRectangle({ x: 40, y: 290 }, { x: 100, y: 340 })
+    const second = await drawRectangle({ x: 120, y: 290 }, { x: 180, y: 340 })
+    storyStores().editor.select([first, second])
+    await userEvent.click(await createEntry({ x: 70, y: 310 }))
+    await waitFor(() => expect(screen().queryByRole('menu')).toBeNull())
+    await expect(selectedNode().isComponent).toBe(true)
+    await expect(nodeOf(first)?.parentId).toBe(selectedNode().id)
+    await expect(nodeOf(second)?.parentId).toBe(selectedNode().id)
+  }
+}
+
+const repeatFromMenu = async (at: { x: number; y: number }): Promise<void> => {
+  await rightClickAt(at)
+  await userEvent.click(await screen().findByRole('menuitem', { name: /^Repeat/ }))
+  await waitFor(() => expect(screen().queryByRole('menu')).toBeNull())
+}
+
+export const RepeatingAnInstanceSwapsIt: Story = {
+  play: async () => {
+    const component = await boxAsComponent()
+    await userEvent.click(screen().getByRole('button', { name: /^Insert (?!a repeat)/ }))
+    const instance = selectedNode()
+    await repeatFromMenu({ x: instance.x + 30, y: instance.y + 30 })
+    await expect(nodeOf(instance.id)).toBeUndefined()
+    await expect(selectedNode()).toMatchObject({ repeatOf: component, repeatCount: 1 })
+  }
+}
+
+export const RepeatingAComponentLeavesItInPlace: Story = {
+  play: async () => {
+    const component = await boxAsComponent()
+    const before = nodeOf(component)
+    await repeatFromMenu(INSIDE)
+    await expect(selectedNode().repeatOf).toBe(component)
+    await expect(nodeOf(component)).toEqual(before)
+  }
+}
+
+export const AnEmptyComponentPageSaysWhatToDo: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const components = within(screen().getByRole('region', { name: 'Components' }))
+    await userEvent.click(components.getByRole('button', { name: 'Add component page' }))
+    const hint = (text: string): Promise<HTMLElement> =>
+      components.findByRole('button', { name: `Components 1: ${text}` })
+    await expect(await hint('No component yet. Draw a frame on this page.')).toBeVisible()
+    await userEvent.keyboard('t')
+    await clickAt({ x: 60, y: 60 })
+    await openTextBox()
+    await typeText('Loose')
+    await userEvent.keyboard('{Escape}')
+    await expect(
+      await hint(
+        'No component yet. Choose Create component on a frame or group; group loose layers first.'
+      )
+    ).toBeVisible()
+    await userEvent.keyboard('f')
+    await drag({ x: 200, y: 40 }, { x: 300, y: 130 })
+    await expect(components.queryByRole('button', { name: /No component yet/ })).toBeNull()
   }
 }

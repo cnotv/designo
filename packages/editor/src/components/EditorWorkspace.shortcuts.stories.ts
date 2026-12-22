@@ -543,3 +543,38 @@ export const NothingFurtherThanTheEnd: Story = {
     await expect(stack().join(' ')).toBe('under0 under1 a b c')
   }
 }
+
+const copyInstanceWithItsStyles = async (): Promise<void> => {
+  await waitForCanvas(SAMPLES.components)
+  await userEvent.click(
+    within(screen().getByRole('region', { name: 'Pages' })).getByRole('button', {
+      name: 'Instances'
+    })
+  )
+  storyStores().editor.select(['order-button'])
+  await userEvent.keyboard('{Control>}c{/Control}')
+}
+
+export const PastingAnInstanceIntoItsOwnFileKeepsTheLink: Story = {
+  parameters: { sample: SAMPLES.components },
+  play: async () => {
+    await copyInstanceWithItsStyles()
+    await userEvent.keyboard('{Control>}v{/Control}')
+    await expect(selectedNode().id).not.toBe('order-button')
+    await expect(selectedNode().sourceId).toBe(nodeOf('order-button')?.sourceId)
+  }
+}
+
+export const PastingAnInstanceIntoAnotherFileDetachesIt: Story = {
+  parameters: { sample: SAMPLES.components },
+  play: async () => {
+    await copyInstanceWithItsStyles()
+    storyStores().route.openFile(SAMPLES.scratch)
+    await waitForCanvas(SAMPLES.scratch)
+    const ids = nodeIds()
+    await userEvent.keyboard('{Control>}v{/Control}')
+    const added = addedSince(ids).map(node)
+    await expect(added.length).toBeGreaterThan(1)
+    await expect(added.filter((child) => child.sourceId || child.bindings)).toEqual([])
+  }
+}
