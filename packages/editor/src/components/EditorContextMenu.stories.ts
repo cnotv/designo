@@ -1,0 +1,329 @@
+// The canvas's context menu: each entry run once where it applies, and greyed with its reason
+// where it would change nothing.
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+import type { Point } from '../editing/types.ts'
+import { clickAt, rightClickAt } from '../testing/canvasGestures.ts'
+import {
+  drawRectangle,
+  expectUndoRedo,
+  nodeIds,
+  nodeOf,
+  openDocument,
+  selectedNode
+} from '../testing/storyDocument.ts'
+import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
+import EditorWorkspace from './EditorWorkspace.vue'
+
+const meta = {
+  title: 'Editor/Context menu',
+  component: EditorWorkspace,
+  parameters: { sample: SAMPLES.scratch }
+} satisfies Meta<typeof EditorWorkspace>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+// Two rectangles that overlap, the second in front, below the sample's background frame.
+const BACK = { from: { x: 40, y: 290 }, to: { x: 140, y: 360 }, alone: { x: 60, y: 300 } }
+const FRONT = { from: { x: 100, y: 320 }, to: { x: 200, y: 390 }, alone: { x: 180, y: 380 } }
+const NOTHING = { x: 320, y: 330 }
+
+const ENTRIES = [
+  'Duplicate',
+  'Copy',
+  'Cut',
+  'Paste',
+  'Group',
+  'Ungroup',
+  'Union',
+  'Subtract',
+  'Intersect',
+  'Exclude',
+  'Create component',
+  'Remove component',
+  'Repeat',
+  'New instance',
+  'Go to component',
+  'Reset overrides',
+  'Detach instance',
+  'Bring forward',
+  'Send backward',
+  'Bring to front',
+  'Send to back',
+  'Delete'
+]
+
+const setUp = async () => {
+  await waitForCanvas(SAMPLES.scratch)
+  const back = await drawRectangle(BACK.from, BACK.to)
+  const front = await drawRectangle(FRONT.from, FRONT.to)
+  await clickAt(NOTHING)
+  return { ...storyStores(), back, front }
+}
+
+const menu = () => within(document.body)
+
+const item = (label: string): HTMLElement =>
+  menu().getByRole('menuitem', { name: new RegExp(`^${label}`) })
+
+const openMenu = async (at: Point): Promise<void> => {
+  await rightClickAt(at)
+  await menu().findByRole('menu')
+}
+
+const choose = async (at: Point, label: string): Promise<void> => {
+  await openMenu(at)
+  await userEvent.click(item(label))
+  await waitFor(() => expect(menu().queryByRole('menu')).toBeNull())
+}
+
+const closeMenu = async (): Promise<void> => {
+  await userEvent.keyboard('{Escape}')
+  await waitFor(() => expect(menu().queryByRole('menu')).toBeNull())
+}
+
+const isDisabled = (label: string): boolean => item(label).getAttribute('aria-disabled') === 'true'
+
+const selectBoth = async (): Promise<void> => {
+  await clickAt(BACK.alone)
+  await clickAt(FRONT.alone, { shiftKey: true })
+}
+
+export const NothingSelected: Story = {
+  play: async () => {
+    await setUp()
+    await openMenu(NOTHING)
+    await expect(menu().getAllByRole('menuitem')).toHaveLength(ENTRIES.length)
+    await expect(ENTRIES.filter((label) => !isDisabled(label))).toEqual([])
+    await expect(item('Paste')).toHaveTextContent('Nothing copied')
+    await closeMenu()
+  }
+}
+
+export const WhatOneShapeCannotDo: Story = {
+  play: async () => {
+    const { editor, back } = await setUp()
+    // A right click on a layer selects it.
+    await openMenu(BACK.alone)
+    await expect(editor.selection).toEqual([back])
+    const reasons: Record<string, string> = {
+      Paste: 'Nothing copied',
+      Ungroup: 'No group',
+      Union: 'Needs two shapes',
+      Subtract: 'Needs two shapes',
+      Intersect: 'Needs two shapes',
+      Exclude: 'Needs two shapes',
+      'Remove component': 'Not a component',
+      'New instance': 'Pick a component',
+      'Go to component': 'Pick an instance',
+      'Reset overrides': 'Pick an instance',
+      'Detach instance': 'Pick an instance'
+    }
+    await expect(ENTRIES.filter(isDisabled).toSorted()).toEqual(Object.keys(reasons).toSorted())
+    await Object.entries(reasons).reduce<Promise<void>>(async (previous, [label, reason]) => {
+      await previous
+      await expect(item(label)).toHaveTextContent(reason)
+    }, Promise.resolve())
+    await closeMenu()
+  }
+}
+
+export const Duplicate: Story = {
+  play: async () => {
+    const { back } = await setUp()
+    const before = openDocument()
+    await choose(BACK.alone, 'Duplicate')
+    await expect(nodeIds()).toHaveLength(Object.keys(before.nodes).length + 1)
+    await expect(selectedNode().id).not.toBe(back)
+    await expect(selectedNode().type).toBe('rectangle')
+    await expectUndoRedo(before)
+  }
+}
+
+export const CopyAndPaste: Story = {
+  play: async () => {
+    const { back } = await setUp()
+    const before = openDocument()
+    await choose(BACK.alone, 'Copy')
+    await expect(openDocument()).toEqual(before)
+    await choose(NOTHING, 'Paste')
+    await expect(nodeIds()).toHaveLength(Object.keys(before.nodes).length + 1)
+    await expect(selectedNode()).toMatchObject({ width: 100, height: 70 })
+    await expect(selectedNode().id).not.toBe(back)
+    await expectUndoRedo(before)
+  }
+}
+
+export const Cut: Story = {
+  play: async () => {
+    const { back } = await setUp()
+    const before = openDocument()
+    await choose(BACK.alone, 'Cut')
+    await expect(nodeOf(back)).toBeUndefined()
+    await expectUndoRedo(before)
+    await choose(NOTHING, 'Paste')
+    await expect(selectedNode()).toMatchObject({ width: 100, height: 70 })
+  }
+}
+
+export const Group: Story = {
+  play: async () => {
+    const { back, front } = await setUp()
+    await selectBoth()
+    const before = openDocument()
+    await choose(BACK.alone, 'Group')
+    await expect(selectedNode().type).toBe('group')
+    await expect(nodeOf(back)?.parentId).toBe(selectedNode().id)
+    await expect(nodeOf(front)?.parentId).toBe(selectedNode().id)
+    await expectUndoRedo(before)
+  }
+}
+
+export const Ungroup: Story = {
+  play: async () => {
+    const { back } = await setUp()
+    await selectBoth()
+    await userEvent.keyboard('{Control>}g{/Control}')
+    const groupId = selectedNode().id
+    const before = openDocument()
+    await choose(BACK.alone, 'Ungroup')
+    await expect(nodeOf(groupId)).toBeUndefined()
+    await expect(nodeOf(back)?.parentId).toBe(openDocument().rootId)
+    await expectUndoRedo(before)
+  }
+}
+
+const combine = (label: string): Story => ({
+  play: async () => {
+    const { back, front } = await setUp()
+    await selectBoth()
+    const before = openDocument()
+    await choose(BACK.alone, label)
+    await expect(selectedNode().type).toBe('path')
+    await expect(nodeOf(back)).toBeUndefined()
+    await expect(nodeOf(front)).toBeUndefined()
+    await expectUndoRedo(before)
+  }
+})
+
+export const Union = combine('Union')
+export const Subtract = combine('Subtract')
+export const Intersect = combine('Intersect')
+export const Exclude = combine('Exclude')
+
+export const CreateAndRemoveComponent: Story = {
+  play: async () => {
+    await setUp()
+    const before = openDocument()
+    await choose(BACK.alone, 'Create component')
+    const componentId = selectedNode().id
+    await expect(selectedNode().isComponent).toBe(true)
+    await expectUndoRedo(before)
+
+    const asComponent = openDocument()
+    await clickAt(NOTHING)
+    await choose(BACK.alone, 'Remove component')
+    await expect(nodeOf(componentId)?.isComponent).toBeFalsy()
+    await expectUndoRedo(asComponent)
+  }
+}
+
+export const Repeat: Story = {
+  play: async () => {
+    await setUp()
+    const before = openDocument()
+    await choose(BACK.alone, 'Repeat')
+    await expect(selectedNode().repeatOf).toBeDefined()
+    await expectUndoRedo(before)
+  }
+}
+
+export const NewInstanceAndGoToComponent: Story = {
+  play: async () => {
+    const { editor } = await setUp()
+    await choose(BACK.alone, 'Create component')
+    const componentId = selectedNode().id
+    const before = openDocument()
+    await choose(BACK.alone, 'New instance')
+    const instance = selectedNode()
+    await expect(instance.sourceId).toBe(componentId)
+    await expectUndoRedo(before)
+
+    await clickAt(NOTHING)
+    await choose({ x: instance.x + 10, y: instance.y + 10 }, 'Go to component')
+    await expect(editor.selection).toEqual([componentId])
+  }
+}
+
+// The sample's instance of its button overrides the label's words.
+const INSTANCE = 'order-button'
+const LABEL = 'order-button:library-button-label'
+
+const setUpInstance = async () => {
+  await waitForCanvas(SAMPLES.components)
+  await userEvent.click(
+    within(within(document.body).getByRole('region', { name: 'Pages' })).getByRole('button', {
+      name: 'Instances'
+    })
+  )
+  await userEvent.keyboard('v')
+  const node = nodeOf(INSTANCE)
+  if (!node) throw new Error('The sample has no order button')
+  // Left of the label, on the button itself.
+  return { x: node.x + 4, y: node.y + 4 }
+}
+
+export const ResetOverrides: Story = {
+  parameters: { sample: SAMPLES.components },
+  play: async () => {
+    const onInstance = await setUpInstance()
+    const before = openDocument()
+    await choose(onInstance, 'Reset overrides')
+    await expect(nodeOf(LABEL)?.text).toBe(
+      nodeOf('library-button-label')?.text ?? nodeOf(LABEL)?.text
+    )
+    await expect(nodeOf(LABEL)?.text).not.toBe(before.nodes[LABEL]?.text)
+    await expectUndoRedo(before)
+  }
+}
+
+export const DetachInstance: Story = {
+  parameters: { sample: SAMPLES.components },
+  play: async () => {
+    const onInstance = await setUpInstance()
+    const before = openDocument()
+    await choose(onInstance, 'Detach instance')
+    await expect(nodeOf(INSTANCE)?.sourceId).toBeUndefined()
+    await expectUndoRedo(before)
+  }
+}
+
+// At the very front or back there is nowhere further to go, so the entry greys out.
+const reorder = (label: string, picked: 'back' | 'front', isThenAtTheEnd: boolean): Story => ({
+  play: async () => {
+    const stores = await setUp()
+    const before = openDocument()
+    await choose(picked === 'back' ? BACK.alone : FRONT.alone, label)
+    await expect(nodeOf(stores.back)?.order ?? 0).toBeGreaterThan(nodeOf(stores.front)?.order ?? 0)
+    await expectUndoRedo(before)
+    await openMenu(picked === 'back' ? BACK.alone : FRONT.alone)
+    await expect(isDisabled(label)).toBe(isThenAtTheEnd)
+    await closeMenu()
+  }
+})
+
+export const BringForward = reorder('Bring forward', 'back', true)
+export const SendBackward = reorder('Send backward', 'front', false)
+export const BringToFront = reorder('Bring to front', 'back', true)
+export const SendToBack = reorder('Send to back', 'front', true)
+
+export const Delete: Story = {
+  play: async () => {
+    const { back } = await setUp()
+    const before = openDocument()
+    await choose(BACK.alone, 'Delete')
+    await expect(nodeOf(back)).toBeUndefined()
+    await expectUndoRedo(before)
+  }
+}

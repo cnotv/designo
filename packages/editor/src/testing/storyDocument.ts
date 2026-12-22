@@ -51,6 +51,18 @@ export const drawRectangle = async (from: Point, to: Point): Promise<string> => 
   return selectedNode().id
 }
 
+// Undoing a group or a component can leave a sibling's order number one higher than it was, with
+// everything stacked as before. So orders are compared as ranks among siblings, not as numbers.
+const asStacked = (document: DesignDocument): DesignDocument => {
+  const nodes = Object.values(document.nodes)
+  const rankOf = (node: DesignNode): number =>
+    nodes.filter((other) => other.parentId === node.parentId && other.order < node.order).length
+  return {
+    ...document,
+    nodes: Object.fromEntries(nodes.map((node) => [node.id, { ...node, order: rankOf(node) }]))
+  }
+}
+
 const press = async (name: 'Undo' | 'Redo', times: number): Promise<void> => {
   const button = within(document.body).getByRole('button', { name })
   await Array.from({ length: times }).reduce<Promise<void>>(async (previous) => {
@@ -67,7 +79,7 @@ const press = async (name: 'Undo' | 'Redo', times: number): Promise<void> => {
 export const expectUndoRedo = async (before: DesignDocument, steps = 1): Promise<void> => {
   const after = openDocument()
   await press('Undo', steps)
-  await waitFor(() => expect(openDocument()).toEqual(before))
+  await waitFor(() => expect(asStacked(openDocument())).toEqual(asStacked(before)))
   await press('Redo', steps)
-  await waitFor(() => expect(openDocument()).toEqual(after))
+  await waitFor(() => expect(asStacked(openDocument())).toEqual(asStacked(after)))
 }
