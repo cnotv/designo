@@ -189,6 +189,13 @@ a new address, so the old one stays dead.
 A link also stops working when its file is deleted, and while its owner's account is blocked or
 waiting for approval. Approving the account again brings its links back.
 
+### The preview in a chat
+
+Paste the link into a chat or a post and it shows the file's name and a picture of its first page,
+the same one as in the files view. Apps keep the preview they fetched first, so one already sent
+does not follow later changes, and it stays in the conversation after **Stop sharing**. The preview
+is always the first page, even when the address names another.
+
 ### What a visitor sees
 
 ![The viewer: the file name, the page list and the design](/img/share-viewer.png)

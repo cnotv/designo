@@ -95,7 +95,7 @@ asked for it too. To let view links through, pass these paths without that login
 on so Designo itself guards everything else:
 
 - `/` and the editor's static files, which load the viewer
-- `/api/shared/*`, the shared design with its pictures and uploaded fonts; `GET` only
+- `/api/shared/*`, the shared design with its preview, pictures and uploaded fonts; `GET` only
 - `/auth/*` and `/api/me`, for **Sign in to edit**
 
 **The data folder.** Links are kept in `shares.json`, next to `accounts.json`, readable only by the

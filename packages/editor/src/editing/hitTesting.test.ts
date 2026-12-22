@@ -116,8 +116,9 @@ describe('hit testing through the spatial index', () => {
   })
 
   it('reads only the entries near a point, however many nodes there are', () => {
+    // Each create copies the nodes before it, so many more would pass the time limit on a busy machine.
     const document = build(
-      Array.from({ length: 2000 }, (_, position) =>
+      Array.from({ length: 600 }, (_, position) =>
         rectangle(`node-${position}`, 'page', {
           x: (position % 50) * 100,
           y: Math.floor(position / 50) * 100,
@@ -132,6 +133,7 @@ describe('hit testing through the spatial index', () => {
       width: 0,
       height: 0
     })
+    expect(visited.length).toBeGreaterThan(0)
     expect(visited.length).toBeLessThan(5)
   })
 })

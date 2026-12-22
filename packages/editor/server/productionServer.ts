@@ -11,7 +11,6 @@ import { resolveDataDirectory } from '@designo/storage'
 import sirv from 'sirv'
 import { AUTH_CALLBACK_ROUTE } from './authRoutes.ts'
 import { createProductionServer } from './createProductionServer.ts'
-import type { RequestHandler } from './types.ts'
 import { addSentryLoader, SENTRY_ENVIRONMENT_VARIABLE, serveHtmlPagesFrom } from './sentryLoader.ts'
 
 const DEFAULT_PORT = 3000
@@ -31,13 +30,11 @@ const loadSettingsOrExit = (): AuthSettings | undefined => {
   }
 }
 
-// Read at start rather than built in, so the public image carries no one's DSN; without one the
-// built files are served exactly as they are.
-const withSentryOrExit = (serveBuiltFiles: RequestHandler): RequestHandler => {
-  if (!process.env[SENTRY_ENVIRONMENT_VARIABLE]?.trim()) return serveBuiltFiles
+// The DSN is read at start rather than built in, so the public image carries no one's.
+const loadIndexOrExit = (): string => {
+  const index = readFileSync(path.join(distributionDirectory, 'index.html'), 'utf8')
   try {
-    const index = readFileSync(path.join(distributionDirectory, 'index.html'), 'utf8')
-    return serveHtmlPagesFrom(addSentryLoader(index, process.env), serveBuiltFiles)
+    return addSentryLoader(index, process.env)
   } catch (error) {
     console.error(error instanceof Error ? error.message : `Invalid ${SENTRY_ENVIRONMENT_VARIABLE}`)
     return process.exit(1)
@@ -46,14 +43,18 @@ const withSentryOrExit = (serveBuiltFiles: RequestHandler): RequestHandler => {
 
 const settings = loadSettingsOrExit()
 const dataDirectory = resolveDataDirectory(process.env)
-const serveStatic = withSentryOrExit(
-  sirv(distributionDirectory, { single: true, etag: true, gzip: true })
-)
+const indexHtml = loadIndexOrExit()
+const serveBuiltFiles = sirv(distributionDirectory, { single: true, etag: true, gzip: true })
+// Without a DSN the built files are served exactly as they are.
+const serveStatic = process.env[SENTRY_ENVIRONMENT_VARIABLE]?.trim()
+  ? serveHtmlPagesFrom(indexHtml, serveBuiltFiles)
+  : serveBuiltFiles
 
 const server = settings
   ? createProductionServer({
       dataDirectory,
       serveStatic,
+      indexHtml,
       settings,
       identityProvider: createGoogleIdentityProvider({
         clientId: settings.googleClientId,

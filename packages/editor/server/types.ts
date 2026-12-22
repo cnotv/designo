@@ -22,6 +22,8 @@ interface ProductionServerBaseOptions {
   dataDirectory: string
   /** Serves the built editor, which is public so the sign-in page can load. */
   serveStatic: RequestHandler
+  /** The built editor's page, for the link preview of a shared file; left out, links have none. */
+  indexHtml?: string
   clock?: Clock
   /** Draws screenshots for the MCP endpoint; left out, it renders in a child process. Tests replace it. */
   rasterize?: Rasterize
@@ -64,6 +66,14 @@ export interface AuthContext {
   rasterize?: Rasterize
   /** The live rooms of open files: the files API and remote agents write through them. */
   syncHub: SyncHub
+}
+
+/** What a link preview shows of a shared file. */
+export interface SharePreview {
+  name: string
+  /** The view link itself. */
+  url: string
+  imageUrl: string
 }
 
 /** What the consent page shows and sends back. */
