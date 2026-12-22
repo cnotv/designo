@@ -4,6 +4,7 @@
   # Storybook is served beside the demo, at /storybook/.
   command = "pnpm --filter @designo/editor build && pnpm --filter @designo/editor build-storybook -o dist/storybook"
   publish = "packages/editor/dist"
+  # Built again only when something the editor or its Storybook is made from has changed.
   ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- packages/editor packages/core packages/storage pnpm-lock.yaml netlify.toml"
 
 [build.environment]
