@@ -1,4 +1,5 @@
 import { setup, type Preview } from '@storybook/vue3-vite'
+import { configure } from 'storybook/test'
 import { h } from 'vue'
 import { TooltipProvider } from '../src/components/ui/tooltip'
 import {
@@ -10,6 +11,9 @@ import '../src/style.css'
 
 // A synthetic pointer is not one the browser can capture.
 Reflect.set(HTMLCanvasElement.prototype, 'setPointerCapture', () => undefined)
+
+// A CI runner draws slower than a laptop: a dialog can take more than the default second to leave.
+configure({ asyncUtilTimeout: 5000 })
 
 setup((app, context) => installStoryApp(app, context?.parameters.sample))
 
