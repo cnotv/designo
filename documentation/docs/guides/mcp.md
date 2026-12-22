@@ -161,6 +161,9 @@ artboard: a frame with a `pdfPage`, a bleed, facing, guides or a `masterId`. A b
 a second artboard beside another on one design page is refused, naming the page, and nothing is
 saved; a master (`isMaster`) is not counted. A file that already holds several on one page stays
 editable, but no artboard can be added to that page. The editor's AI chat follows the same rule.
+Two plain frames with none of those properties are not refused, because the server cannot tell that
+they are pages: the `designo-rules` skill tells the agent to give each its own page, and how to
+split a file that already holds several on one.
 
 `export_pdf` takes a `fileId` and returns the whole file as one PDF, in an embedded resource of
 type `application/pdf`. Frames with a `pdfPage` (a whole number from 1) are its pages, in that order,
@@ -275,7 +278,8 @@ one of the references it lists. The server instructions tell the agent to load t
 before it builds, changes or reviews a design, and to read `designo-rules` before it builds or
 changes any design, a correction included. That one lists what must never go in a design: characters no font Designo can fetch has a
 glyph for (`↻`, `⟲` and most emoji, which the canvas draws with a system font but which stop the
-PDF export), and deleting or replacing what is stored. The others are `designo-template`, for artist and stationery templates (a
+PDF export), two posters or sheets on one design page (which export as one long strip, and which it
+says how to split), and deleting or replacing what is stored. The others are `designo-template`, for artist and stationery templates (a
 picture book, zine, card, poster series or letterhead set), `designo-practice-sheet`, for a
 printable practice sheet built from a tutorial video, `designo-diagram`, for flowcharts, cheat
 sheets, infographics and other posters of boxes, arrows and labels, and `designo-components`, for
