@@ -563,10 +563,30 @@ places through an in-memory cache.
 
 ### Picture uploads from an agent
 
-```
-agent ──create_image_upload over /mcp──▶ token for the account, five minutes, one use
-agent ──PUT /api/image-uploads, Bearer token──▶ token spent ─▶ account approved? ─▶ body, 20 MB cap
-                                                 ─▶ findPictureProblem ─▶ writeAsset ─▶ { assetId }
+```mermaid
+sequenceDiagram
+  autonumber
+  participant Model as Agent (model)
+  participant Shell as Agent's shell
+  participant Server as Designo server
+  participant Folder as Your account's folder
+  Note over Model,Server: Signed in once over MCP. No SSH and no browser.
+  Model->>Server: create_image_upload, over /mcp
+  Server-->>Model: curl command with a token (one use, five minutes)
+  Model->>Shell: run the command with the path of the photo
+  Shell->>Server: PUT /api/image-uploads with the token and the photo
+  Note over Server: Spend the token, then check the account
+  alt unknown, used or late token, or blocked account
+    Server-->>Shell: 401, before the photo is read
+  else over 20 MB or not a picture
+    Server-->>Shell: 413 or 400, nothing stored
+  else accepted
+    Server->>Folder: store the photo
+    Server-->>Shell: assetId
+    Shell-->>Model: assetId
+    Model->>Server: add_image with the assetId
+    Server->>Folder: add an image node to the design
+  end
 ```
 
 An agent on `/mcp` cannot hand the server a file: `path` is read on the server, and base64 has to be
