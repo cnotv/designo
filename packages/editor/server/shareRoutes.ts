@@ -7,11 +7,14 @@ import {
   type DesignDocument
 } from '@designo/core'
 import { listUploadedFonts } from '@designo/mcp'
-import { fileIdSchema, readDocument } from '@designo/storage'
+import { fileIdSchema, readDocument, readDocumentStamp } from '@designo/storage'
+import { shareLink, shareTokenFromSearch } from '../src/editing/shareLinks.ts'
 import { handleAssetsRequest } from './assetsApi.ts'
 import { accountFromRequest, sendAccountRefusal } from './authentication.ts'
 import { handleFontsRequest } from './fontsApi.ts'
 import { crossSiteProblem, sendError, sendOk } from './http.ts'
+import { addSharePreview } from './sharePreview.ts'
+import { handleThumbnailRequest, THUMBNAIL_SUFFIX } from './thumbnailsApi.ts'
 import type { AuthContext } from './types.ts'
 
 export const SHARED_ROUTE = '/api/shared'
@@ -165,9 +168,35 @@ const sendSharedResource = async (
 }
 
 /**
+ * Writes the page a view link opens, with the file's name and picture in its tags.
+ * @param context - The sign-in settings and the stores.
+ * @param indexHtml - The editor's page.
+ * @param request - The incoming request.
+ * @returns The page, or undefined when the address is not a view link that works.
+ */
+export const renderSharePage = async (
+  context: AuthContext,
+  indexHtml: string,
+  request: IncomingMessage
+): Promise<string | undefined> => {
+  const token = shareTokenFromSearch((request.url ?? '').split('?')[1] ?? '')
+  const opened = token === undefined ? undefined : await openShare(context, token)
+  if (token === undefined || !opened) return undefined
+  const { publicUrl } = context.settings
+  const stamp = await readDocumentStamp(opened.folder, opened.share.fileId)
+  return addSharePreview(indexHtml, {
+    name: opened.document.name,
+    url: shareLink(publicUrl, token),
+    // The save time is in the address, so a preview fetched after a change is not an old one.
+    imageUrl: `${publicUrl}${SHARED_ROUTE}/${token}${THUMBNAIL_SUFFIX}?v=${stamp}`
+  })
+}
+
+/**
  * Answers a view link, with no session needed and nothing but GET: `/api/shared/<token>` is the
- * file, and below it `assets/<id>`, `fonts` and `fonts/<id>` serve the pictures and uploaded
- * fonts that file uses, and no others of the account.
+ * file, and below it `thumbnail` is the picture of its first page that the files view shows, and
+ * `assets/<id>`, `fonts` and `fonts/<id>` serve the pictures and uploaded fonts that file uses,
+ * and no others of the account.
  * @param context - The sign-in settings and the stores.
  * @param request - The incoming request.
  * @param response - Where the answer goes.
@@ -188,6 +217,10 @@ export const handleSharedRoute = async (
   const opened = await openShare(context, token)
   if (!opened) {
     sendError(response, HTTP_NOT_FOUND, 'This link does not work')
+    return
+  }
+  if (`/${rest.join('/')}` === THUMBNAIL_SUFFIX) {
+    await handleThumbnailRequest(opened.folder, opened.share.fileId, response)
     return
   }
   if (rest.length > 0) {

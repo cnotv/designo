@@ -80,6 +80,9 @@ const staticStub = (_request: unknown, response: { end: (body: string) => void }
   response.end('static editor')
 }
 
+const INDEX_HTML =
+  '<html>\n  <head>\n    <title>Designo</title>\n  </head>\n  <body></body>\n</html>\n'
+
 let dataDirectory: string
 let harness: Harness
 const openServers: Server[] = []
@@ -88,7 +91,12 @@ const startHarness = async (
   settings: AuthSettings | 'sign-in-off' = makeSettings()
 ): Promise<Harness> => {
   const time = { now: START_TIME }
-  const base = { dataDirectory, serveStatic: staticStub, clock: () => time.now }
+  const base = {
+    dataDirectory,
+    serveStatic: staticStub,
+    indexHtml: INDEX_HTML,
+    clock: () => time.now
+  }
   const server = createProductionServer(
     settings === 'sign-in-off'
       ? base
@@ -1006,11 +1014,11 @@ describe('what is never exposed', () => {
 })
 
 describe('view links', () => {
-  const createFile = async (cookie: string): Promise<string> => {
+  const createFile = async (cookie: string, name = 'Shown'): Promise<string> => {
     const response = await request('/api/files', {
       method: 'POST',
       ...withCookie(cookie, { 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ name: 'Shown' })
+      body: JSON.stringify({ name })
     })
     return (await response.json()).fileId
   }
@@ -1100,6 +1108,45 @@ describe('view links', () => {
     expect((await request(`/api/shared/${token}/assets/${used}`)).status).toBe(200)
     expect((await request(`/api/shared/${token}/assets/${unused}`)).status).toBe(404)
     expect(await (await request(`/api/shared/${token}/fonts`)).json()).toEqual([])
+  })
+
+  it('open a page whose tags carry the name and the picture of the files view', async () => {
+    const owner = await signInAs('admin')
+    const fileId = await createFile(owner)
+    const token = await share(owner, fileId)
+    const page = await request(`/?share=${token}&page=any`)
+    expect(page.headers.get('content-type')).toContain('text/html')
+    const html = await page.text()
+    expect(html).toContain('<title>Shown | Designo</title>')
+    expect(html).toContain('<meta property="og:title" content="Shown">')
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image">')
+    expect(html).toContain(`content="http://localhost:5320/?share=${token}"`)
+    const address = /property="og:image" content="([^"]+)"/.exec(html)?.[1] ?? ''
+    expect(address).toContain(`http://localhost:5320/api/shared/${token}/thumbnail?v=`)
+    const picture = await request(address.replace('http://localhost:5320', ''))
+    expect(picture.headers.get('content-type')).toBe('image/png')
+    const listed = await request(`/api/files/${fileId}/thumbnail`, withCookie(owner))
+    expect(Buffer.from(await picture.arrayBuffer())).toEqual(
+      Buffer.from(await listed.arrayBuffer())
+    )
+  })
+
+  it('keep a file name from becoming markup in the page', async () => {
+    const owner = await signInAs('admin')
+    const token = await share(owner, await createFile(owner, `"><script>x</script>$&`))
+    const html = await (await request(`/?share=${token}`)).text()
+    expect(html).not.toContain('<script>')
+    expect(html).toContain('content="&quot;&gt;&lt;script&gt;x&lt;/script&gt;$&amp;"')
+  })
+
+  it('leave the plain page and no picture once switched off', async () => {
+    const owner = await signInAs('admin')
+    const fileId = await createFile(owner)
+    const token = await share(owner, fileId)
+    await request(`/api/files/${fileId}/share`, { method: 'DELETE', ...withCookie(owner) })
+    expect(await (await request(`/?share=${token}`)).text()).toBe('static editor')
+    expect((await request(`/api/shared/${token}/thumbnail`)).status).toBe(404)
+    expect(await (await request('/')).text()).toBe('static editor')
   })
 
   it('stop working when switched off, when the owner is blocked and when made up', async () => {

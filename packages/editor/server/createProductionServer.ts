@@ -25,8 +25,10 @@ import {
   handleShareSettingRoute,
   handleSharedRoute,
   isShareSettingRoute,
-  isSharedRoute
+  isSharedRoute,
+  renderSharePage
 } from './shareRoutes.ts'
+import { serveHtmlPagesFrom } from './sentryLoader.ts'
 import { handleSyncUpgrade, isSyncUpgrade } from './syncRoute.ts'
 import type { AuthContext, ProductionServerOptions } from './types.ts'
 
@@ -98,6 +100,18 @@ const answerInternalError = (error: unknown, response: ServerResponse): void => 
   sendError(response, HTTP_INTERNAL_SERVER_ERROR, 'Internal error')
 }
 
+// A view link that works gets the page with its preview's tags; everything else the built files.
+const serveEditor = async (
+  context: AuthContext,
+  { indexHtml, serveStatic }: ProductionServerOptions,
+  request: IncomingMessage,
+  response: ServerResponse
+): Promise<void> => {
+  const sharePage = indexHtml && (await renderSharePage(context, indexHtml, request))
+  const serve = sharePage ? serveHtmlPagesFrom(sharePage, serveStatic) : serveStatic
+  serve(request, response)
+}
+
 const routeWithSignIn = async (
   context: AuthContext,
   options: ProductionServerOptions,
@@ -135,7 +149,7 @@ const routeWithSignIn = async (
     await handleChatHistoryRoute(context, request, response, pathname)
     return
   }
-  options.serveStatic(request, response)
+  await serveEditor(context, options, request, response)
 }
 
 const routeWithoutSignIn = async (

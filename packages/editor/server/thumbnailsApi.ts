@@ -7,8 +7,9 @@ const HTTP_NOT_FOUND = 404
 
 export const THUMBNAIL_SUFFIX = '/thumbnail'
 
-// Wide enough for a card on a large screen at twice the pixel density.
-const THUMBNAIL_WIDTH = 480
+// Wide enough for a card on a large screen at twice the pixel density, and for the large picture
+// of a link preview, which some networks shrink to an icon below 600 pixels.
+const THUMBNAIL_WIDTH = 600
 
 type CachedThumbnail = { stamp: number; png: Buffer }
 
@@ -29,8 +30,8 @@ const drawThumbnail = async (dataDirectory: string, fileId: string): Promise<Buf
   )
 }
 
-const queueDrawing = (dataDirectory: string, fileId: string): Promise<Buffer> => {
-  const drawing = drawingQueue.value.then(() => drawThumbnail(dataDirectory, fileId))
+const inDrawingQueue = (draw: () => Promise<Buffer>): Promise<Buffer> => {
+  const drawing = drawingQueue.value.then(draw)
   drawingQueue.value = drawing.catch(() => undefined)
   return drawing
 }
@@ -42,11 +43,21 @@ const readThumbnail = async (
   const stamp = await readDocumentStamp(dataDirectory, fileId)
   if (stamp === undefined) return undefined
   const key = `${dataDirectory}/${fileId}`
-  const cached = thumbnails.value.get(key)
-  if (cached?.stamp === stamp) return cached.png
-  const png = await queueDrawing(dataDirectory, fileId)
-  thumbnails.value = new Map([...thumbnails.value, [key, { stamp, png }]])
-  return png
+  const findDrawn = (): Buffer | undefined => {
+    const cached = thumbnails.value.get(key)
+    return cached?.stamp === stamp ? cached.png : undefined
+  }
+  return (
+    findDrawn() ??
+    inDrawingQueue(async () => {
+      // Requests that waited behind the same drawing find it done.
+      const drawn = findDrawn()
+      if (drawn) return drawn
+      const png = await drawThumbnail(dataDirectory, fileId)
+      thumbnails.value = new Map([...thumbnails.value, [key, { stamp, png }]])
+      return png
+    })
+  )
 }
 
 /**

@@ -347,6 +347,7 @@ visitor /?share=<token> ──GET /api/shared/<token>──▶ owner's folder, r
 | `POST /api/files/<id>/share`             | The owner, same site  | The file's token, made on the first call       |
 | `DELETE /api/files/<id>/share`           | The owner, same site  | `{ "token": null }`; the old token is gone     |
 | `GET /api/shared/<token>`                | Anyone with the token | `{ document, viewer }`                         |
+| `GET /api/shared/<token>/thumbnail`      | Anyone with the token | The files view's picture of the first page     |
 | `GET /api/shared/<token>/assets/<asset>` | Anyone with the token | A picture the file uses                        |
 | `GET /api/shared/<token>/fonts`          | Anyone with the token | The uploaded fonts whose family the file names |
 | `GET /api/shared/<token>/fonts/<font>`   | Anyone with the token | One of those font files                        |
@@ -368,6 +369,11 @@ all the viewer needs to offer **Edit**, nothing or **Sign in to edit**.
 - **Read only by construction.** There is no write route and no WebSocket under a token. The viewer,
   `ShareViewer.vue`, shares the editor's renderer and pure viewport code but none of its stores, so
   the page has no editing path to switch off. `App.vue` shows it in place of the access gate.
+- **Link preview.** Chats and social networks read a page's tags and run no script, so the server
+  writes them. For a navigation whose `share` token works, `renderSharePage` puts the file's name and
+  the address of its `thumbnail`, with the save time in it, into `index.html` as Open Graph and
+  Twitter card tags. Any other address gets the plain page, so an ended link gives nothing away. The
+  absolute addresses come from `DESIGNO_PUBLIC_URL`.
 - **Following changes.** The viewer polls every three seconds and stops once the link is gone. The
   sync hub saves a live edit within 50 ms, so the file it reads is current. A read-only live
   connection would need the room to refuse a viewer's messages, which it does not do today.
@@ -536,11 +542,12 @@ The same route answers one page when the query names any of `page`, `pageSize` (
 `{ items, total, page, pageSize }`, cut by `pageDocumentSummaries` in `@designo/storage`, which the
 static demo runs on its samples too. A query that does not validate answers 400.
 
-`GET /api/files/<id>/thumbnail` answers a PNG of the file's first page, 480 pixels wide, drawn by
+`GET /api/files/<id>/thumbnail` answers a PNG of the file's first page, 600 pixels wide, drawn by
 `drawFileThumbnail` in `@designo/mcp` with the renderer `get_screenshot` uses. The editor server
 keeps each picture in memory with the file's modification time and draws one at a time, so a page
 of cards cannot start two dozen renderers at once. The files list asks with `?v=<updatedAt>`, so
-the browser keeps a picture until its file is saved again. In the static demo the browser draws
+the browser keeps a picture until its file is saved again. A [view link](#view-links) serves the
+same picture for its preview. In the static demo the browser draws
 the page's SVG instead.
 
 ## Pictures
