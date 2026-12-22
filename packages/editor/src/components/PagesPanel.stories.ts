@@ -277,3 +277,16 @@ export const EveryComponentPageCanGo: Story = {
     await expect(pageNames()).toEqual([name])
   }
 }
+
+export const AFileWithSeveralPagesKeepsItsViewInTheAddress: Story = {
+  parameters: { sample: SAMPLES.components },
+  play: async () => {
+    await waitForCanvas(SAMPLES.components)
+    const { editor } = storyStores()
+    await expect(editor.isAllPages).toBe(true)
+    await waitFor(() => expect(window.location.search).toContain('page=all'))
+    const [first] = editor.pages
+    await userEvent.click(pageButton(first?.name ?? ''))
+    await waitFor(() => expect(window.location.search).toContain(`page=${first?.id}`))
+  }
+}

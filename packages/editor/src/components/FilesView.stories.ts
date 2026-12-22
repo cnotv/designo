@@ -42,6 +42,8 @@ const dialogGone = (): Promise<void> =>
 export const OpenAFile: Story = {
   play: async () => {
     await loaded()
+    await expect(storyStores().files.documentSummaries).toHaveLength(13)
+    await expect(storyStores().files.activeDocument).toBeUndefined()
     await userEvent.click(list().getByRole('button', { name: `Open ${SCRATCH}` }))
     await expect(storyStores().route.fileId).toBe('file-c52e96f4')
     await expect(await screen().findByTestId('design-canvas')).toBeVisible()
@@ -55,6 +57,10 @@ export const NewFile: Story = {
     await userEvent.click(screen().getByRole('button', { name: 'New file' }))
     await expect(await screen().findByTestId('design-canvas')).toBeVisible()
     await expect(storyStores().files.documentSummaries).toHaveLength(before + 1)
+    await expect(storyStores().files.documentSummaries.at(-1)).toMatchObject({
+      name: 'Untitled',
+      nodeCount: 1
+    })
   }
 }
 
@@ -184,5 +190,91 @@ export const ScanAPdf: Story = {
     await waitFor(() => expect(dialog.getByText('ATS scan')).toBeVisible())
     await userEvent.keyboard('{Escape}')
     await dialogGone()
+  }
+}
+
+const backToTheList = async (): Promise<void> => {
+  storyStores().route.openList()
+  await loaded()
+}
+
+const newFile = async (): Promise<void> => {
+  await userEvent.click(screen().getByRole('button', { name: 'New file' }))
+  await expect(await screen().findByTestId('design-canvas')).toBeVisible()
+  await backToTheList()
+}
+
+export const NewFilesAreNumberedAndFillGaps: Story = {
+  play: async () => {
+    await loaded()
+    const names = () => storyStores().files.documentSummaries.map((file) => file.name)
+    await newFile()
+    await newFile()
+    await newFile()
+    await expect(names().slice(-3)).toEqual(['Untitled', 'Untitled 2', 'Untitled 3'])
+    await userEvent.type(screen().getByRole('searchbox', { name: 'Search files' }), 'Untitled')
+    await fromMenu('Untitled 2', 'Delete')
+    const dialog = within(await screen().findByRole('dialog'))
+    await userEvent.click(dialog.getByRole('button', { name: 'Delete' }))
+    await dialogGone()
+    await newFile()
+    await expect(names().at(-1)).toBe('Untitled 2')
+  }
+}
+
+export const ARenameIsTrimmedAndNeverBlank: Story = {
+  play: async () => {
+    await loaded()
+    const retitle = async (from: string, typed: string): Promise<void> => {
+      await fromMenu(from, 'Rename')
+      const field = list().getByRole('textbox', { name: `Name of ${from}` })
+      await userEvent.clear(field)
+      await userEvent.type(field, `${typed}{Enter}`)
+      await waitFor(() => expect(list().queryByRole('textbox')).toBeNull())
+    }
+    await retitle(SCRATCH, '   ')
+    await expect(listed()).toContain(SCRATCH)
+    await retitle(SCRATCH, '  Poster ')
+    await waitFor(() => expect(listed()).toContain('Poster'))
+    // The new name is still there after the file was opened and left again.
+    await userEvent.click(list().getByRole('button', { name: 'Open Poster' }))
+    await expect(await screen().findByTestId('design-canvas')).toBeVisible()
+    await backToTheList()
+    await expect(storyStores().files.activeDocument).toBeUndefined()
+    await expect(listed()).toContain('Poster')
+  }
+}
+
+export const ALinkToAMissingFileShowsTheList: Story = {
+  play: async () => {
+    await loaded()
+    storyStores().route.openFile('gone')
+    await expect(
+      await screen().findByText('This link names a file that does not exist')
+    ).toBeVisible()
+    await expect(storyStores().route.fileId).toBeUndefined()
+    await expect(storyStores().files.selectedFileId).toBeUndefined()
+    await expect(window.location.pathname).toBe('/files')
+  }
+}
+
+export const AnotherFileStartsWithNothingSelected: Story = {
+  play: async () => {
+    await loaded()
+    const { editor } = storyStores()
+    await userEvent.click(list().getByRole('button', { name: `Open ${SCRATCH}` }))
+    await expect(await screen().findByTestId('design-canvas')).toBeVisible()
+    editor.select(['note'])
+    await expect(editor.selection).toEqual(['note'])
+    await backToTheList()
+    await userEvent.click(list().getByRole('button', { name: `Open ${PALETTE}` }))
+    await waitFor(() => expect(editor.selection).toEqual([]))
+  }
+}
+
+export const NoAccountMenuWithoutSignIn: Story = {
+  play: async () => {
+    await loaded()
+    await expect(screen().queryByRole('button', { name: /account menu/ })).toBeNull()
   }
 }

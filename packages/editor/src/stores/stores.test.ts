@@ -4,9 +4,7 @@ import { useCanvasInteractionStore } from './canvasInteraction.ts'
 import { useEditorStore } from './editor.ts'
 import { useExportStore } from './export.ts'
 import { useFilesStore } from './files.ts'
-import { useLibrariesStore } from './libraries.ts'
 import { useRouteStore } from './route.ts'
-import { useUploadedFontsStore } from './uploadedFonts.ts'
 import { disposeWorkspaceStores } from './workspace.ts'
 
 // The stores run without a browser: no text engine to shape with, no canvas to measure on.
@@ -112,26 +110,6 @@ describe('files store', () => {
     expect(window.history.pushState).toHaveBeenCalledTimes(1)
   })
 
-  it('says a linked file is missing and shows the list instead', async () => {
-    const { location, history } = stubAddress('/files/gone')
-    const files = await openDemo()
-    expect(files.selectedFileId).toBeUndefined()
-    expect(files.saveError).toBe('This link names a file that does not exist')
-    expect(location.pathname).toBe('/files')
-    expect(history.replaceState).toHaveBeenCalledTimes(1)
-  })
-
-  it('lets go of the open file when the list shows, keeping its edits in the demo', async () => {
-    const files = await openDemoFile()
-    files.renameFile(FIRST_SAMPLE_ID, 'Kept')
-    useRouteStore().openList()
-    await vi.waitFor(() => expect(files.activeDocument).toBeUndefined())
-    expect(files.selectedFileId).toBeUndefined()
-    expect(files.documentSummaries.find((summary) => summary.id === FIRST_SAMPLE_ID)?.name).toBe(
-      'Kept'
-    )
-  })
-
   it('opens a linked server file and no other', async () => {
     stubAddress('/files/file-b')
     const list = ['file-a', 'file-b'].map((id) => ({ id, name: id, nodeCount: 1, updatedAt: 0 }))
@@ -145,24 +123,6 @@ describe('files store', () => {
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/files/file-b'))
     expect(files.selectedFileId).toBe('file-b')
     expect(fetchMock).not.toHaveBeenCalledWith('/api/files/file-a')
-  })
-
-  it('lists the bundled samples when no server answers, with none open', async () => {
-    const files = await openDemo()
-    expect(files.documentSummaries).toHaveLength(13)
-    expect(files.activeDocument).toBeUndefined()
-  })
-
-  it('creates numbered untitled files in the demo, or one named as asked', async () => {
-    const files = await openDemo()
-    await files.createFile()
-    await files.createFile()
-    await files.createFile('Jane Doe CV')
-    expect(files.documentSummaries.map((summary) => summary.name).slice(-3)).toEqual([
-      'Untitled',
-      'Untitled 2',
-      'Jane Doe CV'
-    ])
   })
 
   it('creates a file on the server', async () => {
@@ -181,16 +141,6 @@ describe('files store', () => {
       '/api/files',
       expect.objectContaining({ method: 'POST', body: JSON.stringify({ name: 'Untitled 3' }) })
     )
-  })
-
-  it('renames a file in the demo, and ignores a blank name', async () => {
-    const files = await openDemoFile()
-    const [first] = files.documentSummaries
-    files.renameFile(first?.id ?? '', '  Poster ')
-    expect(files.documentSummaries[0]?.name).toBe('Poster')
-    expect(files.activeDocument?.name).toBe('Poster')
-    files.renameFile(first?.id ?? '', '   ')
-    expect(files.documentSummaries[0]?.name).toBe('Poster')
   })
 
   it('saves a rename to the server as an operation on that file', async () => {
@@ -226,33 +176,6 @@ describe('files store', () => {
 })
 
 describe('editor store', () => {
-  it('applies an edit to the open file and undoes it', async () => {
-    const files = await openDemoFile()
-    const editor = useEditorStore()
-    // A file with several pages opens on all of them, which takes no edits.
-    editor.showPage(editor.pages[0]?.id ?? '')
-    const first = Object.values(editor.document?.nodes ?? {}).find((node) => node.name)
-    if (!first) throw new Error('The sample has no named node')
-
-    editor.updateNode(first.id, { name: 'Renamed' })
-    expect(files.activeDocument?.nodes[first.id]?.name).toBe('Renamed')
-    expect(editor.canUndo).toBe(true)
-
-    editor.undo()
-    expect(files.activeDocument?.nodes[first.id]?.name).toBe(first.name)
-  })
-
-  it('opens a file with several pages on all of them, and keeps the view in the address', async () => {
-    const files = await openDemoFile()
-    const editor = useEditorStore()
-    await vi.waitFor(() => expect(editor.isAllPages).toBe(true))
-    expect(files.activeDocument?.id).toBe(FIRST_SAMPLE_ID)
-    await vi.waitFor(() => expect(window.location.search).toBe('?page=all'))
-    const second = editor.pages[1]?.id ?? ''
-    editor.showPage(second)
-    await vi.waitFor(() => expect(window.location.search).toBe(`?page=${second}`))
-  })
-
   it('opens on the page its link names', async () => {
     await openDemoFile()
     const second = useEditorStore().pages[1]?.id ?? ''
@@ -264,25 +187,6 @@ describe('editor store', () => {
     const editor = useEditorStore()
     await vi.waitFor(() => expect(editor.activePageId).toBe(second))
     expect(editor.isAllPages).toBe(false)
-  })
-
-  it('clears the selection when another file opens', async () => {
-    const files = await openDemoFile()
-    const editor = useEditorStore()
-    const [nodeId] = Object.keys(editor.document?.nodes ?? {})
-    editor.select(nodeId ? [nodeId] : [])
-    expect(editor.selection).toHaveLength(1)
-
-    const other = files.documentSummaries.find((summary) => summary.id !== files.selectedFileId)
-    files.selectFile(other?.id ?? '')
-    await vi.waitFor(() => expect(editor.selection).toEqual([]))
-  })
-
-  it('pans through setViewport', async () => {
-    await openDemoFile()
-    const editor = useEditorStore()
-    editor.setViewport({ offsetX: 40, offsetY: -10, scale: 2 })
-    expect(editor.viewport).toEqual({ offsetX: 40, offsetY: -10, scale: 2 })
   })
 })
 
@@ -298,58 +202,5 @@ describe('workspace stores', () => {
 
     expect(useFilesStore().documentSummaries).toEqual([])
     expect(useEditorStore().tool).toBe('hand')
-  })
-})
-
-describe('uploaded fonts store', () => {
-  it('adds an uploaded font to the list once it is stored', async () => {
-    const stored = {
-      id: `${'a'.repeat(64)}.ttf`,
-      family: 'Studio Sans',
-      fontWeight: 400,
-      fontStyle: 'normal'
-    }
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((_url: string, init?: RequestInit) =>
-        Promise.resolve(init?.method === 'POST' ? jsonResponse(stored, 201) : jsonResponse([]))
-      )
-    )
-    const fonts = useUploadedFontsStore()
-    const family = await fonts.upload(new File([new Uint8Array([0, 1, 0, 0])], 'studio.ttf'))
-    expect(family).toBe('Studio Sans')
-    expect(fonts.fonts.map((font) => font.family)).toEqual(['Studio Sans'])
-    expect(fonts.isUploading).toBe(false)
-  })
-})
-
-const COMPONENTS_FILE_ID = 'file-b6f2c801'
-
-describe('libraries store', () => {
-  it('accepts the update of the sample copy as one step that undo takes back', async () => {
-    const files = await openDemoFile(COMPONENTS_FILE_ID)
-    const editor = useEditorStore()
-    editor.showPage(editor.pages[0]?.id ?? '')
-    const libraries = useLibrariesStore()
-    const copyLabel = () => files.activeDocument?.nodes['brand-tag']?.fill
-    const [componentId = ''] = Object.keys(files.activeDocument?.libraries ?? {})
-    const before = copyLabel()
-    await vi.waitFor(() => expect(libraries.statuses[componentId]?.state).toBe('update'))
-    await libraries.update(componentId)
-    await vi.waitFor(() => expect(libraries.statuses[componentId]?.state).toBe('current'))
-    expect(copyLabel()).not.toBe(before)
-    editor.undo()
-    expect(copyLabel()).toBe(before)
-  })
-
-  it('opens the source file at the original component', async () => {
-    const files = await openDemoFile(COMPONENTS_FILE_ID)
-    const editor = useEditorStore()
-    editor.showPage(editor.pages[0]?.id ?? '')
-    const libraries = useLibrariesStore()
-    const [componentId = ''] = Object.keys(files.activeDocument?.libraries ?? {})
-    libraries.goToOriginal(componentId)
-    await vi.waitFor(() => expect(editor.selection).toEqual(['tag']))
-    expect(files.selectedFileId).toBe('file-a7d4e2b9')
   })
 })

@@ -94,3 +94,32 @@ export const ListDoesNotLoad: Story = {
     await expect(await screen().findByText(/The font list could not be loaded/)).toBeTruthy()
   }
 }
+
+const uploaded = {
+  id: `${'a'.repeat(64)}.ttf`,
+  family: 'Studio Sans',
+  fontWeight: 400,
+  fontStyle: 'normal'
+}
+
+export const UploadAFont: Story = {
+  parameters: {
+    server: {
+      ...fontList,
+      'GET /api/files/fonts': () => Response.json([]),
+      'POST /api/files/fonts': () => Response.json(uploaded, { status: 201 })
+    },
+    ...openListRule
+  },
+  play: async () => {
+    await openPicker()
+    await userEvent.upload(
+      await screen().findByLabelText('Font file to upload'),
+      new File([new Uint8Array([0, 1, 0, 0])], 'studio.ttf')
+    )
+    await waitFor(() => expect(selectedNode().fontFamily).toContain('Studio Sans'))
+    await userEvent.click(properties().getByRole('combobox', { name: /, font$/ }))
+    await expect(await screen().findByRole('option', { name: 'Studio Sans' })).toBeTruthy()
+    await expect(screen().getByRole('button', { name: 'Upload a font' })).toBeEnabled()
+  }
+}

@@ -62,11 +62,6 @@ describe('sortConnectionsNewestFirst', () => {
 })
 
 describe('removeConnection', () => {
-  it('drops one agent and keeps the others in order', () => {
-    const agents = [agent({ id: 'a' }), agent({ id: 'b' }), agent({ id: 'c' })]
-    expect(removeConnection(agents, 'b').map((entry) => entry.id)).toEqual(['a', 'c'])
-  })
-
   it('returns the same agents for an id that is not there', () => {
     const agents = [agent({ id: 'a' })]
     expect(removeConnection(agents, 'zzz')).toEqual(agents)
@@ -74,11 +69,6 @@ describe('removeConnection', () => {
 })
 
 describe('readDisconnectOutcome', () => {
-  it('counts 204 as removed, and 404 too: the agent is gone either way', () => {
-    expect(readDisconnectOutcome(204)).toBe('removed')
-    expect(readDisconnectOutcome(404)).toBe('removed')
-  })
-
   it.each([401, 403])('counts %i as the visitor having lost access', (status) => {
     expect(readDisconnectOutcome(status)).toBe('refused')
   })

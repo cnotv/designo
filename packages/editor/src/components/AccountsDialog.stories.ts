@@ -39,15 +39,19 @@ const accounts = [
   account('out', 'blocked')
 ]
 
-const changes = (id: string, status: AccountSummary['status']): ServerAnswers => ({
-  [`POST /api/admin/accounts/${id}/status`]: () => Response.json(account(id, status))
+// Answers with the status it was asked for, so a button that asks for the wrong one shows.
+const changes = (id: string): ServerAnswers => ({
+  [`POST /api/admin/accounts/${id}/status`]: (init) => {
+    const { status }: { status: AccountSummary['status'] } = JSON.parse(String(init?.body))
+    return Response.json(account(id, status))
+  }
 })
 
 const server: ServerAnswers = {
   'GET /api/admin/accounts': () => Response.json({ accounts }),
-  ...changes('new', 'approved'),
-  ...changes('old', 'blocked'),
-  ...changes('out', 'approved')
+  ...changes('new'),
+  ...changes('old'),
+  ...changes('out')
 }
 
 const screen = () => within(document.body)
@@ -61,8 +65,11 @@ const press = async (name: string): Promise<void> => {
   await userEvent.click(await screen().findByRole('button', { name }))
 }
 
+// The account menu behind the dialog names Ada too.
+const table = () => within(screen().getByRole('dialog'))
+
 const rowOf = (id: string) =>
-  within(screen().getByText(`${id}@example.test`).closest('tr') ?? document.body)
+  within(table().getByText(`${id}@example.test`).closest('tr') ?? document.body)
 
 const changesStatus = (button: string, id: string, status: string): Story => ({
   parameters: { server },
@@ -123,5 +130,39 @@ export const ChangeRefused: Story = {
     await openDialog()
     await press('Approve new@example.test')
     await expect(await screen().findByRole('alert')).toHaveTextContent('The last admin stays.')
+  }
+}
+
+const buttonsOf = (id: string): string[] =>
+  rowOf(id)
+    .queryAllByRole('button')
+    .map((button) => button.textContent?.trim() ?? '')
+
+export const EachStatusHasItsButtons: Story = {
+  parameters: {
+    server: {
+      'GET /api/admin/accounts': () =>
+        Response.json({
+          accounts: [
+            ...accounts,
+            { ...account('boss', 'pending', true), createdAt: '2026-01-01T00:00:00Z' }
+          ]
+        })
+    }
+  },
+  play: async () => {
+    await openDialog()
+    await screen().findByText('new@example.test')
+    // Those waiting come first, the oldest of them on top.
+    const emails = table()
+      .getAllByText(/@example\.test$/)
+      .filter((element) => element.closest('tr'))
+      .map((element) => element.textContent?.trim())
+    await expect(emails.slice(0, 2)).toEqual(['boss@example.test', 'new@example.test'])
+    await expect(buttonsOf('new')).toEqual(['Approve', 'Block'])
+    await expect(buttonsOf('old')).toEqual(['Block'])
+    await expect(buttonsOf('out')).toEqual(['Unblock'])
+    await expect(buttonsOf('ada')).toEqual([])
+    await expect(buttonsOf('boss')).toEqual(['Approve'])
   }
 }

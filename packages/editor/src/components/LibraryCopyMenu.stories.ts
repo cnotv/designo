@@ -43,6 +43,7 @@ export const GoToTheOriginal: Story = {
     const { link, name } = await insertCopy()
     await choose(name, 'Go to original')
     await waitFor(() => expect(storyStores().route.fileId).toBe(link.source.fileId))
+    await waitFor(() => expect(storyStores().editor.selection).toEqual([link.source.componentId]))
   }
 }
 
@@ -59,5 +60,47 @@ export const AcceptAnUpdate: Story = {
     await choose(name, 'Accept update')
     await waitFor(() => expect(openDocument().nodes[componentId]?.opacity).toBe(0.5))
     await expect(panel().getByText('Library')).toBeVisible()
+    await waitFor(() => expect(panel().queryByText('Update')).toBeNull())
+    // Taking the update is one step, which undo takes back.
+    editor.undo()
+    await expect(openDocument().nodes[componentId]?.opacity).toBe(1)
+  }
+}
+
+export const TheSampleCopyTakesItsUpdate: Story = {
+  parameters: { sample: SAMPLES.components },
+  play: async () => {
+    await waitForCanvas(SAMPLES.components)
+    const { editor, files } = storyStores()
+    const [first] = editor.pages
+    editor.showPage(first?.id ?? '')
+    const [componentId = ''] = Object.keys(files.activeDocument?.libraries ?? {})
+    const name = openDocument().nodes[componentId]?.name ?? ''
+    const before = openDocument().nodes['brand-tag']?.fill
+    await waitFor(() => expect(panel().getByText('Update')).toBeVisible())
+    await choose(name, 'Accept update')
+    await waitFor(() => expect(openDocument().nodes['brand-tag']?.fill).not.toEqual(before))
+    await expect(panel().getByText('Library')).toBeVisible()
+    editor.undo()
+    await expect(openDocument().nodes['brand-tag']?.fill).toEqual(before)
+  }
+}
+
+export const ASourceThatIsGoneIsSaid: Story = {
+  play: async () => {
+    const { link, name } = await insertCopy()
+    const { files, route } = storyStores()
+    route.openList()
+    await waitFor(() => expect(files.selectedFileId).toBeUndefined())
+    files.deleteFile(link.source.fileId)
+    route.openFile(SAMPLES.scratch)
+    await waitForCanvas(SAMPLES.scratch)
+    await waitFor(() => expect(panel().getByText('Source gone')).toBeVisible())
+    await userEvent.click(panel().getByRole('button', { name: `Library options for ${name}` }))
+    await expect(await screen().findByRole('menuitem', { name: 'Go to original' })).toHaveAttribute(
+      'data-disabled'
+    )
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen().queryByRole('menu')).toBeNull())
   }
 }
