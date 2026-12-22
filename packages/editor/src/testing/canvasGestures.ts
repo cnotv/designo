@@ -1,5 +1,6 @@
 // Gestures on the canvas, given in world units and sent as real pointer events. Each one first
 // checks that the canvas is what lies under the pointer, so a panel covering it fails the story.
+import { waitFor } from 'storybook/test'
 import { worldToScreen } from '../editing/viewport.ts'
 import type { Point } from '../editing/types.ts'
 import { storyStores } from './storyHarness.ts'
@@ -35,13 +36,16 @@ export const clientPointAt = (world: Point): Point => {
 const nextFrame = (): Promise<void> =>
   new Promise((resolve) => requestAnimationFrame(() => resolve()))
 
-const assertCanvasUnder = (client: Point): HTMLElement => {
+// A menu that is closing still covers the canvas for a moment, so this waits for it to go.
+const assertCanvasUnder = async (client: Point): Promise<HTMLElement> => {
   const canvas = designCanvas()
-  const found = document.elementFromPoint(client.x, client.y)
-  if (found !== canvas) {
-    const covering = found ? found.outerHTML.slice(0, 200) : 'nothing'
-    throw new Error(`The canvas is not under ${client.x}, ${client.y}: found ${covering}`)
-  }
+  await waitFor(() => {
+    const found = document.elementFromPoint(client.x, client.y)
+    if (found !== canvas) {
+      const covering = found ? found.outerHTML.slice(0, 200) : 'nothing'
+      throw new Error(`The canvas is not under ${client.x}, ${client.y}: found ${covering}`)
+    }
+  })
   return canvas
 }
 
@@ -83,7 +87,7 @@ const sendPointer = (
  */
 export const pressAt = async (world: Point, options: GestureOptions = {}): Promise<void> => {
   const client = clientPointAt(world)
-  assertCanvasUnder(client)
+  await assertCanvasUnder(client)
   sendPointer('pointerdown', client, options, true)
   await nextFrame()
 }
@@ -100,7 +104,7 @@ export const moveTo = async (
   isHeld = false
 ): Promise<void> => {
   const client = clientPointAt(world)
-  assertCanvasUnder(client)
+  await assertCanvasUnder(client)
   sendPointer('pointermove', client, options, isHeld)
   await nextFrame()
 }
@@ -187,7 +191,8 @@ export const doubleClickAt = async (world: Point, options: GestureOptions = {}):
   await clickAt(world, options)
   await clickAt(world, options)
   const client = clientPointAt(world)
-  assertCanvasUnder(client).dispatchEvent(new MouseEvent('dblclick', eventInit(client, options)))
+  const canvas = await assertCanvasUnder(client)
+  canvas.dispatchEvent(new MouseEvent('dblclick', eventInit(client, options)))
   await nextFrame()
 }
 
@@ -199,7 +204,7 @@ export const doubleClickAt = async (world: Point, options: GestureOptions = {}):
 export const rightClickAt = async (world: Point, options: GestureOptions = {}): Promise<void> => {
   const client = clientPointAt(world)
   const init = eventInit(client, { ...options, button: HALF })
-  assertCanvasUnder(client)
+  await assertCanvasUnder(client)
   sendPointer('pointerdown', client, { ...options, button: HALF }, true)
   designCanvas().dispatchEvent(new MouseEvent('contextmenu', init))
   sendPointer('pointerup', client, { ...options, button: HALF }, false)
@@ -218,7 +223,8 @@ export const wheelAt = async (
   options: GestureOptions = {}
 ): Promise<void> => {
   const client = clientPointAt(world)
-  assertCanvasUnder(client).dispatchEvent(
+  const canvas = await assertCanvasUnder(client)
+  canvas.dispatchEvent(
     new WheelEvent('wheel', { ...eventInit(client, options), deltaX: delta.x, deltaY: delta.y })
   )
   await nextFrame()
@@ -239,8 +245,8 @@ export const pinch = async (gesture: PinchGesture): Promise<void> => {
     type: 'pointerdown' | 'pointermove' | 'pointerup',
     spread: number
   ): Promise<void> => {
+    if (type === 'pointerdown') await Promise.all(fingers(spread).map(assertCanvasUnder))
     fingers(spread).forEach((point, finger) => {
-      if (type === 'pointerdown') assertCanvasUnder(point)
       const options = { pointerType: 'touch' as const, pointerId: ids[finger] }
       sendPointer(type, point, options, type !== 'pointerup')
     })
