@@ -2,6 +2,7 @@ import { createPinia, disposePinia, setActivePinia, type Pinia } from 'pinia'
 import { action } from 'storybook/actions'
 import { expect, waitFor } from 'storybook/test'
 import { inject, onUnmounted, shallowRef, type App, type InjectionKey } from 'vue'
+import { useCanvasInteractionStore } from '../stores/canvasInteraction.ts'
 import { useEditorStore } from '../stores/editor.ts'
 import { useFilesStore } from '../stores/files.ts'
 import { useRouteStore } from '../stores/route.ts'
@@ -11,7 +12,8 @@ import type { ServerAnswers } from './types.ts'
 /** The bundled sample files the stories open. */
 export const SAMPLES = {
   scratch: 'file-c52e96f4',
-  palette: 'file-3f9a1c2e'
+  palette: 'file-3f9a1c2e',
+  components: 'file-b6f2c801'
 } as const
 
 const LOGGED_STORES = new Set(['editor', 'files'])
@@ -77,14 +79,15 @@ const activeStoryPinia = (): Pinia => {
 
 /**
  * The stores of the running story, the same ones its components use.
- * @returns The editor, files and route stores.
+ * @returns The editor, files, route and canvas interaction stores.
  */
 export const storyStores = () => {
   const pinia = activeStoryPinia()
   return {
     editor: useEditorStore(pinia),
     files: useFilesStore(pinia),
-    route: useRouteStore(pinia)
+    route: useRouteStore(pinia),
+    interaction: useCanvasInteractionStore(pinia)
   }
 }
 

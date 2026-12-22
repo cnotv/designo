@@ -256,3 +256,28 @@ export const pinch = async (gesture: PinchGesture): Promise<void> => {
   await send('pointermove', gesture.endSpread)
   await send('pointerup', gesture.endSpread)
 }
+
+const MARK_REACH = 2
+
+/**
+ * Whether the overlay, which draws outlines, handles and guides, has painted around a point.
+ * @param world - The point in world units.
+ * @returns True when any pixel within two of the point is painted.
+ */
+export const isMarkedAt = (world: Point): boolean => {
+  const canvas = designCanvas()
+  if (!(canvas instanceof HTMLCanvasElement)) return false
+  const box = canvas.getBoundingClientRect()
+  const client = clientPointAt(world)
+  const ratio = window.devicePixelRatio
+  const side = MARK_REACH * HALF * ratio
+  const pixels = canvas
+    .getContext('2d')
+    ?.getImageData(
+      (client.x - box.left - MARK_REACH) * ratio,
+      (client.y - box.top - MARK_REACH) * ratio,
+      side,
+      side
+    )
+  return pixels?.data.some((value, index) => index % 4 === 3 && value > 0) ?? false
+}
