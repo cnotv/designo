@@ -458,7 +458,7 @@ registration at `/register` (RFC 7591, public clients only), `/authorize`, `/tok
 The pieces: `packages/auth/src/oauth/` (store, authorization codes, PKCE, redirect URI rules,
 consent token, rate limiter) holds the logic without HTTP; `packages/editor/server/` has the
 routes (`oauthRoutes.ts`, `authorizeRoute.ts`, `tokenRoutes.ts`, `registrationRoute.ts`,
-`mcpEndpoint.ts`, `connectionsRoutes.ts`).
+`mcpEndpoint.ts`, `imageUploadRoute.ts`, `connectionsRoutes.ts`).
 
 ## Component libraries
 
@@ -551,7 +551,8 @@ type (`<64 hex>.png`), so the same picture is kept once. `writeAsset` in `@desig
 the type from the file's first bytes, caps the size at 20 MB and refuses everything but PNG, JPEG,
 WebP and GIF, so no script can be stored as a picture. The editor server reaches the store at
 `/api/files/assets` (POST an image, GET `assets/<id>`), and the MCP `add_image` tool writes to it
-directly. `imageFit` says how the picture meets the node's box, worked out once by `getImagePlacement` in
+directly. A remote agent sends a picture from its own machine through
+[an upload of its own](#picture-uploads-from-an-agent). `imageFit` says how the picture meets the node's box, worked out once by `getImagePlacement` in
 `@designo/core` for the editor's renderers; SVG maps it to `preserveAspectRatio`, and the PDF draws
 a picture that is not stretched through the rasteriser. A renderer that cannot read the picture
 draws the node's fill. The SVG exporter takes
@@ -559,6 +560,34 @@ a `getImageHref` option and the PDF exporter a `getImageBytes` one. `toImageLook
 `@designo/exporter` builds both from loaded pictures: the MCP server loads them from the store, and
 the editor's export from the tab or `/api/files/assets`. The editor's canvas draws from the same
 places through an in-memory cache.
+
+### Picture uploads from an agent
+
+```
+agent ──create_image_upload over /mcp──▶ token for the account, five minutes, one use
+agent ──PUT /api/image-uploads, Bearer token──▶ token spent ─▶ account approved? ─▶ body, 20 MB cap
+                                                 ─▶ findPictureProblem ─▶ writeAsset ─▶ { assetId }
+```
+
+An agent on `/mcp` cannot hand the server a file: `path` is read on the server, and base64 has to be
+written out by the model. So the tool hands out a permission and the agent's own shell moves the
+bytes.
+
+- **The token.** 256 random bits, kept only as a SHA-256 hash, in memory
+  (`packages/auth/src/imageUploadStore.ts`): a restart costs asking again. It names the account that
+  asked, so the request has no say in which folder is written. An account holds at most 20 unused
+  ones, the oldest dropped first.
+- **In a header, not in the address.** Proxies log addresses. The address is the same for everyone
+  and comes from `DESIGNO_PUBLIC_URL`, never from the `Host` header.
+- **Spent before the body is read.** Redeeming removes the token in one synchronous step, so two
+  uploads racing with it cannot both pass, and a sender without one never makes the server hold a
+  body. A refused file spends the token as well.
+- **What it does not open.** The route reads no cookie and no access token, and an upload token means
+  nothing to `/mcp` or `/api/files`. It allows no other origin. The account is read again at the
+  upload, so blocking it ends its uploads at once. Disconnecting only the agent leaves an upload it
+  had already asked for usable until its five minutes are over.
+- **Only where it is needed.** The endpoint passes `createImageUpload` in the tool context; the
+  stdio server has none, so it does not list the tool.
 
 ## Agent skills
 

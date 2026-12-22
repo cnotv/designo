@@ -121,6 +121,9 @@ through to it unchanged:
 - `/.well-known/*`, where clients discover how to sign in
 - `/register`, `/authorize`, `/token` and `/revoke`, the sign-in itself
 - `/mcp`, the tools, whose responses must not be buffered or cached
+- `/api/image-uploads`, where an agent sends a picture from its own machine: allow a body of 20 MB
+  (in nginx, `client_max_body_size 20m`), and keep the `Authorization` header out of the logs, as
+  nginx and Caddy do by default
 - `/auth/*`, the Google sign-in
 
 Those paths must be served over `https`, at the same address as `DESIGNO_PUBLIC_URL`: it is the

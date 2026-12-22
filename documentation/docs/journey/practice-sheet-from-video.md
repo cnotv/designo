@@ -19,5 +19,5 @@ level images were lost this way before it was clear the string, not the image, w
 Export the layout with `export_pdf`, then draw the crops, numbers and labels onto the exported pages
 in code. The cost is that the Designo file alone exports empty reference slots.
 
-An upload route for images (a URL the agent can post bytes to, returning something `add_image` takes)
-would remove the workaround. It is not built.
+An upload route for images has since removed the need for the workaround over remote login: see
+[a picture on the agent's machine](../guides/mcp.md#a-picture-on-the-agents-machine).
