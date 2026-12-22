@@ -74,7 +74,7 @@ const finishRename = (): void => {
             <Button
               variant="ghost"
               size="icon-xs"
-              class="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+              class="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 max-md:opacity-100 pointer-coarse:opacity-100"
               :aria-label="`Actions for ${page.name}`"
             >
               <MoreHorizontal />
