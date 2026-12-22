@@ -91,7 +91,7 @@ const turnOperations = (): DesignOperation[] => [
     id: 'turn-label',
     type: 'text',
     parentId: 'turn-card',
-    properties: { x: 20, y: 20, text: 'Turn the card', fill: '#ffffff' }
+    properties: { x: 100, y: 100, text: 'Turn the card', fill: '#ffffff' }
   }
 ]
 
