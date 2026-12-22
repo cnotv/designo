@@ -216,7 +216,7 @@ const chatIdOfFile = computed(
             <Button
               variant="outline"
               size="sm"
-              aria-label="Scan a PDF for ATS"
+              :aria-label="isScanning ? 'Scanning...' : 'Scan PDF for ATS'"
               :disabled="isScanning"
               @click="pdfScanInput?.click()"
             >
@@ -233,7 +233,7 @@ const chatIdOfFile = computed(
             <Button
               variant="outline"
               size="sm"
-              aria-label="Import a PDF"
+              aria-label="Import PDF"
               :disabled="pendingPdfImport.file !== undefined"
               @click="pdfImportInput?.click()"
             >
