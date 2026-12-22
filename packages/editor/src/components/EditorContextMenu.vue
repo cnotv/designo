@@ -134,7 +134,7 @@ const isDisabled = (entry: MenuEntry): boolean =>
     <ContextMenuTrigger as-child>
       <slot />
     </ContextMenuTrigger>
-    <ContextMenuContent class="w-64">
+    <ContextMenuContent class="w-72">
       <template v-for="(section, index) in MENU_SECTIONS" :key="index">
         <ContextMenuSeparator v-if="index > 0" />
         <ContextMenuItem
@@ -145,7 +145,10 @@ const isDisabled = (entry: MenuEntry): boolean =>
           @select="entry.run(editor)"
         >
           {{ entry.label }}
-          <ContextMenuShortcut>{{ blockerOf(entry) ?? entry.shortcut }}</ContextMenuShortcut>
+          <!-- A reason is words, not keys, so it keeps their spacing and stays on one line. -->
+          <ContextMenuShortcut :class="blockerOf(entry) && 'tracking-normal whitespace-nowrap'">{{
+            blockerOf(entry) ?? entry.shortcut
+          }}</ContextMenuShortcut>
         </ContextMenuItem>
       </template>
     </ContextMenuContent>
