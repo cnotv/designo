@@ -4,6 +4,7 @@ import {
   accountDirectory,
   createAccountStore,
   createAuthorizationCodeStore,
+  createImageUploadStore,
   createOAuthStore,
   createRateLimiter,
   createReplayGuard,
@@ -19,6 +20,7 @@ import { handleConnectionsRoute, isConnectionsRoute } from './connectionsRoutes.
 import { handleOAuthRoute } from './oauthRoutes.ts'
 import { FILES_ROUTE, handleFilesRequest } from './filesApi.ts'
 import { sendError, sendOk } from './http.ts'
+import { handleImageUpload, IMAGE_UPLOADS_ROUTE } from './imageUploadRoute.ts'
 import {
   handleShareSettingRoute,
   handleSharedRoute,
@@ -121,6 +123,10 @@ const routeWithSignIn = async (
     await handleShareSettingRoute(context, request, response, pathname)
     return
   }
+  if (pathname === IMAGE_UPLOADS_ROUTE) {
+    await handleImageUpload(context, request, response)
+    return
+  }
   if (isFilesRoute(pathname)) {
     await handleAccountFiles(context, options.dataDirectory, request, response)
     return
@@ -173,6 +179,7 @@ export const createProductionServer = (options: ProductionServerOptions): Server
         identityProvider: options.identityProvider,
         accountStore: createAccountStore(options.dataDirectory),
         shareStore: createShareStore(options.dataDirectory),
+        imageUploadStore: createImageUploadStore(clock),
         replayGuard: createReplayGuard(clock),
         clock,
         dataDirectory: options.dataDirectory,

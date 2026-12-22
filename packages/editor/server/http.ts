@@ -12,6 +12,19 @@ const HTTP_PAYLOAD_TOO_LARGE = 413
 
 export const MAX_BODY_BYTES = 1_048_576
 
+const MAX_TOKEN_LENGTH = 512
+const BEARER_PATTERN = /^bearer ([\w+./~-]+=*)$/i
+
+/**
+ * Reads the Bearer token of a request.
+ * @param request - The incoming request.
+ * @returns The token, or undefined when there is none or it is not shaped like one.
+ */
+export const bearerToken = (request: IncomingMessage): string | undefined => {
+  const token = BEARER_PATTERN.exec(request.headers.authorization ?? '')?.[1]
+  return token !== undefined && token.length <= MAX_TOKEN_LENGTH ? token : undefined
+}
+
 /**
  * Answers with a JSON body that no cache may keep.
  * @param response - Where the answer goes.

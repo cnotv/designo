@@ -1,4 +1,7 @@
-import { detectImageType } from './assets.ts'
+import { NOT_A_PICTURE, detectImageType } from './assets.ts'
+
+/** Said of a picture whose header gives no size. */
+export const UNDECODABLE_PICTURE = 'The picture does not decode: its header is damaged or cut short'
 
 /** A picture's size in pixels. */
 export interface ImageSize {
@@ -104,4 +107,15 @@ export const readImageSize = (bytes: Uint8Array): ImageSize | undefined => {
   const readers = { png: readPng, jpg: readJpeg, gif: readGif, webp: readWebp }
   const type = detectImageType(bytes)
   return type ? readers[type.extension](bytes) : undefined
+}
+
+/**
+ * Says why bytes an agent sent should not be stored: they are no picture the store keeps, or the
+ * header gives no size, which means the file is cut short or damaged and would draw as a blank.
+ * @param bytes - The file's contents.
+ * @returns The problem in one sentence, or undefined for a picture worth storing.
+ */
+export const findPictureProblem = (bytes: Uint8Array): string | undefined => {
+  if (!detectImageType(bytes)) return NOT_A_PICTURE
+  return readImageSize(bytes) ? undefined : UNDECODABLE_PICTURE
 }

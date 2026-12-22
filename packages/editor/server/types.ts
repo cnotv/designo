@@ -6,6 +6,7 @@ import type {
   AuthSettings,
   Clock,
   IdentityProvider,
+  ImageUploadStore,
   OAuthStore,
   RateLimiter,
   ReplayGuard,
@@ -49,6 +50,8 @@ export interface AuthContext {
   accountStore: AccountStore
   /** The view links owners have switched on. */
   shareStore: ShareStore
+  /** The picture uploads agents have asked for. */
+  imageUploadStore: ImageUploadStore
   replayGuard: ReplayGuard
   clock: Clock
   /** Where Designo files live; each account's folder is inside it. */

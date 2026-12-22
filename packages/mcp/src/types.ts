@@ -97,6 +97,15 @@ export interface SelectionReport {
   cursor: { x: number; y: number } | null
 }
 
+/** Permission to send one picture to the account's store. */
+export interface ImageUpload {
+  /** Where the picture is sent with PUT; the same for everyone. */
+  url: string
+  /** Works once and for a short time, as a Bearer token. */
+  token: string
+  expiresInSeconds: number
+}
+
 export interface DesignoToolContext {
   dataDirectory: string
   generateId: GenerateId
@@ -121,6 +130,11 @@ export interface DesignoToolContext {
   sync?: DesignoLiveSync
   /** The other accounts whose shared libraries may be read; left out when there is one account. */
   listLibraryOwners?: LibraryAccess['listOwners']
+  /**
+   * Makes a permission to upload one picture. Left out where the tools can read the agent's files
+   * by path, as over stdio, and then `create_image_upload` is not offered.
+   */
+  createImageUpload?: () => ImageUpload
   /** The name a comment an agent adds is signed with. */
   authorName?: string
 }

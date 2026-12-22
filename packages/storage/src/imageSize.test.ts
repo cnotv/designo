@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readImageSize } from './imageSize.ts'
+import { findPictureProblem, readImageSize } from './imageSize.ts'
 
 const bytes = (...values: number[]): Uint8Array => Uint8Array.from(values)
 
@@ -80,5 +80,18 @@ describe('readImageSize', () => {
   it('has no size for bytes that are cut short or are not a picture', () => {
     expect(readImageSize(bytes(0x89, 0x50))).toBeUndefined()
     expect(readImageSize(new TextEncoder().encode('hello world, not a picture'))).toBeUndefined()
+  })
+})
+
+describe('findPictureProblem', () => {
+  it('has nothing to say about a picture with a size', () => {
+    const data = webpHeader('VP8X')
+    data.set([0x0f, 0x01, 0x00], 24)
+    expect(findPictureProblem(data)).toBeUndefined()
+  })
+
+  it('tells a file that is no picture from one that is cut short', () => {
+    expect(findPictureProblem(new TextEncoder().encode('<svg></svg>'))).toMatch(/PNG, JPEG/)
+    expect(findPictureProblem(webpHeader('VP8X').subarray(0, 16))).toMatch(/does not decode/)
   })
 })
