@@ -17,3 +17,16 @@ What made the stories less obvious to write:
   are compared by rank among siblings.
 - A CI runner is slow enough for a dialog to take over a second to close, so stories wait up to
   five seconds.
+
+## What only showed away from the test runner
+
+- **A stale pixel readback.** Two selection stories failed only on the Linux runner: the overlay
+  still showed an outline with nothing selected. Recording each `clearRect` showed the repaint had
+  happened, seconds before the read. The accelerated 2D canvas handed back the older picture. The
+  story preview now draws 2D canvases on the CPU (`willReadFrequently`); the editor is unchanged.
+- **Numbers that depend on the zoom.** A point sent through the zoom and back lands a hair off
+  the whole number, differently at each window size. The story helpers round what they read.
+- **The hosted window is not the runner's.** Storybook narrows its frame only after a story has
+  started, so a phone story waits for the width in a loader, before the editor mounts.
+- **Leaving a playing story.** Storybook reloads the frame, at whatever address the app had moved
+  it to, which answered 404. The frame's own path is put back when the story is left.
