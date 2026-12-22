@@ -13,6 +13,7 @@ const PNG = { width: 16, height: 20, minimumLength: 24 }
 const GIF = { width: 6, height: 8, minimumLength: 10 }
 const WEBP = { chunk: 12, lossy: 26, lossless: 21, extended: 24, minimumLength: 30 }
 const JPEG = { firstSegment: 2, segmentHeader: 4, frameHeight: 5, frameWidth: 7 }
+const MAX_JPEG_SEGMENTS = 1000
 const WEBP_LOSSY_MASK = 0x3fff
 const WEBP_LOSSLESS_FIELD = 14
 const WEBP_LOSSLESS_MASK = 0x3fff
@@ -53,16 +54,25 @@ const readGif = (bytes: Uint8Array): ImageSize | undefined =>
         height: view(bytes).getUint16(GIF.height, true)
       }
 
+const isFrameMarker = (type: number): boolean =>
+  type >= FIRST_FRAME_MARKER && type <= LAST_FRAME_MARKER && !NOT_FRAME_MARKERS.has(type)
+
 // Segments are a marker, a type and a length that includes itself; the first frame header holds
-// the size.
-const readJpeg = (bytes: Uint8Array, offset = JPEG.firstSegment): ImageSize | undefined => {
-  if (offset + JPEG.segmentHeader > bytes.length || bytes[offset] !== MARKER_PREFIX) {
+// the size. The count is bounded because a file can be made of millions of empty segments, which
+// would overflow the stack; a real picture has a few, or a few hundred with a large colour profile.
+const readJpeg = (
+  bytes: Uint8Array,
+  offset = JPEG.firstSegment,
+  segmentsLeft = MAX_JPEG_SEGMENTS
+): ImageSize | undefined => {
+  if (
+    segmentsLeft === 0 ||
+    offset + JPEG.segmentHeader > bytes.length ||
+    bytes[offset] !== MARKER_PREFIX
+  ) {
     return undefined
   }
-  const type = bytes[offset + 1] ?? 0
-  const isFrame =
-    type >= FIRST_FRAME_MARKER && type <= LAST_FRAME_MARKER && !NOT_FRAME_MARKERS.has(type)
-  if (isFrame) {
+  if (isFrameMarker(bytes[offset + 1] ?? 0)) {
     return offset + JPEG.frameWidth + 2 > bytes.length
       ? undefined
       : {
@@ -70,7 +80,7 @@ const readJpeg = (bytes: Uint8Array, offset = JPEG.firstSegment): ImageSize | un
           height: view(bytes).getUint16(offset + JPEG.frameHeight)
         }
   }
-  return readJpeg(bytes, offset + 2 + view(bytes).getUint16(offset + 2))
+  return readJpeg(bytes, offset + 2 + view(bytes).getUint16(offset + 2), segmentsLeft - 1)
 }
 
 const readWebp = (bytes: Uint8Array): ImageSize | undefined => {

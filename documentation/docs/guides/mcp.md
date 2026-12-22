@@ -354,10 +354,10 @@ model:
 2. The agent puts the path of the picture in place of `PICTURE_FILE` and runs the command:
 
    ```sh
-   curl -sS -g --fail-with-body -T "photo.webp" -H "Authorization: Bearer <token>" "https://<your-host>/api/image-uploads"
+   curl -sS -g --fail-with-body -T "photo.jpg" -H "Authorization: Bearer <token>" "https://<your-host>/api/image-uploads"
    ```
 
-   The server prints `{"assetId":"<64 hex>.webp"}`.
+   The server prints `{"assetId":"<64 hex>.jpg"}`.
 
 3. The agent calls `add_image` with that `assetId`, or sets it as the `imageAsset` of an image node
    that is already there.
@@ -366,6 +366,10 @@ The token works once and for five minutes, and all it allows is storing one PNG,
 of at most 20 MB in the account that asked. A refused file spends the token too, so ask for a new
 command. The machine that runs the command must be able to reach your Designo: an agent in a
 sandbox with an allowlist needs your host on it.
+
+A WebP is stored and the editor shows it, but `get_screenshot` and `export_pdf` leave it blank for
+now, because their renderer has no WebP decoder. Convert it to JPEG or PNG first, on a Mac with
+`sips -s format jpeg photo.webp --out photo.jpg`.
 
 The tool is not listed over stdio. There the server usually reads the same disk, so `path` works. Over
 SSH, copy the file into the container first and give `add_image` the path it has there:

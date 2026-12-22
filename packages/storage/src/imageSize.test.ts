@@ -77,6 +77,14 @@ describe('readImageSize', () => {
     expect(readImageSize(data)).toEqual({ width: 272, height: 200 })
   })
 
+  it('gives up on a JPEG made of endless empty segments instead of overflowing the stack', () => {
+    const segment = [0xff, 0xe0, 0x00, 0x02]
+    const crafted = Uint8Array.from({ length: 800_002 }, (_, index) =>
+      index < 2 ? ([0xff, 0xd8][index] ?? 0) : (segment[(index - 2) % segment.length] ?? 0)
+    )
+    expect(readImageSize(crafted)).toBeUndefined()
+  })
+
   it('has no size for bytes that are cut short or are not a picture', () => {
     expect(readImageSize(bytes(0x89, 0x50))).toBeUndefined()
     expect(readImageSize(new TextEncoder().encode('hello world, not a picture'))).toBeUndefined()

@@ -139,5 +139,5 @@ export const describeImageUpload = ({
   // -g: without it curl reads brackets and braces in a file name as a pattern.
   command: `curl -sS -g --fail-with-body -T "PICTURE_FILE" -H "Authorization: Bearer ${token}" "${url}"`,
   expiresInSeconds,
-  next: 'Replace PICTURE_FILE with the path of the picture and run the command once. It prints an assetId: pass it to add_image, or set it as the imageAsset of an image node. Each picture needs its own command.'
+  next: 'Replace PICTURE_FILE with the full path of the picture and run the command once. It prints an assetId: pass it to add_image, or set it as the imageAsset of an image node. Each picture needs its own command.'
 })
