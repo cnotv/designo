@@ -1,5 +1,8 @@
+import type { Theme } from '@designo/core'
+
 const SHARE_PARAMETER = 'share'
 const PAGE_PARAMETER = 'page'
+const THEME_PARAMETER = 'theme'
 
 /** The token the static demo answers with a bundled sample, having no server to share from. */
 export const SAMPLE_SHARE_TOKEN = 'sample'
@@ -38,6 +41,28 @@ export const sharedPageFromSearch = (search: string): string | undefined =>
 export const sharedPageLink = (href: string, pageId: string): string => {
   const url = new URL(href)
   url.searchParams.set(PAGE_PARAMETER, pageId)
+  return url.href
+}
+
+/**
+ * Reads which theme a view link asks for.
+ * @param search - The page's query string.
+ * @returns The theme, or undefined to show each page as it is stored.
+ */
+export const sharedThemeFromSearch = (search: string): Theme | undefined => {
+  const theme = new URLSearchParams(search).get(THEME_PARAMETER)
+  return theme === 'light' || theme === 'dark' ? theme : undefined
+}
+
+/**
+ * Names a theme in a view link's address, so the copied address opens in it.
+ * @param href - The view link's address.
+ * @param theme - The theme to name.
+ * @returns The full link.
+ */
+export const sharedThemeLink = (href: string, theme: Theme): string => {
+  const url = new URL(href)
+  url.searchParams.set(THEME_PARAMETER, theme)
   return url.href
 }
 

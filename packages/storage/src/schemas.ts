@@ -347,7 +347,15 @@ const masterLinksSchema = z.object({
     )
 })
 
+const themeSchema = z
+  .enum(['light', 'dark'])
+  .optional()
+  .describe(
+    'Pages only: dark draws the page with the dark values of its colour variables. Default light.'
+  )
+
 const styleLinksSchema = z.object({
+  theme: themeSchema,
   bindings: z
     .record(z.string(), nodeIdSchema)
     .optional()
@@ -443,7 +451,10 @@ export const variableSchema = z
     kind: z.enum(['color', 'number']),
     value: z
       .union([hexColorSchema, z.number().finite()])
-      .describe('A hex colour for a colour variable, a number for a number variable.')
+      .describe('A hex colour for a colour variable, a number for a number variable.'),
+    darkValue: hexColorSchema
+      .optional()
+      .describe('Colour variables only: the colour drawn on a page whose theme is dark.')
   })
   .strict()
   .describe('A named value that nodes reference through `bindings` instead of copying it.')
@@ -601,6 +612,7 @@ export const operationInputSchema = z.discriminatedUnion('kind', [
     id: nodeIdSchema.optional(),
     order: z.number().optional(),
     properties: nodePatchSchema
+      .extend({ theme: themeSchema })
       .extend({
         isComponentPage: z
           .boolean()

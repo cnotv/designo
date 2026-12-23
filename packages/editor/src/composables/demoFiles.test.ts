@@ -16,7 +16,8 @@ const SAMPLE_IDS = [
   'file-c52e96f4',
   'file-a7d4e2b9',
   'file-5e81d3a4',
-  'file-7b2e4d19'
+  'file-7b2e4d19',
+  'file-d4a17c62'
 ]
 const PALETTE_ID = 'file-3f9a1c2e'
 

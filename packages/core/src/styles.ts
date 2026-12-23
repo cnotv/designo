@@ -35,10 +35,13 @@ const checkInRange = (label: string, property: string, value: unknown): string |
 
 const checkVariable = (variable: DesignVariable): string | undefined => {
   if (variable.kind === 'color') {
-    return typeof variable.value === 'string' && HEX_COLOR_PATTERN.test(variable.value)
+    return [variable.value, variable.darkValue ?? variable.value].every(
+      (color) => typeof color === 'string' && HEX_COLOR_PATTERN.test(color)
+    )
       ? undefined
       : `Variable ${variable.id} needs a hex colour: #rrggbb or #rrggbbaa`
   }
+  if (variable.darkValue !== undefined) return `Variable ${variable.id}: only colours have themes`
   return typeof variable.value === 'number' && Number.isFinite(variable.value)
     ? undefined
     : `Variable ${variable.id} needs a number`
@@ -85,6 +88,18 @@ const checkNodeLinks = (document: DesignDocument, node: DesignNode): string | un
 const hasStyleLinks = (node: DesignNode): boolean =>
   Object.keys(node.bindings ?? {}).length > 0 || Boolean(node.textStyleId)
 
+const pageOf = (document: DesignDocument, node: DesignNode): DesignNode => {
+  const parent = node.parentId === null ? undefined : document.nodes[node.parentId]
+  return parent ? pageOf(document, parent) : node
+}
+
+const variableValue = (document: DesignDocument, node: DesignNode, variableId: string) => {
+  const variable = document.variables?.[variableId]
+  return pageOf(document, node).theme === 'dark'
+    ? (variable?.darkValue ?? variable?.value)
+    : variable?.value
+}
+
 const resolvedProperties = (document: DesignDocument, node: DesignNode): Partial<DesignNode> => {
   const instanceOverrides = new Set(node.overrides ?? [])
   const styleOverrides = new Set(node.styleOverrides ?? [])
@@ -96,7 +111,7 @@ const resolvedProperties = (document: DesignDocument, node: DesignNode): Partial
     : []
   const fromVariables = Object.entries(node.bindings ?? {})
     .filter(([property]) => !instanceOverrides.has(property))
-    .map(([property, variableId]) => [property, document.variables?.[variableId]?.value] as const)
+    .map(([property, variableId]) => [property, variableValue(document, node, variableId)] as const)
   // A binding is the more specific choice, so it wins over the text style.
   return Object.fromEntries([...fromStyle, ...fromVariables])
 }

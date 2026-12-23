@@ -18,7 +18,8 @@ const pickPreviousValues = (node: DesignNode, patch: DesignNodePatch): DesignNod
   return Object.fromEntries(
     [...new Set([...Object.keys(patch), ...linkKeys])].map((key) => [
       key,
-      node[key as keyof DesignNodePatch]
+      // Light is stored as no theme at all, which a patch sent as JSON cannot say.
+      key === 'theme' ? (node.theme ?? 'light') : node[key as keyof DesignNodePatch]
     ])
   ) as DesignNodePatch
 }

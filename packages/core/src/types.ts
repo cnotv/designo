@@ -300,6 +300,8 @@ export interface DesignNodeStyleLinks {
   bindings?: Readonly<Record<string, string>>
   textStyleId?: string | null
   styleOverrides?: readonly string[]
+  /** Pages only: `dark` draws the page with the dark values of its colour variables. Absent is light. */
+  theme?: Theme
 }
 
 export interface DesignNode
@@ -325,6 +327,9 @@ export interface DocumentMetadata {
   language?: string
 }
 
+/** Which of a colour variable's two values is drawn. */
+export type Theme = 'light' | 'dark'
+
 /** A named value of the document that nodes reference instead of copying it. */
 export interface DesignVariable {
   id: string
@@ -332,6 +337,8 @@ export interface DesignVariable {
   kind: 'color' | 'number'
   /** A hex colour for a colour variable, a number for a number variable. */
   value: string | number
+  /** A colour variable's value on a dark page; left out, `value` serves both themes. */
+  darkValue?: string
 }
 
 /** The properties a text style sets. */

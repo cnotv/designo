@@ -13,7 +13,8 @@ import type { ServerAnswers } from './types.ts'
 export const SAMPLES = {
   scratch: 'file-c52e96f4',
   palette: 'file-3f9a1c2e',
-  components: 'file-b6f2c801'
+  components: 'file-b6f2c801',
+  themes: 'file-d4a17c62'
 } as const
 
 const LOGGED_STORES = new Set(['editor', 'files'])

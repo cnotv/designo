@@ -1,4 +1,5 @@
 import { getChildren, getSubtreeIds } from './document.ts'
+import { resolveStyles } from './styles.ts'
 import type { DesignDocument, DesignNode } from './types.ts'
 
 /** Written in a text, it shows the number of the page the text is drawn on. */
@@ -93,8 +94,11 @@ export const resolveMasters = (document: DesignDocument): DesignDocument => {
       ...getMasterCopies(document, page, pageNumber)
     ]
   })
-  return {
+  const drawn = {
     ...document,
     nodes: { ...document.nodes, ...Object.fromEntries(changed.map((node) => [node.id, node])) }
   }
+  // A master's copy takes the theme of the page it is drawn on.
+  const themed = resolveStyles(drawn)
+  return themed.ok ? themed.document : drawn
 }

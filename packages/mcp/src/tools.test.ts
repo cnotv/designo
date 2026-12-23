@@ -116,6 +116,33 @@ describe('MCP tools', () => {
     expect(tree.children[0]?.children[0]?.node.text).toBe('Hello')
   })
 
+  it('draws a dark theme on request without changing the file', async () => {
+    const { fileId, pageId } = await createFileTool(context, { name: 'Themes' })
+    await applyOperationsTool(context, {
+      fileId,
+      operations: [
+        {
+          kind: 'setVariable',
+          variable: {
+            id: 'ink',
+            name: 'Ink',
+            kind: 'color',
+            value: '#111111',
+            darkValue: '#eeeeee'
+          }
+        },
+        {
+          kind: 'create',
+          type: 'rectangle',
+          parentId: pageId,
+          properties: { bindings: { fill: 'ink' } }
+        }
+      ]
+    })
+    await expect(exportSvgTool(context, { fileId, theme: 'dark' })).resolves.toContain('#eeeeee')
+    await expect(exportSvgTool(context, { fileId })).resolves.toContain('#111111')
+  })
+
   it('designs a component on its own page and uses it on a design page', async () => {
     const { fileId, pageId } = await createFileTool(context, { name: 'Library' })
     await applyOperationsTool(context, {

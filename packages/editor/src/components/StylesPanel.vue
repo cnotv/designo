@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Hash, Palette, Trash2, Type } from 'lucide-vue-next'
+import { Hash, Moon, Palette, Sun, Trash2, Type } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,6 +19,19 @@ const editor = useEditorStore()
 
 const variables = computed(() => (editor.document ? listVariables(editor.document) : []))
 const textStyles = computed(() => (editor.document ? listTextStyles(editor.document) : []))
+
+const hasColours = computed(() => variables.value.some((variable) => variable.kind === 'color'))
+const isDark = computed(() => editor.document?.nodes[editor.document.rootId]?.theme === 'dark')
+// A colour is shown and edited as the theme on screen draws it.
+const shownValue = (variable: (typeof variables.value)[number]): string =>
+  String((isDark.value ? variable.darkValue : undefined) ?? variable.value)
+
+const themeSwitchLabel = computed(() => `Switch page to ${isDark.value ? 'light' : 'dark'} theme`)
+
+const switchTheme = (): void => {
+  const id = editor.document?.rootId
+  if (id) editor.commit([{ kind: 'update', id, patch: { theme: isDark.value ? 'light' : 'dark' } }])
+}
 
 const selectedTextId = computed(() => {
   const [nodeId] = editor.selection
@@ -50,7 +63,8 @@ const rename = (target: 'variable' | 'textStyle', id: string, event: Event): voi
 
 const setValue = (id: string, event: Event): void => {
   const document = editor.document
-  if (document) editor.commit(createSetVariableValueOperations(document, id, inputValue(event)))
+  if (document)
+    editor.commit(createSetVariableValueOperations(document, id, inputValue(event), isDark.value))
 }
 
 const describeTextStyle = (style: (typeof textStyles.value)[number]): string =>
@@ -61,6 +75,18 @@ const describeTextStyle = (style: (typeof textStyles.value)[number]): string =>
   <SidebarSection title="Styles" is-closed-by-default :count="variables.length + textStyles.length">
     <template #actions>
       <div class="flex items-center">
+        <Button
+          v-if="hasColours"
+          variant="ghost"
+          size="icon-xs"
+          :aria-label="themeSwitchLabel"
+          :title="themeSwitchLabel"
+          :disabled="editor.isAllPages"
+          @click="switchTheme"
+        >
+          <Sun v-if="isDark" />
+          <Moon v-else />
+        </Button>
         <Button
           variant="ghost"
           size="icon-xs"
@@ -103,8 +129,8 @@ const describeTextStyle = (style: (typeof textStyles.value)[number]): string =>
           v-if="variable.kind === 'color'"
           type="color"
           class="h-7 w-8 shrink-0 p-0.5"
-          :aria-label="`Colour of ${variable.name}`"
-          :model-value="String(variable.value).slice(0, 7)"
+          :aria-label="`${isDark ? 'Dark colour' : 'Colour'} of ${variable.name}`"
+          :model-value="shownValue(variable).slice(0, 7)"
           @change="setValue(variable.id, $event)"
         />
         <Hash v-else class="text-muted-foreground mx-2 size-4 shrink-0" />
@@ -117,7 +143,7 @@ const describeTextStyle = (style: (typeof textStyles.value)[number]): string =>
         <Input
           class="h-7 w-20 shrink-0 font-mono text-xs"
           :aria-label="`Value of ${variable.name}`"
-          :model-value="String(variable.value)"
+          :model-value="shownValue(variable)"
           @change="setValue(variable.id, $event)"
         />
         <Button

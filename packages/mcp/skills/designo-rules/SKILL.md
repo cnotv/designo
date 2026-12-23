@@ -34,6 +34,11 @@ asks for in the same conversation included.
 - To split a page, use one batch: `createPage`, then `move` each extra frame to its new page, then
   `update` each frame with its `pdfPage`. Every node keeps its id, links and comments.
 
+## One design for light and dark
+
+- **Never copy a page to make its dark version.** Bind the colours to variables, give each a
+  `darkValue`, then pass `theme: "dark"` to a render or an export, or set `theme: "dark"` on the page.
+
 ## Keep what is stored
 
 - **Never delete a file, or make a new one in its place.** Its id, links and comments go with it.
