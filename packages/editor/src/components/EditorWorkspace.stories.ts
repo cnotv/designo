@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, waitFor, within } from 'storybook/test'
 import { userEvent } from '../testing/userEvent.ts'
-import { clickAt, drag } from '../testing/canvasGestures.ts'
+import { clickAt, clientPointAt, drag } from '../testing/canvasGestures.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
 import { nodeOf } from '../testing/storyDocument.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
@@ -83,5 +83,34 @@ export const PickAPageThenDraw: Story = {
     await expect(nodeIds()).toEqual(beforeOnPage)
     await userEvent.keyboard('{Control>}{Shift>}z{/Shift}{/Control}')
     await expect(editor.document?.nodes[nodeId]?.type).toBe('rectangle')
+  }
+}
+
+export const PressALayerOnAllPages: Story = {
+  parameters: { sample: SAMPLES.palette },
+  play: async () => {
+    await waitForCanvas(SAMPLES.palette)
+    const { editor } = storyStores()
+    await expect(editor.isAllPages).toBe(true)
+    await userEvent.keyboard('v')
+    const layer = Object.values(editor.document?.nodes ?? {}).find(
+      (node) => node.type === 'rectangle'
+    )
+    if (!layer) throw new Error('The sample has no rectangle')
+    const middle = { x: layer.x + layer.width / 2, y: layer.y + layer.height / 2 }
+    const onScreen = clientPointAt(middle)
+
+    await clickAt(middle)
+    await expect(editor.isAllPages).toBe(false)
+    const [nodeId = ''] = editor.selection
+    const node = nodeOf(nodeId)
+    if (!node) throw new Error('Nothing is selected')
+    // The page opens under the pointer, not somewhere else.
+    const after = { x: node.x + node.width / 2, y: node.y + node.height / 2 }
+    await expect(clientPointAt(after).x).toBeCloseTo(onScreen.x, 0)
+    await expect(clientPointAt(after).y).toBeCloseTo(onScreen.y, 0)
+
+    await drag(after, { x: after.x + 20, y: after.y + 10 })
+    await expect(nodeOf(nodeId)?.x).not.toBe(node.x)
   }
 }

@@ -99,6 +99,37 @@ export const ResizeBottom = resizeBy('s')
 export const ResizeBottomLeft = resizeBy('sw')
 export const ResizeLeft = resizeBy('w')
 
+// Shift keeps the box's proportions: the dimension that changed most leads, the other follows.
+const shiftResizeBy = (handle: ResizeHandle, box: Bounds): Story => ({
+  play: async () => {
+    const { nodeId } = await setUp()
+    const { column, row } = RESIZES[handle]
+    const before = openDocument()
+    const from = at(BOX, column, row)
+    await drag(from, moved(from, DELTA), { shiftKey: true })
+    const node = nodeOf(nodeId)
+    await expect(node?.x).toBeCloseTo(box.x)
+    await expect(node?.y).toBeCloseTo(box.y)
+    await expect(node?.width).toBeCloseTo(box.width)
+    await expect(node?.height).toBeCloseTo(box.height)
+    await expectUndoRedo(before)
+  }
+})
+
+export const ShiftResizeBottomRight = shiftResizeBy('se', {
+  x: 100,
+  y: 300,
+  width: 145,
+  height: 96.67
+})
+export const ShiftResizeTopLeft = shiftResizeBy('nw', {
+  x: 122.5,
+  y: 315,
+  width: 97.5,
+  height: 65
+})
+export const ShiftResizeTop = shiftResizeBy('n', { x: 111.25, y: 315, width: 97.5, height: 65 })
+
 // Just outside the bottom right corner, where a drag turns instead of resizing.
 const ROTATE_FROM: Point = { x: 232, y: 392 }
 

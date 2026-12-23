@@ -15,7 +15,7 @@ import type {
   DrawingTool,
   DrawRequest,
   Point,
-  ResizeHandle,
+  ResizeGrip,
   TextBoxMeasurer
 } from './types.ts'
 
@@ -74,24 +74,21 @@ export const createMoveOperations = (
 
 /**
  * Builds the update that resizes a node by dragging a handle.
- * @param nodeId - The node.
- * @param startBounds - Its box when the drag began, before rotation.
- * @param rotation - Its rotation, so the drag follows the node's own axes.
- * @param handle - The handle being dragged.
+ * @param grip - The node, its box when the drag began, before rotation, its rotation, so the drag
+ *   follows the node's own axes, and the handle being dragged.
  * @param delta - How far the pointer moved, in world units.
+ * @param keepRatio - Whether the box keeps the proportions it started with.
  * @returns The update.
  */
 export const createResizeOperations = (
-  nodeId: string,
-  startBounds: Bounds,
-  rotation: number,
-  handle: ResizeHandle,
-  delta: Point
+  { nodeId, startBounds, rotation, handle }: ResizeGrip,
+  delta: Point,
+  keepRatio = false
 ): DesignOperation[] => [
   {
     kind: 'update',
     id: nodeId,
-    patch: resizeRotatedBounds(startBounds, rotation, handle, delta)
+    patch: resizeRotatedBounds(startBounds, rotation, handle, delta, keepRatio)
   }
 ]
 

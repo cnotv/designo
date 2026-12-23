@@ -71,6 +71,38 @@ const movesRightEdge = (handle: ResizeHandle): boolean => handle.includes('e')
 const movesTopEdge = (handle: ResizeHandle): boolean => handle.startsWith('n')
 const movesBottomEdge = (handle: ResizeHandle): boolean => handle.startsWith('s')
 
+// Where one axis of a box starts once its size changed: against the edge the drag leaves in place,
+// on whichever side the pointer went, or around the old middle when that axis has no dragged edge.
+const placeSide = (
+  start: { from: number; size: number },
+  draggedFrom: number,
+  size: number,
+  edges: { movesStart: boolean; movesEnd: boolean }
+): number => {
+  if (!edges.movesStart && !edges.movesEnd) return start.from + (start.size - size) / 2
+  const anchor = edges.movesStart ? start.from + start.size : start.from
+  return draggedFrom < anchor ? anchor - size : anchor
+}
+
+// A corner follows whichever side grew most; an edge leads with the side it drags.
+const withStartRatio = (start: Bounds, handle: ResizeHandle, box: Bounds): Bounds => {
+  const horizontal = { movesStart: movesLeftEdge(handle), movesEnd: movesRightEdge(handle) }
+  const vertical = { movesStart: movesTopEdge(handle), movesEnd: movesBottomEdge(handle) }
+  const scales = [
+    ...(horizontal.movesStart || horizontal.movesEnd ? [box.width / start.width] : []),
+    ...(vertical.movesStart || vertical.movesEnd ? [box.height / start.height] : [])
+  ]
+  const scale = Math.max(...scales)
+  const width = start.width * scale
+  const height = start.height * scale
+  return {
+    x: placeSide({ from: start.x, size: start.width }, box.x, width, horizontal),
+    y: placeSide({ from: start.y, size: start.height }, box.y, height, vertical),
+    width,
+    height
+  }
+}
+
 /**
  * Resizes a box by dragging one of its handles. Dragging past the opposite edge flips the box
  * rather than giving it a negative size.
@@ -78,20 +110,27 @@ const movesBottomEdge = (handle: ResizeHandle): boolean => handle.startsWith('s'
  * @param handle - The handle being dragged.
  * @param deltaX - Horizontal drag distance in world units.
  * @param deltaY - Vertical drag distance in world units.
+ * @param keepRatio - Whether the box keeps the proportions it started with.
  * @returns The new box, at least one unit in each direction.
  */
 export const resizeBounds = (
   start: Bounds,
   handle: ResizeHandle,
   deltaX: number,
-  deltaY: number
+  deltaY: number,
+  keepRatio = false
 ): Bounds => {
   const left = start.x + (movesLeftEdge(handle) ? deltaX : 0)
   const right = start.x + start.width + (movesRightEdge(handle) ? deltaX : 0)
   const top = start.y + (movesTopEdge(handle) ? deltaY : 0)
   const bottom = start.y + start.height + (movesBottomEdge(handle) ? deltaY : 0)
   const box = boundsFromPoints({ x: left, y: top }, { x: right, y: bottom })
-  return { ...box, width: Math.max(MIN_SIZE, box.width), height: Math.max(MIN_SIZE, box.height) }
+  const resized = keepRatio ? withStartRatio(start, handle, box) : box
+  return {
+    ...resized,
+    width: Math.max(MIN_SIZE, resized.width),
+    height: Math.max(MIN_SIZE, resized.height)
+  }
 }
 
 /**

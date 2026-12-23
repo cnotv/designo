@@ -111,7 +111,10 @@ describe('resizing a rotated box', () => {
   })
 
   it('builds the update from the rotation', () => {
-    const [operation] = createResizeOperations('a', start, 90, 'e', { x: 0, y: 10 })
+    const [operation] = createResizeOperations(
+      { nodeId: 'a', startBounds: start, rotation: 90, handle: 'e' },
+      { x: 0, y: 10 }
+    )
     expect(operation?.kind).toBe('update')
   })
 })

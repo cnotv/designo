@@ -1,6 +1,12 @@
 import { withDrawnComponent } from '../editing/components.ts'
-import { applyOperations, type DesignDocument, type DesignOperation } from '@designo/core'
+import {
+  applyOperations,
+  type DesignDocument,
+  type DesignNode,
+  type DesignOperation
+} from '@designo/core'
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
+import { findPageInRow } from '../editing/allPages.ts'
 import { boundsFromPoints, getNodeBounds } from '../editing/geometry.ts'
 import {
   createMoveTargetOperations,
@@ -145,8 +151,7 @@ const previewTransform = (
   }
   if (state.kind === 'resizing') {
     const delta = snapped?.delta ?? difference(state.startWorld, state.currentWorld)
-    const { nodeId, startBounds, rotation, handle } = state
-    return createResizeOperations(nodeId, startBounds, rotation, handle, delta)
+    return createResizeOperations(state, delta, keepSquare)
   }
   if (state.kind === 'rotating') {
     const rotation = computeRotation({
@@ -213,6 +218,70 @@ const findHandleAt = (
   return target ? { target, nodeId: node.id, bounds, rotation: node.rotation } : undefined
 }
 
+// The all pages view is read only, so a press on a layer opens its page to work on it, on release
+// so that the first finger of a pinch does not. The view shifts by as much as the layer moved,
+// which keeps it under the pointer.
+const openPageOnRelease = (editor: EditorStore, state: Interaction): void => {
+  const document = editor.document
+  if (state.kind !== 'openingPage' || !document) return
+  const { nodeId } = state
+  const shownX = document.nodes[nodeId]?.x ?? 0
+  const viewport = editor.viewport
+  editor.showNode({ pageId: findPageInRow(document, nodeId), nodeId })
+  const pageX = editor.document?.nodes[nodeId]?.x ?? 0
+  editor.setViewport(panBy(viewport, (shownX - pageX) * viewport.scale, 0))
+}
+
+// A handle of the selection lies partly outside its layer, so it counts before the layer under it.
+// Shift still only selects.
+const pressToOpenPage = (
+  editor: EditorStore,
+  event: PointerEvent,
+  world: Point,
+  pressed: readonly (string | undefined)[]
+): Interaction | undefined => {
+  const nodeId = pressed.find((id) => id !== undefined)
+  return editor.isAllPages && nodeId && !event.shiftKey
+    ? { kind: 'openingPage', nodeId, startWorld: world, currentWorld: world }
+    : undefined
+}
+
+const startHandleDrag = (
+  { nodeId, bounds: startBounds, rotation, target }: HandleHit,
+  world: Point
+): Interaction =>
+  target === 'rotate'
+    ? {
+        kind: 'rotating',
+        nodeId,
+        center: getBoundsCenter(startBounds),
+        startRotation: rotation,
+        startWorld: world,
+        currentWorld: world
+      }
+    : {
+        kind: 'resizing',
+        nodeId,
+        handle: target,
+        startBounds,
+        rotation,
+        startWorld: world,
+        currentWorld: world
+      }
+
+const findPressedLayer = (
+  editor: EditorStore,
+  document: DesignDocument,
+  index: SpatialIndex,
+  world: Point
+): DesignNode | undefined => {
+  const deepHit = findNodeAtPoint(document, index, world)
+  // A detail already picked by a double click stays the target, so it can be moved or edited.
+  return deepHit && !editor.selection.includes(deepHit.id)
+    ? getSelectionUnit(document, deepHit)
+    : deepHit
+}
+
 const startSelectToolDrag = (
   editor: EditorStore,
   document: DesignDocument,
@@ -221,36 +290,10 @@ const startSelectToolDrag = (
   world: Point
 ): Interaction => {
   const handle = findHandleAt(editor, pointerOnCanvas(event), event.pointerType)
-  if (handle) {
-    const { nodeId, bounds: startBounds, rotation, target } = handle
-    if (target === 'rotate') {
-      const center = getBoundsCenter(startBounds)
-      const startRotation = rotation
-      return {
-        kind: 'rotating',
-        nodeId,
-        center,
-        startRotation,
-        startWorld: world,
-        currentWorld: world
-      }
-    }
-    return {
-      kind: 'resizing',
-      nodeId,
-      handle: target,
-      startBounds,
-      rotation,
-      startWorld: world,
-      currentWorld: world
-    }
-  }
-  const deepHit = findNodeAtPoint(document, index, world)
-  // A detail already picked by a double click stays the target, so it can be moved or edited.
-  const hit =
-    deepHit && !editor.selection.includes(deepHit.id)
-      ? getSelectionUnit(document, deepHit)
-      : deepHit
+  if (handle && !editor.isAllPages) return startHandleDrag(handle, world)
+  const hit = findPressedLayer(editor, document, index, world)
+  const opening = pressToOpenPage(editor, event, world, [handle?.nodeId, hit?.id])
+  if (opening) return opening
   if (!hit) {
     const baseSelection = event.shiftKey ? editor.selection : []
     editor.select(baseSelection)
@@ -458,6 +501,20 @@ const zoomOrPan = (editor: EditorStore, event: WheelEvent): void => {
   editor.setViewport(panBy(editor.viewport, -event.deltaX, -event.deltaY))
 }
 
+// The threshold is a screen distance, so it shrinks in world units as the view zooms in. There is
+// none while a resize keeps its proportions, which would move an edge off the guide it snapped to.
+const useSnapThreshold = (
+  editor: EditorStore,
+  interaction: Ref<Interaction>,
+  shiftHeld: Ref<boolean>,
+  snapDisabled: Ref<boolean>
+) =>
+  computed(() =>
+    snapDisabled.value || (shiftHeld.value && interaction.value.kind === 'resizing')
+      ? undefined
+      : SNAP_THRESHOLD_PX / editor.viewport.scale
+  )
+
 /**
  * Turns pointer and wheel input on the canvas into panning, zooming, selection and edits.
  * While a drag runs, its operations are previewed on a copy of the document and committed once
@@ -474,10 +531,7 @@ export const useCanvasInteraction = (editor: EditorStore): CanvasInteraction => 
   const snapDisabled = ref(false)
   // Where the pointer is while a path is being drawn, which the outline runs on to.
   const pendingPoint = ref<Point>()
-  // The threshold is a screen distance, so it shrinks in world units as the view zooms in.
-  const snapThreshold = computed(() =>
-    snapDisabled.value ? undefined : SNAP_THRESHOLD_PX / editor.viewport.scale
-  )
+  const snapThreshold = useSnapThreshold(editor, interaction, shiftHeld, snapDisabled)
 
   const hitIndex = useHitIndex(editor)
   const pinch = usePinch(editor, interaction)
@@ -519,6 +573,7 @@ export const useCanvasInteraction = (editor: EditorStore): CanvasInteraction => 
   const onPointerUp = (event: PointerEvent): void => {
     if (pinch.lift(event.pointerId)) return
     const state = followPointer(interaction.value, worldAt(event))
+    openPageOnRelease(editor, state)
     const document = editor.document
     interaction.value = { kind: 'idle' }
     if (!document) return

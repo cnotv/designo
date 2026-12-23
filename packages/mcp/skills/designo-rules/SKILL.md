@@ -39,6 +39,16 @@ asks for in the same conversation included.
 - **Never copy a page to make its dark version.** Bind the colours to variables, give each a
   `darkValue`, then pass `theme: "dark"` to a render or an export, or set `theme: "dark"` on the page.
 
+## Pictures meet their box
+
+- **Trim the transparent margin off a picture before adding it.** The box, its handles and every
+  alignment follow the file's edges, so a margin shows as space around the art that no one can
+  close. `sips`, ImageMagick (`magick in.png -trim +repage out.png`) or Pillow's `getbbox` do it.
+- Give the node the trimmed picture's proportions, then look at a screenshot: the art touches all
+  four sides of its box.
+- A margin found on a picture already in a design is fixed in place: upload the trimmed copy and
+  update that node, keeping where the art sits.
+
 ## Keep what is stored
 
 - **Never delete a file, or make a new one in its place.** Its id, links and comments go with it.
