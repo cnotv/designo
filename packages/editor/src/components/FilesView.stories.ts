@@ -42,7 +42,7 @@ const dialogGone = (): Promise<void> =>
 export const OpenAFile: Story = {
   play: async () => {
     await loaded()
-    await expect(storyStores().files.documentSummaries).toHaveLength(13)
+    await expect(storyStores().files.documentSummaries).toHaveLength(14)
     await expect(storyStores().files.activeDocument).toBeUndefined()
     await userEvent.click(list().getByRole('button', { name: `Open ${SCRATCH}` }))
     await expect(storyStores().route.fileId).toBe('file-c52e96f4')

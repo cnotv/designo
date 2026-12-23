@@ -41,6 +41,11 @@ describe('themes', () => {
     expect(apply(document, invertOperations(themed, [dark]))).toEqual(themed)
   })
 
+  it('gives a null value back as null on undo', () => {
+    const fill: DesignOperation = { kind: 'update', id: 'card', patch: { gradient: null } }
+    expect(invertOperations(themed, [fill])[0]).toMatchObject({ patch: { gradient: null } })
+  })
+
   it('shows either theme without touching the stored document', () => {
     expect(withTheme(themed, 'dark').nodes.card?.fill).toBe('#eeeeee')
     expect(withTheme(withTheme(themed, 'dark'), 'light')).toEqual(themed)
