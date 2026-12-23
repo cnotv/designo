@@ -1,4 +1,4 @@
-// Colour and number variables and text styles in the left sidebar.
+// Colour and number variables and text styles in the right panel.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, fireEvent, within } from 'storybook/test'
 import { nextTick } from 'vue'
@@ -11,7 +11,7 @@ import { listTextStyles, listVariables } from '../editing/styleLibrary.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
 
 const meta = {
-  title: 'Editor/Left sidebar/Styles',
+  title: 'Editor/Right sidebar/Styles',
   component: EditorWorkspace,
   parameters: { sample: SAMPLES.scratch }
 } satisfies Meta<typeof EditorWorkspace>
