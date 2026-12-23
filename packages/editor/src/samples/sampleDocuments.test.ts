@@ -12,6 +12,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   'Sample: scratch': ['note', 'page-background'],
   'Sample: files list': ['files-list-note', 'page-background'],
   'Sample: brand': ['tag'],
+  'Sample: themes': ['themes-frame', 'themes-title'],
   'Sample: text formatting': ['format-weight', 'format-style', 'format-size', 'format-family'],
   'Sample: view link': [
     'notes-link',

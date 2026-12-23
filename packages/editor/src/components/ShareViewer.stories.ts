@@ -2,6 +2,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, fireEvent, spyOn, waitFor, within } from 'storybook/test'
 import { userEvent } from '../testing/userEvent.ts'
+import { createThemesDocument } from '../samples/themesDocument.ts'
 import { createViewLinkDocument } from '../samples/viewLinkDocument.ts'
 import type { ServerAnswers } from '../testing/types.ts'
 import ShareViewer from './ShareViewer.vue'
@@ -118,6 +119,23 @@ export const ChooseAPage: Story = {
     await expect(second).toHaveAttribute('aria-pressed', 'true')
     await expect(window.location.search).toContain('page=')
     await waitFor(async () => expect(await picture(canvas)).not.toBe(first))
+  }
+}
+
+export const SwitchTheDesignTheme: Story = {
+  parameters: {
+    server: {
+      'GET /api/shared/abc': () =>
+        Response.json({ document: createThemesDocument(), viewer: { kind: 'signed-in' } })
+    }
+  },
+  play: async () => {
+    const { canvas, first } = await settledPicture()
+    await userEvent.click(screen().getByRole('button', { name: 'Show dark design' }))
+    await expect(window.location.search).toContain('theme=dark')
+    await waitFor(async () => expect(await picture(canvas)).not.toBe(first))
+    await userEvent.click(screen().getByRole('button', { name: 'Show light design' }))
+    await waitFor(async () => expect(await picture(canvas)).toBe(first))
   }
 }
 

@@ -636,6 +636,14 @@ one, select a layer: a fill or stroke gets a variable menu under it, and a text 
 style** menu above the font. Choosing "No variable" or "No text style" detaches it and keeps the
 current value. Undo and redo cover every change.
 
+### Light and dark
+
+A colour variable can hold two colours, a light and a dark one. The sun or moon button in the Styles
+panel switches the current page between them, and a variable's swatch and value show and edit the
+colour of the theme on screen, so content is made once and only its bound colours change. A view link shows the page as its owner left it, has its own button for the other
+theme, and takes `?theme=dark` or `?theme=light` in its address. A colour typed straight into a
+layer is the same in both.
+
 ## Export
 
 ![The Export section of the properties panel](/img/export.png)

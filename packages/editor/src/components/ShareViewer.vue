@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { getDesignPages, resolveMasters } from '@designo/core'
-import { LogIn, Maximize, Pencil } from 'lucide-vue-next'
+import { getDesignPages, resolveMasters, withTheme } from '@designo/core'
+import { LogIn, Maximize, Moon, Pencil, Sun } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch, watchEffect } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -9,7 +9,12 @@ import { usePinch } from '../composables/usePinch.ts'
 import { useSharedDocument } from '../composables/useSharedDocument.ts'
 import { fileLink, signInLink } from '../editing/fileLinks.ts'
 import { resolveSharedPageId, showPage } from '../editing/pages.ts'
-import { sharedPageFromSearch, sharedPageLink } from '../editing/shareLinks.ts'
+import {
+  sharedPageFromSearch,
+  sharedPageLink,
+  sharedThemeFromSearch,
+  sharedThemeLink
+} from '../editing/shareLinks.ts'
 import { indexDocument } from '../editing/spatialIndex.ts'
 import type { Interaction, Viewport } from '../editing/types.ts'
 import { fitViewportToContent, getContentBounds, panBy, zoomAt } from '../editing/viewport.ts'
@@ -58,11 +63,24 @@ const signInHref = computed(() =>
       : window.location.search
   )
 )
-const pageDocument = computed(() =>
-  shown.value && pageId.value
-    ? showPage(resolveMasters(shown.value.document), pageId.value)
-    : undefined
+const chosenTheme = ref(sharedThemeFromSearch(window.location.search))
+const hasThemes = computed(() =>
+  Object.values(shown.value?.document.variables ?? {}).some((variable) => variable.darkValue)
 )
+const isDark = computed(
+  () => (chosenTheme.value ?? shown.value?.document.nodes[pageId.value ?? '']?.theme) === 'dark'
+)
+const themeSwitchLabel = computed(() => `Show ${isDark.value ? 'light' : 'dark'} design`)
+const switchTheme = (): void => {
+  chosenTheme.value = isDark.value ? 'light' : 'dark'
+  window.history.replaceState(null, '', sharedThemeLink(window.location.href, chosenTheme.value))
+}
+const pageDocument = computed(() => {
+  if (!shown.value || !pageId.value) return undefined
+  const stored = shown.value.document
+  const themed = chosenTheme.value ? withTheme(stored, chosenTheme.value) : stored
+  return showPage(resolveMasters(themed), pageId.value)
+})
 const sceneSource = computed(() => {
   const document = pageDocument.value
   return document ? createSceneSource(document, indexDocument(document)) : undefined
@@ -196,6 +214,17 @@ watchEffect(() => {
       <div class="ml-auto flex items-center gap-1">
         <Button variant="ghost" size="icon-sm" aria-label="Zoom to fit" @click="zoomToFit">
           <Maximize />
+        </Button>
+        <Button
+          v-if="hasThemes"
+          variant="ghost"
+          size="icon-sm"
+          :aria-label="themeSwitchLabel"
+          :title="themeSwitchLabel"
+          @click="switchTheme"
+        >
+          <Sun v-if="isDark" />
+          <Moon v-else />
         </Button>
         <ThemeMenu />
         <Button v-if="editHref" size="sm" as="a" :href="editHref"><Pencil /> Edit</Button>

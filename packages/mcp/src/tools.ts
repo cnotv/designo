@@ -19,6 +19,8 @@ import {
   getBooleanOperations,
   getNodeTree,
   resolveMasters,
+  withTheme,
+  type Theme,
   getSubtreeIds,
   type BooleanOperation,
   type DesignDocument,
@@ -364,6 +366,15 @@ const findTextGlyphs = async (
   return (node) => glyphs.get(node.id)
 }
 
+// What a render or an export draws: the stored document in the theme asked for, masters drawn in.
+const readDrawnDocument = async (
+  context: DesignoToolContext,
+  input: { fileId: string; theme?: Theme }
+): Promise<DesignDocument> => {
+  const stored = await readDocument(context.dataDirectory, input.fileId)
+  return resolveMasters(input.theme ? withTheme(stored, input.theme) : stored)
+}
+
 /**
  * Draws a node (the page by default) as standalone SVG text.
  * @param context - Where files live and how ids are made.
@@ -373,9 +384,9 @@ const findTextGlyphs = async (
  */
 export const exportSvgTool = async (
   context: DesignoToolContext,
-  input: { fileId: string; nodeId?: string; textAsPaths?: boolean }
+  input: { fileId: string; nodeId?: string; textAsPaths?: boolean; theme?: Theme }
 ): Promise<string> => {
-  const document = resolveMasters(await readDocument(context.dataDirectory, input.fileId))
+  const document = await readDrawnDocument(context, input)
   const nodeId = input.nodeId ?? document.rootId
   return exportNodeToSvg(document, nodeId, {
     getTextLines: await findTextLines(context, document, nodeId),
@@ -396,9 +407,9 @@ export const exportSvgTool = async (
  */
 export const exportCodeTool = async (
   context: DesignoToolContext,
-  input: { fileId: string; nodeId?: string; target: CodeTarget }
+  input: { fileId: string; nodeId?: string; target: CodeTarget; theme?: Theme }
 ): Promise<{ files: CodeFile[] }> => {
-  const document = resolveMasters(await readDocument(context.dataDirectory, input.fileId))
+  const document = await readDrawnDocument(context, input)
   return { files: exportNodeToCode(document, input.nodeId ?? document.rootId, input.target) }
 }
 
@@ -409,7 +420,7 @@ const buildPdf = async (
   context: DesignoToolContext,
   input: PdfExportInput
 ): Promise<{ document: DesignDocument; bytes: Uint8Array }> => {
-  const document = resolveMasters(await readDocument(context.dataDirectory, input.fileId))
+  const document = await readDrawnDocument(context, input)
   const layoutText = await getLayoutText(context)
   const layouts = new Map(
     await Promise.all(
@@ -511,9 +522,9 @@ const collectTexts = (document: DesignDocument, nodeId: string): ScreenshotText[
  */
 export const getScreenshotTool = async (
   context: DesignoToolContext,
-  input: { fileId: string; nodeId?: string; scale?: number }
+  input: { fileId: string; nodeId?: string; scale?: number; theme?: Theme }
 ): Promise<ScreenshotImage> => {
-  const document = resolveMasters(await readDocument(context.dataDirectory, input.fileId))
+  const document = await readDrawnDocument(context, input)
   const nodeId = input.nodeId ?? document.rootId
   const fonts = await (
     context.loadScreenshotFonts ??

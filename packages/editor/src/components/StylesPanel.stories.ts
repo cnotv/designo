@@ -219,3 +219,20 @@ export const ANumberVariableTakesOnlyNumbers: Story = {
     await expect(variables()[0]?.value).toBe(14)
   }
 }
+
+export const SwitchThePageTheme: Story = {
+  parameters: { sample: SAMPLES.themes },
+  play: async () => {
+    await waitForCanvas(SAMPLES.themes)
+    await userEvent.click(panel().getByRole('button', { name: /^Styles/ }))
+    const light = openDocument()
+    await press('Switch page to dark theme')
+    await expect(nodeOf('themes-frame')?.fill).toBe('#101813')
+    await expectUndoRedo(light)
+    await retype('Value of Paper', '#000000')
+    await expect(nodeOf('themes-frame')?.fill).toBe('#000000')
+    await expect(panel().getByLabelText('Dark colour of Paper')).toHaveValue('#000000')
+    await press('Switch page to light theme')
+    await expect(nodeOf('themes-frame')?.fill).toBe('#ffffff')
+  }
+}

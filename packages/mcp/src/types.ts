@@ -1,4 +1,4 @@
-import type { TextFace } from '@designo/core'
+import type { TextFace, Theme } from '@designo/core'
 import type { FontLineMetrics, PdfColorSpace } from '@designo/exporter'
 import type { FontFetch, UploadedFont } from '@designo/fonts'
 import type { AppliedBatch, GenerateId, LibraryAccess, OperationInput } from '@designo/storage'
@@ -151,6 +151,7 @@ export interface PdfExportInput {
   fileId: string
   trimMarks?: boolean
   colorSpace?: PdfColorSpace
+  theme?: Theme
 }
 
 export interface PdfFile {

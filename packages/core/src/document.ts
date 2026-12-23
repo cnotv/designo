@@ -271,6 +271,11 @@ const applyCreatePage = (
   return withNodes(document, { ...document.nodes, [operation.id]: node })
 }
 
+const withoutLightTheme = (node: DesignNode): DesignNode => {
+  const { theme, ...light } = node
+  return theme === 'light' ? light : node
+}
+
 const applyUpdate = (
   document: DesignDocument,
   operation: Extract<DesignOperation, { kind: 'update' }>
@@ -289,7 +294,8 @@ const applyUpdate = (
     checkBecomesArtboard(document, node, updated)
   if (problem) return failure(problem)
   const withOverrides = withOverridesAfterPatch(document, updated, operation.patch)
-  return withValidNode(document, withStyleLinksAfterPatch(withOverrides, node, operation.patch))
+  const linked = withStyleLinksAfterPatch(withOverrides, node, operation.patch)
+  return withValidNode(document, withoutLightTheme(linked))
 }
 
 const checkKeepsDesignPage = (
@@ -517,9 +523,10 @@ export const applyOperation = (
   const result = applied.ok ? resolveStyles(applied.document) : applied
   // Layout is part of every operation, so undo, validation and sync need no second path.
   // Layout moves an instance's root, so the instance syncs once more to carry what is inside it along.
-  return result.ok
-    ? { ok: true, document: syncInstances(layoutDocument(syncInstances(result.document))) }
-    : result
+  if (!result.ok) return result
+  const synced = syncInstances(layoutDocument(syncInstances(result.document)))
+  // Instances copy their component's colours, so a page in the other theme is coloured once more.
+  return resolveStyles(synced)
 }
 
 /**

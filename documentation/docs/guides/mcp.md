@@ -600,7 +600,7 @@ instead of one `update_node` call for every node. `get_styles` lists what a file
 `apply_ops` creates and removes them:
 
 - `setVariable` adds or changes a variable: `{ id, name, kind, value }`, where `kind` is `color` (a
-  hex `value`) or `number`.
+  hex `value`) or `number`. A colour may also have a `darkValue`.
 - `setTextStyle` adds or changes a text style: `{ id, name, fontFamily, fontSize, fontWeight,
 fontStyle, lineHeight, letterSpacing }`.
 - `deleteVariable` and `deleteTextStyle` remove one. The nodes that used it keep its last value and
@@ -613,6 +613,11 @@ A node uses them through `create`, `update`, `create_node` and `update_node`:
   `fontWeight`, `lineHeight`, `letterSpacing`, `opacity`, `cornerRadius`, `strokeWidth`, `blur`,
   `layoutGap` and `layoutPadding`. It replaces all the bindings of the node; `{}` unbinds them.
 - `textStyleId` makes a text follow a text style; `null` stops it.
+
+Light and dark are two values of the same colour variables, so a design is never copied to make its
+dark version. Give the colours a `darkValue`, then either pass `theme: "dark"` to `get_screenshot`,
+`export_svg`, `export_code` or `export_pdf` to draw it without changing the file, or `update` a page
+with `{ "theme": "dark" }` to keep it dark. Only bound colours change.
 
 Setting a bound property directly on a node ends its binding, and the value stays. Setting a style
 property such as `fontSize` on a text with a text style keeps that property as the node's own: it is

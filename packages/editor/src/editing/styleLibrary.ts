@@ -131,17 +131,27 @@ const parseVariableValue = (
  * @param document - The document.
  * @param id - The variable's id.
  * @param typed - The typed value: a hex colour or a number.
+ * @param isDark - True to set a colour's dark value and leave the light one.
  * @returns The operation; none when the value does not parse.
  */
 export const createSetVariableValueOperations = (
   document: DesignDocument,
   id: string,
-  typed: string
+  typed: string,
+  isDark = false
 ): DesignOperation[] => {
   const variable = document.variables?.[id]
   const value = variable ? parseVariableValue(variable, typed) : undefined
   return variable && value !== undefined
-    ? [{ kind: 'setVariable', variable: { ...variable, value } }]
+    ? [
+        {
+          kind: 'setVariable',
+          variable:
+            isDark && typeof value === 'string' && variable.kind === 'color'
+              ? { ...variable, darkValue: value }
+              : { ...variable, value }
+        }
+      ]
     : []
 }
 

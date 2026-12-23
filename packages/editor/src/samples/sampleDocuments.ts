@@ -11,6 +11,7 @@ import { createPdfDocument } from './pdfDocument.ts'
 import { createScratchDocument } from './scratchDocument.ts'
 import { createShapesDocument } from './shapesDocument.ts'
 import { createTextFormattingDocument } from './textFormattingDocument.ts'
+import { createThemesDocument } from './themesDocument.ts'
 import { createViewLinkDocument } from './viewLinkDocument.ts'
 
 /**
@@ -31,5 +32,6 @@ export const createSampleDocuments = (): DesignDocument[] => [
   createCvDocument(),
   createScratchDocument(),
   createFilesListDocument(),
-  createBrandDocument()
+  createBrandDocument(),
+  createThemesDocument()
 ]
