@@ -106,68 +106,6 @@ describe('getTextOverlayLayout', () => {
 })
 
 describe('createTextCommitOperations', () => {
-  it('commits changed text as one update', () => {
-    const operations = createTextCommitOperations(
-      document,
-      { nodeId: 'label', isNew: false },
-      'one\ntwo',
-      label.spans,
-      estimateTextBox
-    )
-    expect(operations).toHaveLength(1)
-    expect(operations[0]).toMatchObject({
-      kind: 'update',
-      id: 'label',
-      patch: { text: 'one\ntwo' }
-    })
-  })
-
-  it('fits the node height to the lines', () => {
-    const [operation] = createTextCommitOperations(
-      document,
-      { nodeId: 'label', isNew: false },
-      'one\ntwo\nthree',
-      label.spans,
-      estimateTextBox
-    )
-    expect(operation).toMatchObject({ patch: { height: 58 } })
-  })
-
-  it('does nothing when the text is unchanged', () => {
-    expect(
-      createTextCommitOperations(
-        document,
-        { nodeId: 'label', isNew: false },
-        'Hi',
-        label.spans,
-        estimateTextBox
-      )
-    ).toEqual([])
-  })
-
-  it('deletes a new node left empty', () => {
-    expect(
-      createTextCommitOperations(
-        document,
-        { nodeId: 'label', isNew: true },
-        '  \n',
-        label.spans,
-        estimateTextBox
-      )
-    ).toEqual([{ kind: 'delete', id: 'label' }])
-  })
-
-  it('keeps a new node that has text, even when it equals the placeholder', () => {
-    const operations = createTextCommitOperations(
-      document,
-      { nodeId: 'label', isNew: true },
-      'Hi',
-      label.spans,
-      estimateTextBox
-    )
-    expect(operations).toHaveLength(1)
-  })
-
   it('gives nothing for a node that is gone', () => {
     expect(
       createTextCommitOperations(
@@ -178,17 +116,5 @@ describe('createTextCommitOperations', () => {
         estimateTextBox
       )
     ).toEqual([])
-  })
-
-  it('commits changed spans with the text, and a change of spans alone', () => {
-    const spans = [{ start: 0, end: 1, fontSize: 40 }]
-    const [operation] = createTextCommitOperations(
-      document,
-      { nodeId: 'label', isNew: false },
-      'Hi',
-      spans,
-      estimateTextBox
-    )
-    expect(operation).toMatchObject({ kind: 'update', patch: { text: 'Hi', spans } })
   })
 })

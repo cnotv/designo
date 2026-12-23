@@ -6,7 +6,6 @@ import {
   readAccountList,
   readChangedAccount,
   sortAccountsForReview,
-  statusAfterAction,
   statusBadgeVariant,
   actionsForAccount
 } from './accountAdministration.ts'
@@ -72,38 +71,10 @@ describe('isAdminRefusal', () => {
 })
 
 describe('actionsForAccount', () => {
-  const labelsOf = (account: AccountSummary): string[] =>
-    actionsForAccount(account).map((action) => action.label)
-
-  it('offers Approve and Block for a pending account', () => {
-    expect(labelsOf(summary({ status: 'pending' }))).toEqual(['Approve', 'Block'])
-  })
-
-  it('offers only Block for an approved account', () => {
-    expect(labelsOf(summary({ status: 'approved' }))).toEqual(['Block'])
-  })
-
-  it('offers only Unblock for a blocked account', () => {
-    expect(labelsOf(summary({ status: 'blocked' }))).toEqual(['Unblock'])
-  })
-
-  it('never offers Block for an admin, which the server refuses', () => {
-    expect(labelsOf(summary({ status: 'approved', isAdmin: true }))).toEqual([])
-    expect(labelsOf(summary({ status: 'pending', isAdmin: true }))).toEqual(['Approve'])
-  })
-
   it('marks Block as the destructive action', () => {
     const [approve, block] = actionsForAccount(summary({ status: 'pending' }))
     expect(approve).toMatchObject({ action: 'approve', variant: 'outline' })
     expect(block).toMatchObject({ action: 'block', variant: 'destructive' })
-  })
-})
-
-describe('statusAfterAction', () => {
-  it('maps approve and unblock to approved, block to blocked', () => {
-    expect(statusAfterAction('approve')).toBe('approved')
-    expect(statusAfterAction('unblock')).toBe('approved')
-    expect(statusAfterAction('block')).toBe('blocked')
   })
 })
 
@@ -116,21 +87,6 @@ describe('statusBadgeVariant', () => {
 })
 
 describe('sortAccountsForReview', () => {
-  it('puts the accounts waiting for approval first, then oldest first', () => {
-    const accounts = [
-      summary({ id: 'a', status: 'approved', createdAt: '2026-01-01T00:00:00.000Z' }),
-      summary({ id: 'b', status: 'pending', createdAt: '2026-02-02T00:00:00.000Z' }),
-      summary({ id: 'c', status: 'blocked', createdAt: '2026-01-02T00:00:00.000Z' }),
-      summary({ id: 'd', status: 'pending', createdAt: '2026-02-01T00:00:00.000Z' })
-    ]
-    expect(sortAccountsForReview(accounts).map((account) => account.id)).toEqual([
-      'd',
-      'b',
-      'a',
-      'c'
-    ])
-  })
-
   it('does not change the list it is given', () => {
     const accounts = [summary({ id: 'a', status: 'approved' }), summary({ id: 'b' })]
     sortAccountsForReview(accounts)

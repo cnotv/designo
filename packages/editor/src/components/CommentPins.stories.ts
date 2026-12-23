@@ -27,3 +27,20 @@ export const ReadAComment: Story = {
     await waitFor(() => expect(screen().getAllByText('Looks good').at(-1)).toBeVisible())
   }
 }
+
+export const PinsAreNumberedOldestFirst: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const panel = within(screen().getByRole('region', { name: 'Comments' }))
+    await userEvent.click(panel.getByRole('button', { name: /^Comments/ }))
+    const field = panel.getByRole('textbox', { name: 'New comment' })
+    await userEvent.type(field, 'First{Enter}')
+    await userEvent.type(field, 'Second{Enter}')
+    await userEvent.hover(await screen().findByRole('button', { name: /^Comment 2 by / }))
+    await waitFor(() => expect(screen().getAllByText('Second').length).toBeGreaterThan(1))
+    await userEvent.click(panel.getByRole('button', { name: 'Resolve comment 1' }))
+    // A resolved comment loses its pin and the rest move up.
+    await expect(screen().queryByRole('button', { name: /^Comment 2 by / })).toBeNull()
+    await expect(screen().getByRole('button', { name: /^Comment 1 by / })).toBeVisible()
+  }
+}

@@ -7,10 +7,6 @@ import {
 } from './textSpanEditing.ts'
 
 describe('applySpanStyle', () => {
-  it('styles a range of an unstyled text', () => {
-    expect(applySpanStyle([], 2, 5, { fontSize: 40 })).toEqual([{ start: 2, end: 5, fontSize: 40 }])
-  })
-
   it('cuts a span where the range starts and ends, keeping its other properties', () => {
     const spans = [{ start: 0, end: 10, fontWeight: 700 }]
     expect(applySpanStyle(spans, 3, 6, { fill: '#ff0000' })).toEqual([
@@ -46,24 +42,6 @@ describe('applySpanStyle', () => {
 
 describe('remapSpansForEdit', () => {
   const spans = [{ start: 4, end: 8, fontWeight: 700 }]
-
-  it('shifts spans after text typed before them', () => {
-    expect(remapSpansForEdit(spans, 'one two three', 'one X two three')).toEqual([
-      { start: 6, end: 10, fontWeight: 700 }
-    ])
-  })
-
-  it('lets text typed at the end of a span join it', () => {
-    expect(remapSpansForEdit(spans, 'one two three', 'one twoo three')).toEqual([
-      { start: 4, end: 9, fontWeight: 700 }
-    ])
-  })
-
-  it('drops a span whose characters were all deleted', () => {
-    expect(
-      remapSpansForEdit([{ start: 4, end: 7, fontWeight: 700 }], 'one two three', 'one  three')
-    ).toEqual([])
-  })
 
   it('keeps spans when nothing changed', () => {
     expect(remapSpansForEdit(spans, 'abc', 'abc')).toEqual(spans)

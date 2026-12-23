@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, within } from 'storybook/test'
 import { userEvent } from '../testing/userEvent.ts'
 import { clickAt, doubleClickAt, drag, expectMark, moveTo } from '../testing/canvasGestures.ts'
-import { drawRectangle, nodeOf, openDocument } from '../testing/storyDocument.ts'
+import { drawRectangle, nodeOf, openDocument, selectedNode } from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
 import { openTextBox } from '../testing/textField.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
@@ -115,5 +115,105 @@ export const DoubleClickGoesIntoAComponent: Story = {
     await openTextBox()
     await userEvent.keyboard('{Escape}')
     await expect(openDocument()).toEqual(before)
+  }
+}
+
+// A frame on the page with a box inside it and one sticking out of its right edge.
+const drawNested = async () => {
+  await waitForCanvas(SAMPLES.scratch)
+  const { editor } = storyStores()
+  await userEvent.keyboard('f')
+  await drag({ x: 40, y: 290 }, { x: 240, y: 420 })
+  const [frame = ''] = editor.selection
+  const box = await drawRectangle({ x: 60, y: 310 }, { x: 120, y: 360 })
+  const wide = await drawRectangle({ x: 180, y: 370 }, { x: 230, y: 400 })
+  editor.updateNode(wide, { width: 140 })
+  await userEvent.keyboard('v{Escape}')
+  return { editor, frame, box, wide }
+}
+
+export const AClickPicksWhatIsOnTop: Story = {
+  play: async () => {
+    const { editor, frame, box, wide } = await drawNested()
+    await clickAt({ x: 80, y: 330 })
+    await expect(editor.selection).toEqual([box])
+    await clickAt({ x: 150, y: 300 })
+    await expect(editor.selection).toEqual([frame])
+    await clickAt({ x: 200, y: 385 })
+    await expect(editor.selection).toEqual([wide])
+    // Past the frame's edge the part that sticks out is clipped away, so there is nothing to pick.
+    await clickAt({ x: 280, y: 385 })
+    await expect(editor.selection).toEqual([])
+  }
+}
+
+export const ATurnedFrameClipsAsItIsDrawn: Story = {
+  play: async () => {
+    const { editor, frame } = await drawNested()
+    // 200 by 20 turned a quarter stands upright around its middle.
+    editor.updateNode(frame, { height: 20, rotation: 90 })
+    await clickAt({ x: 140, y: 230 })
+    await expect(editor.selection).toEqual([frame])
+    await clickAt({ x: 80, y: 300 })
+    await expect(editor.selection).toEqual([])
+  }
+}
+
+export const AMarqueeTakesAFrameOnce: Story = {
+  play: async () => {
+    const { editor, frame } = await drawNested()
+    await drag({ x: 20, y: 275 }, { x: 260, y: 435 })
+    await expect(editor.selection).toEqual([frame])
+  }
+}
+
+export const HiddenLayersCannotBePicked: Story = {
+  play: async () => {
+    const { editor, first, second } = await setUp()
+    editor.updateNode(second, { visible: false })
+    await clickAt(SECOND.inside)
+    await expect(editor.selection).toEqual([])
+    await drag(BEFORE_BOTH, AFTER_BOTH)
+    await expect(editor.selection).toEqual([first])
+    await userEvent.keyboard('{Escape}f')
+    await drag({ x: 40, y: 400 }, { x: 240, y: 480 })
+    const [frame = ''] = editor.selection
+    await drawRectangle({ x: 60, y: 420 }, { x: 120, y: 460 })
+    editor.updateNode(frame, { visible: false })
+    await userEvent.keyboard('v{Escape}')
+    await clickAt({ x: 80, y: 440 })
+    await expect(editor.selection).toEqual([])
+  }
+}
+
+export const AClickTakesAWholeComponentOrRepeat: Story = {
+  play: async () => {
+    const { editor, frame, box } = await drawNested()
+    editor.updateNode(frame, { isComponent: true })
+    await clickAt({ x: 80, y: 330 })
+    await expect(editor.selection).toEqual([frame])
+    editor.updateNode(frame, { isComponent: false })
+    await clickAt({ x: 80, y: 330 })
+    await expect(editor.selection).toEqual([box])
+    editor.updateNode(frame, { isComponent: true })
+    editor.insertRepeat(frame)
+    const repeat = selectedNode()
+    await userEvent.keyboard('{Escape}')
+    await clickAt({ x: repeat.x + 30, y: repeat.y + 30 })
+    await expect(editor.selection).toEqual([repeat.id])
+  }
+}
+
+export const TheLaterLayerWinsAnOverlap: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const { editor } = storyStores()
+    const under = await drawRectangle({ x: 40, y: 290 }, { x: 140, y: 390 })
+    const over = await drawRectangle({ x: 90, y: 340 }, { x: 190, y: 440 })
+    await userEvent.keyboard('v{Escape}')
+    await clickAt({ x: 115, y: 365 })
+    await expect(editor.selection).toEqual([over])
+    await clickAt({ x: 50, y: 300 })
+    await expect(editor.selection).toEqual([under])
   }
 }

@@ -15,8 +15,7 @@ import {
   rotatedBoundsContainPoint,
   rotatePoint
 } from './rotation.ts'
-import { findContainerAtPoint, findNodeAtPoint, getClippingFrames } from './selection.ts'
-import { indexDocument } from './spatialIndex.ts'
+import { getClippingFrames } from './selection.ts'
 
 const unwrap = (result: OperationResult): DesignDocument => {
   if (!result.ok) throw new Error(result.error)
@@ -140,15 +139,6 @@ describe('rotating nodes', () => {
   it('does nothing when the angle is unchanged', () => {
     expect(createRotateOperations(document, 'frame', 0)).toEqual([])
   })
-
-  it('carries what the node holds around its centre', () => {
-    const rotated = unwrap(applyOperations(document, createRotateOperations(document, 'frame', 90)))
-    expect(rotated.nodes['frame']?.rotation).toBe(90)
-    const child = rotated.nodes['child']
-    expect(child?.rotation).toBe(90)
-    expect(child?.x).toBeCloseTo(40)
-    expect(child?.y).toBeCloseTo(75)
-  })
 })
 
 describe('frame clipping in hit testing', () => {
@@ -182,28 +172,5 @@ describe('frame clipping in hit testing', () => {
   it('lists the clipping frames of a node, outermost first', () => {
     expect(getClippingFrames(document, 'inner').map((frame) => frame.id)).toEqual(['frame'])
     expect(getClippingFrames(document, 'frame')).toEqual([])
-  })
-
-  it('picks a child inside its frame', () => {
-    expect(findNodeAtPoint(document, indexDocument(document), { x: 80, y: 20 })?.id).toBe('wide')
-  })
-
-  it('does not pick a child outside its clipping frame', () => {
-    expect(findNodeAtPoint(document, indexDocument(document), { x: 150, y: 20 })).toBeUndefined()
-  })
-
-  it('does not draw into a nested frame outside the frame holding it', () => {
-    expect(findContainerAtPoint(document, indexDocument(document), { x: 150, y: 70 })).toBe('page')
-    expect(findContainerAtPoint(document, indexDocument(document), { x: 80, y: 70 })).toBe('inner')
-  })
-
-  it('respects the frame rotation', () => {
-    const turned = unwrap(
-      applyOperations(document, [
-        { kind: 'update', id: 'frame', patch: { height: 20, rotation: 90 } }
-      ])
-    )
-    expect(findNodeAtPoint(turned, indexDocument(turned), { x: 50, y: -30 })?.id).toBe('frame')
-    expect(findNodeAtPoint(turned, indexDocument(turned), { x: 80, y: 20 })).toBeUndefined()
   })
 })

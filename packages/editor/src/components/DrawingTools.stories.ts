@@ -1,7 +1,9 @@
+import { DEFAULT_NODE_PROPERTIES } from '@designo/core'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, waitFor, within } from 'storybook/test'
 import { userEvent } from '../testing/userEvent.ts'
 import type { Tool } from '../editing/types.ts'
+import { screenToWorld } from '../editing/viewport.ts'
 import { createScratchDocument } from '../samples/scratchDocument.ts'
 import { clickAt, drag, moveTo } from '../testing/canvasGestures.ts'
 import {
@@ -162,6 +164,8 @@ const lineTool = (choose: ChooseTool): Story => ({
       type: 'path',
       name: 'Line',
       fill: null,
+      stroke: '#000000',
+      pathData: 'M0,0l140,80',
       x: START.x,
       y: START.y,
       width: END.x - START.x,
@@ -192,6 +196,8 @@ const pathTool = (
     await userEvent.keyboard('{Enter}')
     await expect(selectedNode()).toMatchObject({ type: 'path', ...expected })
     await expect(selectedNode()).toMatchObject({ x: START.x, width: THIRD.x - START.x })
+    // An open pen line is only stroked; a polygon is only filled.
+    if (tool === 'pen') await expect(selectedNode().stroke).toBe('#000000')
     await expect(editor.tool).toBe('select')
     await expectUndoRedo(before)
   }
@@ -213,6 +219,8 @@ const textTool = (choose: ChooseTool): Story => ({
     const before = openDocument()
     await clickAt(START)
     const field = await openTextBox()
+    await expect(selectedNode().text).toBe('')
+    await expect(selectedNode().height).toBe(Math.ceil(16 * DEFAULT_NODE_PROPERTIES.lineHeight))
     await typeText('Hello')
     await userEvent.keyboard('{Escape}')
     await expect(selectedNode()).toMatchObject({ type: 'text', text: 'Hello', x: START.x })
@@ -288,6 +296,11 @@ export const AddImage: Story = {
     await userEvent.upload(page.getByLabelText('Image file'), await pictureFile())
     await waitFor(() => expect(nodeIds()).toHaveLength(Object.keys(before.nodes).length + 1))
     await expect(selectedNode()).toMatchObject({ type: 'image', width: 40, height: 20 })
+    // It lands in the middle of what the canvas shows.
+    const { canvasSize, viewport } = storyStores().editor
+    const middle = screenToWorld(viewport, { x: canvasSize.width / 2, y: canvasSize.height / 2 })
+    await expect(selectedNode().x + 20).toBeCloseTo(middle.x, 0)
+    await expect(selectedNode().y + 10).toBeCloseTo(middle.y, 0)
     await expect(nodeOf(selectedNode().id)).toHaveProperty(
       'imageAsset',
       expect.stringMatching(/\.png$/)
@@ -300,5 +313,87 @@ export const AddImageNeedsAServer: Story = {
   play: async ({ canvasElement }) => {
     await open()
     await expect(within(canvasElement).getByRole('button', { name: 'Add image' })).toBeDisabled()
+  }
+}
+
+const clickToDraw = (tool: Tool, expected: object): Story => ({
+  play: async () => {
+    await open()
+    await fromKey(tool)
+    const before = openDocument()
+    await clickAt(START)
+    await expect(selectedNode()).toMatchObject({ x: START.x, y: START.y, ...expected })
+    await expectUndoRedo(before)
+  }
+})
+
+export const AClickDrawsADefaultRectangle = clickToDraw('rectangle', { width: 100, height: 100 })
+export const AClickDrawsALineAlongTheX = clickToDraw('line', { width: 100, height: 0 })
+
+export const ShiftSquareFollowsTheDrag: Story = {
+  play: async () => {
+    await open()
+    await fromKey('ellipse')
+    await drag(END, { x: 140, y: 180 }, { shiftKey: true })
+    await expect(selectedNode()).toMatchObject({ x: 140, y: 140, width: 60, height: 60 })
+  }
+}
+
+export const ShiftKeepsALineAtAStepOf45: Story = {
+  play: async () => {
+    await open()
+    await fromKey('line')
+    await drag(START, { x: START.x + 50, y: START.y + 4 }, { shiftKey: true })
+    await expect(selectedNode().height).toBe(0)
+    await expect(selectedNode().width).toBeCloseTo(Math.hypot(50, 4))
+  }
+}
+
+export const DrawingOverACopyLandsOnThePage: Story = {
+  play: async () => {
+    const { editor } = await open()
+    await fromKey('frame')
+    await drag({ x: 40, y: 290 }, { x: 140, y: 340 })
+    const [card = ''] = editor.selection
+    editor.updateNode(card, { isComponent: true })
+    await fromKey('rectangle')
+    await drag({ x: 60, y: 300 }, { x: 80, y: 320 })
+    await expect(selectedNode().parentId).toBe(card)
+    editor.insertComponent(card)
+    const instance = selectedNode()
+    await fromKey('rectangle')
+    await drag(
+      { x: instance.x + 10, y: instance.y + 10 },
+      { x: instance.x + 30, y: instance.y + 30 }
+    )
+    await expect(selectedNode().parentId).toBe('page-background')
+    editor.insertRepeat(card)
+    const repeat = selectedNode()
+    await fromKey('rectangle')
+    await drag({ x: repeat.x + 10, y: repeat.y + 10 }, { x: repeat.x + 30, y: repeat.y + 30 })
+    await expect(selectedNode().parentId).toBe('page-background')
+  }
+}
+
+export const AFrameOnlyTakesDrawingsWhereItShows: Story = {
+  play: async () => {
+    const { editor } = await open()
+    await fromKey('frame')
+    await drag({ x: 40, y: 290 }, { x: 140, y: 390 })
+    const [outer = ''] = editor.selection
+    await fromKey('frame')
+    await drag({ x: 90, y: 340 }, { x: 130, y: 380 })
+    const [inner = ''] = editor.selection
+    // Wider than the frame holding it, which clips the part past 140.
+    editor.updateNode(inner, { width: 150 })
+    await fromKey('rectangle')
+    await drag({ x: 100, y: 350 }, { x: 110, y: 360 })
+    await expect(selectedNode().parentId).toBe(inner)
+    await fromKey('rectangle')
+    await drag({ x: 50, y: 300 }, { x: 60, y: 310 })
+    await expect(selectedNode().parentId).toBe(outer)
+    await fromKey('rectangle')
+    await drag({ x: 200, y: 350 }, { x: 220, y: 370 })
+    await expect(selectedNode().parentId).toBe(openDocument().rootId)
   }
 }

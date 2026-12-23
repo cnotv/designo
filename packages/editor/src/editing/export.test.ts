@@ -1,7 +1,6 @@
 import { applyOperations, createDocument, type OperationResult } from '@designo/core'
 import { describe, expect, it } from 'vitest'
 import {
-  buildExportFileName,
   clampExportScale,
   getCodeMediaType,
   getExportTargetIds,
@@ -48,34 +47,12 @@ describe('clampExportScale', () => {
   })
 })
 
-describe('buildExportFileName', () => {
-  it('names an SVG after the layer', () => {
-    expect(buildExportFileName('Card', 'svg', 3)).toBe('Card.svg')
-  })
-
-  it('adds the scale to a PNG', () => {
-    expect(buildExportFileName('Card', 'png', 2)).toBe('Card@2x.png')
-  })
-
-  it('sanitises the layer name', () => {
-    expect(buildExportFileName('a/b', 'png', 1)).toBe('a-b@1x.png')
-  })
-})
-
 describe('getExportTargetIds', () => {
   const document = unwrap(
     applyOperations(createDocument('doc', 'Doc', 'page'), [
       { kind: 'create', id: 'frame', type: 'frame', parentId: 'page' }
     ])
   )
-
-  it('exports the selection', () => {
-    expect(getExportTargetIds(document, ['frame'])).toEqual(['frame'])
-  })
-
-  it('exports the page when nothing is selected', () => {
-    expect(getExportTargetIds(document, [])).toEqual(['page'])
-  })
 
   it('ignores ids that no longer exist', () => {
     expect(getExportTargetIds(document, ['gone'])).toEqual(['page'])

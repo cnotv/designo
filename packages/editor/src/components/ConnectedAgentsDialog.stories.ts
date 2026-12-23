@@ -80,3 +80,37 @@ export const Close: Story = {
     await waitFor(() => expect(screen().queryByRole('dialog')).toBeNull())
   }
 }
+
+const agent = (id: string, clientName: string, connectedAt: string) => ({
+  ...connection,
+  id,
+  clientName,
+  connectedAt
+})
+
+export const NewestFirstAndOnlyTheOneLeaves: Story = {
+  parameters: {
+    server: {
+      'GET /api/connections': () =>
+        Response.json({
+          connections: [
+            agent('a', 'Oldest', '2026-01-01T00:00:00Z'),
+            agent('b', 'Newest', '2026-03-01T00:00:00Z'),
+            agent('c', 'Middle', '2026-02-01T00:00:00Z')
+          ]
+        }),
+      'DELETE /api/connections/c': () => new Response(null, { status: 404 })
+    }
+  },
+  play: async () => {
+    await openDialog()
+    const names = (): string[] =>
+      screen()
+        .queryAllByRole('button', { name: /^Disconnect / })
+        .map((button) => button.getAttribute('aria-label')?.replace('Disconnect ', '') ?? '')
+    await waitFor(() => expect(names()).toEqual(['Newest', 'Middle', 'Oldest']))
+    // Already gone on the server, so it goes from the list too.
+    await userEvent.click(screen().getByRole('button', { name: 'Disconnect Middle' }))
+    await waitFor(() => expect(names()).toEqual(['Newest', 'Oldest']))
+  }
+}

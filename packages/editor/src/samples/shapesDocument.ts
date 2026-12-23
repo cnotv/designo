@@ -76,6 +76,25 @@ const circleOperations = (): DesignOperation[] =>
     }
   ])
 
+// A card to turn, from its corner or by typing an angle: the label turns with it either way.
+const turnOperations = (): DesignOperation[] => [
+  { kind: 'createPage', id: 'turn', properties: { name: 'Turn' } },
+  {
+    kind: 'create',
+    id: 'turn-card',
+    type: 'frame',
+    parentId: 'turn',
+    properties: { name: 'Card', x: 80, y: 80, width: 200, height: 120, fill: '#2d6a4f' }
+  },
+  {
+    kind: 'create',
+    id: 'turn-label',
+    type: 'text',
+    parentId: 'turn-card',
+    properties: { x: 100, y: 100, text: 'Turn the card', fill: '#ffffff' }
+  }
+]
+
 // The two circle pairs are combined as the editor combines a selection, so the sample holds what
 // the union and subtract commands make.
 const combineOperations = (document: DesignDocument): DesignOperation[] => [
@@ -84,7 +103,7 @@ const combineOperations = (document: DesignDocument): DesignOperation[] => [
 ]
 
 /**
- * Builds the shapes sample: combined shapes on the first page, and drawn paths on another. The editor combines shapes of the first page only, so those stay there.
+ * Builds the shapes sample: combined shapes on the first page, drawn paths on another and a card to turn on a third. The editor combines shapes of the first page only, so those stay there.
  * @returns The sample document.
  */
 export const createShapesDocument = (): DesignDocument => {
@@ -92,7 +111,8 @@ export const createShapesDocument = (): DesignDocument => {
     { kind: 'update', id: 'page', patch: { name: 'Combine' } },
     ...circleOperations(),
     { kind: 'createPage', id: 'paths', properties: { name: 'Paths' } },
-    ...pathOperations()
+    ...pathOperations(),
+    ...turnOperations()
   ])
   if (!base.ok) throw new Error(base.error)
   const result = applyOperations(base.document, combineOperations(base.document))

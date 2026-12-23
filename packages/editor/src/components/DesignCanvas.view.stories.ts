@@ -4,7 +4,16 @@ import { expect, within } from 'storybook/test'
 import { userEvent } from '../testing/userEvent.ts'
 import { screenToWorld } from '../editing/viewport.ts'
 import type { Point } from '../editing/types.ts'
-import { clientPointAt, designCanvas, drag, pinch, wheelAt } from '../testing/canvasGestures.ts'
+import {
+  clientPointAt,
+  designCanvas,
+  drag,
+  moveTo,
+  pinch,
+  pressAt,
+  releaseAt,
+  wheelAt
+} from '../testing/canvasGestures.ts'
 import { openDocument } from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
@@ -51,8 +60,10 @@ export const HandDrag: Story = {
   play: async () => {
     const { editor, document, view } = await setUp()
     await expect(editor.tool).toBe('hand')
+    // FROM is on the sample's background frame.
     await drag(FROM, TO)
     await expectPannedBy(view, (TO.x - FROM.x) * view.scale, (TO.y - FROM.y) * view.scale)
+    await expect(editor.selection).toEqual([])
     await expect(openDocument()).toEqual(document)
   }
 }
@@ -136,5 +147,49 @@ export const ZoomToFitAndActualSize: Story = {
     await userEvent.keyboard('{Shift>}[Digit0]{/Shift}')
     await userEvent.click(within(canvasElement).getByRole('button', { name: /zoom to fit/ }))
     await expect(editor.viewport).toEqual(view)
+  }
+}
+
+export const ZoomingInStopsAt6400Percent: Story = {
+  play: async () => {
+    const { editor } = await setUp()
+    await userEvent.keyboard('v')
+    await Array.from({ length: 12 }).reduce<Promise<void>>(async (previous) => {
+      await previous
+      await wheelAt(FROM, { x: 0, y: -300 }, { ctrlKey: true })
+    }, Promise.resolve())
+    await expect(editor.viewport.scale).toBe(64)
+  }
+}
+
+export const ALiftedFingerEndsThePinch: Story = {
+  play: async () => {
+    const { editor, view } = await setUp()
+    const touch = (pointerId: number) => ({ pointerType: 'touch' as const, pointerId })
+    await pressAt(FROM, touch(1))
+    await pressAt(TO, touch(2))
+    await releaseAt(TO, touch(2))
+    // The finger left on the screen no longer moves the view.
+    await moveTo({ x: 20, y: 20 }, touch(1), true)
+    await expect(editor.viewport).toEqual(view)
+    await releaseAt({ x: 20, y: 20 }, touch(1))
+    await drag(FROM, TO, touch(3))
+    await expectPannedBy(view, (TO.x - FROM.x) * view.scale, (TO.y - FROM.y) * view.scale)
+  }
+}
+
+export const APinchPutsTheSelectionBack: Story = {
+  play: async () => {
+    const { editor } = await setUp()
+    await userEvent.keyboard('v')
+    const touch = (pointerId: number) => ({ pointerType: 'touch' as const, pointerId })
+    const onTheNote: Point = { x: 50, y: 50 }
+    // The first finger picks the note, until the second shows it is a pinch.
+    await pressAt(onTheNote, touch(1))
+    await expect(editor.selection).toEqual(['note'])
+    await pressAt(TO, touch(2))
+    await expect(editor.selection).toEqual([])
+    await releaseAt(TO, touch(2))
+    await releaseAt(onTheNote, touch(1))
   }
 }

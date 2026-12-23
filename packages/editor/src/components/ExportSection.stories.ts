@@ -1,11 +1,12 @@
 // Exporting: the format, scale, PDF metadata and print settings, checks and the download itself.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, spyOn, waitFor } from 'storybook/test'
+import { nextTick } from 'vue'
 import { userEvent } from '../testing/userEvent.ts'
 import { chooseOption, commitField, pressInPanel, properties } from '../testing/panelFields.ts'
-import { expectUndoRedo, openDocument } from '../testing/storyDocument.ts'
+import { drawRectangle, expectUndoRedo, openDocument } from '../testing/storyDocument.ts'
 import { interFont } from '../testing/storyFonts.ts'
-import { SAMPLES, waitForCanvas } from '../testing/storyHarness.ts'
+import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
 
 const meta = {
@@ -17,30 +18,48 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const exportAs = (format: string, extension: string): Story => ({
+const savedBy = async (expected: () => string | RegExp): Promise<void> => {
+  const download = spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  const savedName = (): string => {
+    const [link] = download.mock.contexts
+    return link instanceof HTMLAnchorElement ? link.download : ''
+  }
+  await userEvent.click(properties().getByRole('button', { name: /^Export / }))
+  await waitFor(() => expect(savedName()).toMatch(expected()), { timeout: 10_000 })
+  download.mockRestore()
+}
+
+const exportAs = (format: string, expected: () => string | RegExp): Story => ({
   play: async () => {
     await waitForCanvas(SAMPLES.scratch)
     await chooseOption('Format', format)
-    const download = spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-    const savedName = (): string => {
-      const [link] = download.mock.contexts
-      return link instanceof HTMLAnchorElement ? link.download : ''
-    }
-    await userEvent.click(properties().getByRole('button', { name: /^Export / }))
-    await waitFor(() => expect(savedName()).toMatch(new RegExp(`\\.${extension}$`)), {
-      timeout: 10_000
-    })
-    download.mockRestore()
+    await savedBy(expected)
   }
 })
 
-export const Svg = exportAs('SVG', 'svg')
-export const Png = exportAs('PNG', 'png')
-export const Pdf = exportAs('PDF', 'pdf')
-export const HtmlAndCss = exportAs('HTML and CSS', 'html')
-export const Vue = exportAs('Vue', 'vue')
-export const React = exportAs('React', 'jsx')
-export const JavaScript = exportAs('JavaScript', 'js')
+// Nothing is selected, so the page is what is exported, under its name.
+const pageName = (): string => storyStores().editor.pages[0]?.name ?? ''
+
+export const Svg = exportAs('SVG', () => `${pageName()}.svg`)
+export const Png = exportAs('PNG', () => `${pageName()}@2x.png`)
+export const Pdf = exportAs('PDF', () => `${openDocument().name.replace(':', '-')}.pdf`)
+export const HtmlAndCss = exportAs('HTML and CSS', () => /\.html$/)
+export const Vue = exportAs('Vue', () => /\.vue$/)
+export const React = exportAs('React', () => /\.jsx$/)
+export const JavaScript = exportAs('JavaScript', () => /\.js$/)
+
+// A slash would be a folder in a file name, so the layer's name is made safe.
+export const ThePickedLayerAtThreeTimesTheSize: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const drawn = await drawRectangle({ x: 40, y: 290 }, { x: 140, y: 360 })
+    storyStores().editor.updateNode(drawn, { name: 'a/b' })
+    await nextTick()
+    await chooseOption('Format', 'PNG')
+    await chooseOption('Scale', '3x')
+    await savedBy(() => 'a-b@3x.png')
+  }
+}
 
 export const Scale: Story = {
   play: async () => {

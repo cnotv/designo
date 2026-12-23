@@ -38,30 +38,6 @@ const openPalette = () => {
 }
 
 describe('demo files', () => {
-  it('offers the brand file as a library, with an update for the components copy', async () => {
-    const { state, demo } = startDemo()
-    demo.select('file-b6f2c801')
-    const links = state.activeDocument.value?.libraries ?? {}
-    expect((await demo.libraries.statuses(links)).map(({ state }) => state)).toEqual(['update'])
-    demo.remove('file-a7d4e2b9')
-    expect((await demo.libraries.statuses(links)).map(({ state }) => state)).toEqual(['missing'])
-  })
-
-  it('lists the sample files with none open, and closes one keeping its edits', () => {
-    const { state, demo } = startDemo()
-    expect(state.documentSummaries.value).toHaveLength(13)
-    expect(state.activeDocument.value).toBeUndefined()
-    demo.select(PALETTE_ID)
-    const edited = state.activeDocument.value
-    if (!edited) throw new Error('The palette did not open')
-    state.activeDocument.value = { ...edited, name: 'Edited' }
-    demo.close()
-    expect(state.activeDocument.value).toBeUndefined()
-    expect(state.documentSummaries.value.find((file) => file.id === PALETTE_ID)?.name).toBe(
-      'Edited'
-    )
-  })
-
   it('deleting the open file opens the one that is left, and the last one leaves none', () => {
     const { state, demo } = openPalette()
     demo.remove(PALETTE_ID)
@@ -75,16 +51,6 @@ describe('demo files', () => {
     const { state, demo } = openPalette()
     demo.remove('file-c52e96f4')
     expect(state.selectedFileId.value).toBe(PALETTE_ID)
-  })
-
-  it('creates an empty file at the end of the list, leaving it to the address to open', () => {
-    const { state, demo } = startDemo()
-    const fileId = demo.create()
-    expect(state.documentSummaries.value).toHaveLength(14)
-    expect(state.documentSummaries.value.at(-1)).toMatchObject({ name: 'Untitled', nodeCount: 1 })
-    expect(state.selectedFileId.value).toBeUndefined()
-    demo.select(fileId)
-    expect(state.activeDocument.value?.name).toBe('Untitled')
   })
 
   it('renames a file that is not open and keeps the open one', () => {

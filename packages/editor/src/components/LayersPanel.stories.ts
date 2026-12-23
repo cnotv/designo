@@ -3,7 +3,13 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, fireEvent, waitFor, within } from 'storybook/test'
 import { userEvent } from '../testing/userEvent.ts'
 import { drag } from '../testing/canvasGestures.ts'
-import { drawRectangle, expectUndoRedo, nodeOf, openDocument } from '../testing/storyDocument.ts'
+import {
+  drawRectangle,
+  expectUndoRedo,
+  nodeOf,
+  openDocument,
+  selectedNode
+} from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
 
@@ -149,5 +155,103 @@ export const MenuOfARow: Story = {
     await expect(layers().queryByRole('button', { name: 'Back' })).toBeNull()
     await expect(editor.selection).toEqual([])
     await expectUndoRedo(before)
+  }
+}
+
+// Every row's name, top to bottom.
+const rowNames = (): (string | undefined)[] =>
+  layers()
+    .queryAllByRole('listitem')
+    .map((row) => row.querySelector('button[aria-pressed]')?.textContent?.trim())
+
+// Three rectangles, drawn so that C is in front.
+const drawThree = async () => {
+  await waitForCanvas(SAMPLES.scratch)
+  const { editor } = storyStores()
+  const names = ['A', 'B', 'C']
+  const ids = await names.reduce<Promise<string[]>>(async (previous, name, position) => {
+    const drawn = await previous
+    const x = 40 + position * 80
+    const id = await drawRectangle({ x, y: 290 }, { x: x + 60, y: 340 })
+    editor.updateNode(id, { name })
+    return [...drawn, id]
+  }, Promise.resolve([]))
+  await userEvent.keyboard('v{Escape}')
+  return { editor, ids }
+}
+
+const own = (): string =>
+  rowNames()
+    .filter((name) => ['A', 'B', 'C', 'Holder'].includes(name ?? ''))
+    .join(' ')
+
+export const SeveralDraggedLayersKeepTheirOrder: Story = {
+  play: async () => {
+    const { editor, ids } = await drawThree()
+    const [first = '', , third = ''] = ids
+    await drawFrame()
+    await expect(own()).toBe('Holder C B A')
+    editor.select([third, first])
+    const before = openDocument()
+    await dragRow('C', 'Holder', 0.1)
+    await waitFor(() => expect(own()).toBe('C A Holder B'))
+    await expectUndoRedo(before)
+  }
+}
+
+export const ALayerCannotGoIntoItself: Story = {
+  play: async () => {
+    await setUp()
+    await drawFrame()
+    const before = openDocument()
+    await dragRow('Holder', 'Holder', 0.5)
+    await expect(openDocument()).toEqual(before)
+  }
+}
+
+export const RowsNestUnderTheirFrame: Story = {
+  play: async () => {
+    const { editor, ids } = await drawThree()
+    const [first = ''] = ids
+    const frame = await drawFrame()
+    await dragRow('A', 'Holder', 0.5)
+    await expect(own()).toBe('Holder A C B')
+    await userEvent.click(layers().getByRole('button', { name: 'Collapse Holder' }))
+    await expect(own()).toBe('Holder C B')
+    // Picking what is folded away opens the layers around it.
+    editor.select([first])
+    await waitFor(() => expect(layer('A')).toBeVisible())
+    await expect(layers().queryByRole('button', { name: 'Collapse C' })).toBeNull()
+    await expect(nodeOf(first)?.parentId).toBe(frame)
+  }
+}
+
+export const AComponentAndARepeatStartFolded: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const { editor } = storyStores()
+    const card = await drawFrame()
+    await userEvent.keyboard('v{Escape}')
+    await drawRectangle({ x: 320, y: 310 }, { x: 360, y: 350 })
+    const inside = selectedNode().id
+    editor.updateNode(inside, { name: 'Inside' })
+    editor.updateNode(card, { isComponent: true })
+    await userEvent.keyboard('v{Escape}')
+    await waitFor(() => expect(layers().queryByRole('button', { name: 'Inside' })).toBeNull())
+    await userEvent.click(layers().getByRole('button', { name: 'Expand Holder' }))
+    await expect(layer('Inside')).toBeVisible()
+    // Picking a layer elsewhere opens what is folded around it.
+    await userEvent.click(layers().getByRole('button', { name: 'Collapse Holder' }))
+    await waitFor(() => expect(layers().queryByRole('button', { name: 'Inside' })).toBeNull())
+    editor.select([inside])
+    await waitFor(() => expect(layer('Inside')).toBeVisible())
+    editor.insertRepeat(card)
+    const repeat = selectedNode()
+    editor.updateNode(repeat.id, { name: 'Row' })
+    await userEvent.keyboard('{Escape}')
+    const expand = await layers().findByRole('button', { name: 'Expand Row' })
+    const folded = layers().queryAllByRole('listitem').length
+    await userEvent.click(expand)
+    await expect(layers().queryAllByRole('listitem')).toHaveLength(folded + 3)
   }
 }

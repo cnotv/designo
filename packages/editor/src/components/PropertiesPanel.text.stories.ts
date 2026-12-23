@@ -2,11 +2,17 @@
 import type { DesignNode } from '@designo/core'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, within } from 'storybook/test'
+import { nextTick } from 'vue'
 import { userEvent } from '../testing/userEvent.ts'
 import { listTextStyles } from '../editing/styleLibrary.ts'
 import { clickAt } from '../testing/canvasGestures.ts'
 import { chooseOption, commitField, pressInPanel } from '../testing/panelFields.ts'
-import { expectUndoRedo, openDocument, selectedNode } from '../testing/storyDocument.ts'
+import {
+  drawRectangle,
+  expectUndoRedo,
+  openDocument,
+  selectedNode
+} from '../testing/storyDocument.ts'
 import { SAMPLES, waitForCanvas } from '../testing/storyHarness.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
 
@@ -101,5 +107,63 @@ export const PickATextStyle: Story = {
     await expectUndoRedo(unlinked)
     await chooseOption('Text style', 'No text style')
     await expect(selectedNode().textStyleId).toBeUndefined()
+    // Detaching keeps the settings, and picking the style again brings its own back.
+    const { fontSize } = selectedNode()
+    await commitField('Font size', '30')
+    await chooseOption('Text style', style?.name ?? '')
+    await expect(selectedNode().fontSize).toBe(fontSize)
+    await chooseOption('Text style', 'No text style')
+    await expect(selectedNode().fontSize).toBe(fontSize)
+  }
+}
+
+// The sample's note follows its words until a width is typed.
+const measured = (act: () => Promise<void>): Story => ({
+  play: async () => {
+    await selectNote()
+    await act()
+  }
+})
+
+export const LongerWordsWidenTheBox = measured(async () => {
+  const { width } = selectedNode()
+  await commitField('Text', 'A much longer label than the note had before, on one line')
+  await expect(selectedNode().width).toBeGreaterThan(width)
+})
+
+export const LineHeightChangesOnlyTheHeight = measured(async () => {
+  await commitField('Line height', '1')
+  const tight = selectedNode()
+  await commitField('Line height', '2')
+  await expect(selectedNode().width).toBe(tight.width)
+  await expect(selectedNode().height).toBe(tight.height * 2)
+})
+
+export const AlignmentLeavesTheBox = measured(async () => {
+  const { width, height } = selectedNode()
+  await pressInPanel('Align text centre')
+  await expect(selectedNode()).toMatchObject({ width, height })
+})
+
+export const ATypedWidthHoldsWhileTheWordsGrow = measured(async () => {
+  await commitField('W', '150')
+  await expect(selectedNode()).toMatchObject({ width: 150, textWrap: true })
+  const { height } = selectedNode()
+  await commitField('Text', 'A much longer label than the note had before, which has to wrap')
+  await expect(selectedNode().width).toBe(150)
+  await expect(selectedNode().height).toBeGreaterThan(height)
+  await pressInPanel('Auto width')
+  await expect(selectedNode().textWrap).toBe(false)
+  await expect(selectedNode().width).toBeGreaterThan(150)
+})
+
+export const AShapeKeepsNoTextWrap: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    await drawRectangle({ x: 40, y: 290 }, { x: 140, y: 360 })
+    await nextTick()
+    await commitField('W', '150')
+    await expect(selectedNode().width).toBe(150)
+    await expect(selectedNode().textWrap).toBeFalsy()
   }
 }

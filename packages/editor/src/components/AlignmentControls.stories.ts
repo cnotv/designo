@@ -2,8 +2,18 @@
 import type { DesignNode } from '@designo/core'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect } from 'storybook/test'
+import { nextTick } from 'vue'
+import { drag } from '../testing/canvasGestures.ts'
+import { userEvent } from '../testing/userEvent.ts'
 import { pressInPanel, properties } from '../testing/panelFields.ts'
-import { drawRectangle, expectUndoRedo, nodeOf, openDocument } from '../testing/storyDocument.ts'
+import {
+  drawRectangle,
+  expectUndoRedo,
+  nodeOf,
+  openDocument,
+  rounded,
+  selectedNode
+} from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
 
@@ -24,52 +34,98 @@ const draw = async (): Promise<string[]> => {
   const third = await drawRectangle({ x: 300, y: 400 }, { x: 340, y: 430 })
   const ids = [first, second, third]
   storyStores().editor.select(ids)
+  await nextTick()
   return ids
 }
 
 const boxes = (ids: readonly string[]): DesignNode[] => ids.map((id) => nodeOf(id) as DesignNode)
 
-const align = (label: string, measure: (box: DesignNode) => number): Story => ({
+// The three boxes together span x 40 to 340 and y 290 to 430.
+const align = (label: string, line: number, measure: (box: DesignNode) => number): Story => ({
   play: async () => {
     const ids = await draw()
     const before = openDocument()
     await pressInPanel(label)
-    const [first, ...others] = boxes(ids).map(measure)
-    others.forEach((value) => expect(value).toBeCloseTo(first ?? Number.NaN))
+    await expect(rounded(boxes(ids).map(measure))).toEqual([line, line, line])
     await expectUndoRedo(before)
   }
 })
 
-export const Left = align('Align left', (box) => box.x)
-export const HorizontalCentre = align('Align horizontal centre', (box) => box.x + box.width / 2)
-export const Right = align('Align right', (box) => box.x + box.width)
-export const Top = align('Align top', (box) => box.y)
-export const VerticalCentre = align('Align vertical centre', (box) => box.y + box.height / 2)
-export const Bottom = align('Align bottom', (box) => box.y + box.height)
+export const Left = align('Align left', 40, (box) => box.x)
+export const HorizontalCentre = align(
+  'Align horizontal centre',
+  190,
+  (box) => box.x + box.width / 2
+)
+export const Right = align('Align right', 340, (box) => box.x + box.width)
+export const Top = align('Align top', 290, (box) => box.y)
+export const VerticalCentre = align('Align vertical centre', 360, (box) => box.y + box.height / 2)
+export const Bottom = align('Align bottom', 430, (box) => box.y + box.height)
 
-const distribute = (label: string, position: 'x' | 'y', size: 'width' | 'height'): Story => ({
+// The outer two keep their place and the gaps between the three come out equal.
+const distribute = (label: string, position: 'x' | 'y', expected: number[]): Story => ({
   play: async () => {
     const ids = await draw()
     const before = openDocument()
+    // Picked out of their order on the page, which must not matter.
+    storyStores().editor.select(ids.toReversed())
+    await nextTick()
     await pressInPanel(label)
-    const [first, second, third] = boxes(ids)
-    if (!first || !second || !third) throw new Error('A rectangle is gone')
-    await expect(second[position] - first[position] - first[size]).toBeCloseTo(
-      third[position] - second[position] - second[size]
-    )
+    await expect(boxes(ids).map((box) => box[position])).toEqual(expected)
     await expectUndoRedo(before)
   }
 })
 
-export const DistributeHorizontally = distribute('Distribute horizontally', 'x', 'width')
-export const DistributeVertically = distribute('Distribute vertically', 'y', 'height')
+export const DistributeHorizontally = distribute('Distribute horizontally', 'x', [40, 150, 300])
+export const DistributeVertically = distribute('Distribute vertically', 'y', [290, 330, 400])
 
-export const OneLayerHasNothingToDistribute: Story = {
+export const WhatTooFewLayersCannotDo: Story = {
   play: async () => {
     await waitForCanvas(SAMPLES.scratch)
-    await drawRectangle({ x: 40, y: 290 }, { x: 100, y: 330 })
-    await expect(
-      properties().getByRole('button', { name: 'Distribute horizontally' })
-    ).toBeDisabled()
+    const first = await drawRectangle({ x: 40, y: 290 }, { x: 100, y: 330 })
+    // A lone layer on the page has nothing to align to.
+    await expect(properties().getByRole('button', { name: 'Align left' })).toBeDisabled()
+    const distributing = () => properties().getByRole('button', { name: 'Distribute horizontally' })
+    await expect(distributing()).toBeDisabled()
+    const second = await drawRectangle({ x: 120, y: 320 }, { x: 220, y: 390 })
+    storyStores().editor.select([first, second])
+    await nextTick()
+    await expect(properties().getByRole('button', { name: 'Align left' })).toBeEnabled()
+    await expect(distributing()).toBeDisabled()
+  }
+}
+
+const drawInFrame = async (): Promise<{ frame: string; inside: string }> => {
+  await waitForCanvas(SAMPLES.scratch)
+  await userEvent.keyboard('f')
+  await drag({ x: 100, y: 300 }, { x: 400, y: 500 })
+  const frame = selectedNode().id
+  const inside = await drawRectangle({ x: 120, y: 320 }, { x: 160, y: 360 })
+  return { frame, inside }
+}
+
+export const OneLayerAlignsToItsFrame: Story = {
+  play: async () => {
+    const { inside } = await drawInFrame()
+    const before = openDocument()
+    await pressInPanel('Align right')
+    await expect(nodeOf(inside)?.x).toBe(360)
+    await pressInPanel('Align vertical centre')
+    await expect(nodeOf(inside)?.y).toBe(380)
+    await expectUndoRedo(before, 2)
+  }
+}
+
+export const AFrameCarriesWhatItHolds: Story = {
+  play: async () => {
+    const { frame, inside } = await drawInFrame()
+    const loose = await drawRectangle({ x: 40, y: 520 }, { x: 80, y: 560 })
+    storyStores().editor.select([loose, frame])
+    await nextTick()
+    const before = openDocument()
+    await pressInPanel('Align left')
+    await expect(nodeOf(frame)?.x).toBe(40)
+    await expect(nodeOf(inside)?.x).toBe(60)
+    await expectUndoRedo(before)
   }
 }
