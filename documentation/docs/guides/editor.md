@@ -629,7 +629,7 @@ server (see [Variables and text styles](./mcp.md#variables-and-text-styles)).
 
 ![The Styles panel, and the sample title following an edited Ink variable](/img/styles-panel.gif)
 
-The **Styles** panel in the left sidebar lists them. Its buttons add a colour variable, a number
+The **Styles** section at the bottom of the right panel (the properties sheet on a phone) lists them. Its buttons add a colour variable, a number
 variable, or a text style copied from the selected text. Each row renames in place, a colour or
 number variable edits its value (every bound node follows at once), and the bin deletes it. To use
 one, select a layer: a fill or stroke gets a variable menu under it, and a text gets a **Text

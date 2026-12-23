@@ -105,8 +105,6 @@ const gridColumns = computed(
       <Separator />
       <LayersPanel />
       <Separator />
-      <StylesPanel />
-      <Separator />
       <CommentsPanel />
     </EditorPanel>
 
@@ -117,6 +115,8 @@ const gridColumns = computed(
 
     <EditorPanel v-model:open="isRightPanelOpen" side="right" title="Properties">
       <PropertiesPanel />
+      <Separator />
+      <StylesPanel />
     </EditorPanel>
 
     <!-- On a phone the tools sit at the bottom, within reach of a thumb. -->
