@@ -77,7 +77,16 @@ export interface PathDraft {
 export type ResizeHandle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
 
 /** What a pointer drag on the canvas is doing, from pointer down to pointer up. */
+export interface ResizeGrip {
+  nodeId: string
+  startBounds: Bounds
+  rotation: number
+  handle: ResizeHandle
+}
+
 export type Interaction =
+  /** A press on a layer in the all pages view, which opens its page when let go. */
+  | { kind: 'openingPage'; nodeId: string; startWorld: Point; currentWorld: Point }
   | { kind: 'idle' }
   | { kind: 'panning'; startScreen: Point; startViewport: Viewport }
   /** Two fingers on the canvas, which move and zoom the view together. */
@@ -88,15 +97,7 @@ export type Interaction =
       startViewport: Viewport
     }
   | { kind: 'moving'; nodeIds: readonly string[]; startWorld: Point; currentWorld: Point }
-  | {
-      kind: 'resizing'
-      nodeId: string
-      handle: ResizeHandle
-      startBounds: Bounds
-      rotation: number
-      startWorld: Point
-      currentWorld: Point
-    }
+  | ({ kind: 'resizing'; startWorld: Point; currentWorld: Point } & ResizeGrip)
   | {
       kind: 'rotating'
       nodeId: string

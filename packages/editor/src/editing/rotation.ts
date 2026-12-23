@@ -137,16 +137,18 @@ export const computeRotation = ({
  * @param rotation - Rotation in degrees around the centre.
  * @param handle - The handle being dragged.
  * @param delta - How far the pointer moved in world units.
+ * @param keepRatio - Whether the box keeps the proportions it started with.
  * @returns The new box, to be rotated by the same angle around its new centre.
  */
 export const resizeRotatedBounds = (
   start: Bounds,
   rotation: number,
   handle: ResizeHandle,
-  delta: Point
+  delta: Point,
+  keepRatio = false
 ): Bounds => {
   const localDelta = rotatePoint(delta, { x: 0, y: 0 }, -rotation)
-  const localBox = resizeBounds(start, handle, localDelta.x, localDelta.y)
+  const localBox = resizeBounds(start, handle, localDelta.x, localDelta.y, keepRatio)
   const center = rotatePoint(getBoundsCenter(localBox), getBoundsCenter(start), rotation)
   return {
     x: center.x - localBox.width / 2,

@@ -46,3 +46,14 @@ export const layoutAllPages = (document: DesignDocument, gap: number): DesignDoc
   )
   return { ...document, rootId: ALL_PAGES_ID, nodes: placed.nodes }
 }
+
+/**
+ * Finds the page a node of the all pages view sits on.
+ * @param document - The row of pages, as `layoutAllPages` returns it.
+ * @param nodeId - The node.
+ * @returns The page's id.
+ */
+export const findPageInRow = (document: DesignDocument, nodeId: string): string => {
+  const parentId = document.nodes[nodeId]?.parentId
+  return !parentId || parentId === ALL_PAGES_ID ? nodeId : findPageInRow(document, parentId)
+}

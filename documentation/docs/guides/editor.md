@@ -303,7 +303,8 @@ shadow.
 - **Move:** drag the selection, or nudge with the arrow keys (Shift for 10). A frame moves with
   everything in it.
 - **Resize:** drag one of the eight handles of a single selection. Dragging past the opposite
-  edge flips the shape. A rotated node resizes along its own axes, and the edge opposite the
+  edge flips the shape. Hold Shift to keep the proportions; nothing snaps while you do. A rotated
+  node resizes along its own axes, and the edge opposite the
   handle stays put.
 - **Rotate:** with a single selection, drag just outside a corner handle; the cursor turns into a
   rotate cursor. The node turns around its centre, and Shift snaps to 15 degree steps. A frame
@@ -516,7 +517,8 @@ canvas, the layers, selection and export all work on the page you pick; the othe
 
 - **Switch:** click a page. The view fits the new page and the selection clears.
 - **See them all:** the **Show all pages** button lays the design pages out in a row on the
-  canvas. The view is read-only; pick a page to go back to editing it. A file with more than one
+  canvas. The view is read-only: press a layer to open its page with that layer selected, in the
+  same place on screen, or pick a page in the list. A file with more than one
   page, an imported PDF included, opens on this view.
 - **Link to a page:** the address follows what shows, `/files/<id>?page=all` for every page or
   `/files/<id>?page=<page id>` for one, so a copied address opens there. A page that no longer
