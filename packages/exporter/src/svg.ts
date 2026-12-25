@@ -85,7 +85,7 @@ const getRotatedBounds = (node: DesignNode): Bounds => {
   const width = node.width * cosine + node.height * sine
   const height = node.width * sine + node.height * cosine
   const center = centerOf(node)
-  const reach = hasFilter(node) ? getEffectReach(node) : 0
+  const reach = hasFilter(node) || castsFrameShadow(node) ? getEffectReach(node) : 0
   return {
     x: center.x - width / 2 - reach,
     y: center.y - height / 2 - reach,
@@ -148,13 +148,22 @@ const renderGradientDefinition = (node: DesignNode, gradient: Gradient): string 
 export const hasFilter = (node: DesignNode): boolean =>
   hasLayerEffects(node) && (node.blur > 0 || node.shadow !== null)
 
+/**
+ * Whether a frame casts a shadow. It is drawn on the frame's own background rectangle, never on
+ * the group, which would shadow the children it clips as well.
+ * @param node - The node to check.
+ * @returns True for a frame with a shadow.
+ */
+const castsFrameShadow = (node: DesignNode): boolean =>
+  node.type === 'frame' && node.shadow !== null
+
 // The region reaches past the box by what the effects can paint, or the filter would cut a soft
 // edge short. The shadow is cast by the sharp shape, and the blur only softens the shape itself.
 const renderFilterDefinition = (node: DesignNode): string => {
   const reach = getEffectReach(node)
   const region = `filterUnits="userSpaceOnUse" x="${formatNumber(node.x - reach)}" y="${formatNumber(node.y - reach)}" width="${formatNumber(node.width + reach * 2)}" height="${formatNumber(node.height + reach * 2)}"`
   const body =
-    node.blur > 0
+    hasLayerEffects(node) && node.blur > 0
       ? `<feGaussianBlur in="SourceGraphic" stdDeviation="${formatNumber(node.blur)}" result="body"/>`
       : '<feMerge result="body"><feMergeNode in="SourceGraphic"/></feMerge>'
   const shadow = node.shadow
@@ -172,7 +181,7 @@ const renderDefinitions = (node: DesignNode): string => {
   const gradient = getFillGradient(node)
   const parts = [
     ...(gradient ? [renderGradientDefinition(node, gradient)] : []),
-    ...(hasFilter(node) ? [renderFilterDefinition(node)] : [])
+    ...(hasFilter(node) || castsFrameShadow(node) ? [renderFilterDefinition(node)] : [])
   ]
   return parts.length === 0 ? '' : `<defs>${parts.join('')}</defs>`
 }
@@ -475,7 +484,8 @@ const renderFrame = (
   options: SvgExportOptions
 ): string => {
   const clipId = toClipId(node.id)
-  const background = `${renderDefinitions(node)}${renderRectangleShape(node, [paintAttributes(node)])}`
+  const shadowFilter = castsFrameShadow(node) ? [`filter="url(#${toEffectsId(node.id)})"`] : []
+  const background = `${renderDefinitions(node)}${renderRectangleShape(node, [paintAttributes(node), ...shadowFilter])}`
   const clip = `<clipPath id="${clipId}">${renderRectangleShape(node, [])}</clipPath>`
   const childRegion = intersectBounds(region, node)
   const children = `<g clip-path="url(#${clipId})">${renderChildren(document, node, childRegion, options)}</g>`
