@@ -35,15 +35,14 @@ describe('getEffectReach', () => {
 })
 
 describe('hasShadow', () => {
-  it('is true for a rectangle, an ellipse and a frame', () => {
+  it('is true for a rectangle, an ellipse, a frame and text', () => {
     expect(
-      (['rectangle', 'ellipse', 'frame'] as const).map((type) => hasShadow(box({ type })))
-    ).toEqual([true, true, true])
+      (['rectangle', 'ellipse', 'frame', 'text'] as const).map((type) => hasShadow(box({ type })))
+    ).toEqual([true, true, true, true])
   })
 
-  it('is false for text, a group and a path', () => {
-    expect((['text', 'group', 'path'] as const).map((type) => hasShadow(box({ type })))).toEqual([
-      false,
+  it('is false for a group and a path', () => {
+    expect((['group', 'path'] as const).map((type) => hasShadow(box({ type })))).toEqual([
       false,
       false
     ])

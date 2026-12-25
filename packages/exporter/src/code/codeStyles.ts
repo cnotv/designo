@@ -133,7 +133,7 @@ const effects = (node: DesignNode): CssDeclaration[] => [
   ...when(hasLayerEffects(node) && node.blur > 0, [['filter', `blur(${pixels(node.blur)})`]]),
   ...when(hasShadow(node) && node.shadow !== null, [
     [
-      'box-shadow',
+      node.type === 'text' ? 'text-shadow' : 'box-shadow',
       node.shadow
         ? `${pixels(node.shadow.x)} ${pixels(node.shadow.y)} ${pixels(node.shadow.blur * SHADOW_BLUR_RADIUS_PER_DEVIATION)} ${node.shadow.color}`
         : ''

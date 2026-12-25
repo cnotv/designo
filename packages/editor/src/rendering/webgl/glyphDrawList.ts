@@ -264,6 +264,27 @@ const getOutlinePlacements = (node: DesignNode, placement: NodePlacement): NodeP
         }
       })
 
+/**
+ * The copies of a text node's glyphs, and of its outline, that draw its shadow, moved along the
+ * node's own axes and drawn first. Blur is not drawn: the shadow is hard, like the game's.
+ * @param node - The text node.
+ * @param placement - Where the node's own glyphs go.
+ * @returns One placement per glyph copy, none for a node without a shadow.
+ */
+const getShadowPlacements = (node: DesignNode, placement: NodePlacement): NodePlacement[] => {
+  const { shadow } = node
+  if (shadow === null) return []
+  const offsetX = shadow.x * placement.cosine - shadow.y * placement.sine
+  const offsetY = shadow.x * placement.sine + shadow.y * placement.cosine
+  return [...getOutlinePlacements(node, placement), placement].map((copy) => ({
+    ...copy,
+    centerX: copy.centerX + offsetX,
+    centerY: copy.centerY + offsetY,
+    packedColor: packColor(shadow.color, node.opacity),
+    isOutline: true
+  }))
+}
+
 const placeNode = (
   builder: VertexBuilder,
   node: DesignNode,
@@ -293,7 +314,12 @@ const placeNode = (
     isOutline: false
   }
   const mark = builder.mark()
-  const placedEverything = [...getOutlinePlacements(node, placement), placement].every((copy) =>
+  const copies = [
+    ...getShadowPlacements(node, placement),
+    ...getOutlinePlacements(node, placement),
+    placement
+  ]
+  const placedEverything = copies.every((copy) =>
     layout.lines.every((line) =>
       line.glyphs.every((glyph) => placeGlyph(builder, copy, glyph, atlas, devicePixelsPerUnit))
     )
