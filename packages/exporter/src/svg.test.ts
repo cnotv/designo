@@ -14,6 +14,37 @@ const build = (operations: DesignOperation[]): DesignDocument => {
 }
 
 describe('exportNodeToSvg', () => {
+  it('shadows a frame on its own box and not on its children', () => {
+    const document = build([
+      {
+        kind: 'create',
+        id: 'card',
+        type: 'frame',
+        parentId: 'page',
+        properties: {
+          x: 10,
+          y: 20,
+          width: 100,
+          height: 60,
+          fill: '#ffffff',
+          shadow: { x: 4, y: 5, blur: 0, color: '#00000066' }
+        }
+      },
+      {
+        kind: 'create',
+        id: 'dot',
+        type: 'ellipse',
+        parentId: 'card',
+        properties: { x: 20, y: 30, width: 10, height: 10, fill: '#ff0000' }
+      }
+    ])
+    const svg = exportNodeToSvg(document, 'card')
+    expect(svg).toContain('<filter id=')
+    expect(svg.match(/filter="url\(#/g)).toHaveLength(1)
+    expect(svg).toMatch(/<rect [^>]*filter="url\(#[^"]+\)"/)
+    expect(svg).not.toMatch(/<g [^>]*filter=/)
+  })
+
   it('uses the node bounds as the viewBox and size', () => {
     const document = build([
       {
