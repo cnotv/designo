@@ -38,10 +38,10 @@ export const createGameOverlayDocument = (): DesignDocument => {
         parentId: 'overlay',
         properties: {
           name: 'Canvas',
-          x: 40,
-          y: 210,
-          width: 360,
-          height: 200,
+          x: 320,
+          y: 24,
+          width: 296,
+          height: 212,
           cornerRadius: 24,
           fill: '#ffffff',
           shadow: { x: 4, y: 5, blur: 0, color: '#00000066' }
