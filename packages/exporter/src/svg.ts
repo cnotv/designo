@@ -182,7 +182,12 @@ const paintAttributes = (node: DesignNode): string =>
     `fill="${getFillGradient(node) ? `url(#${toGradientId(node.id)})` : node.fill === null ? 'none' : escapeXml(node.fill)}"`,
     ...(node.stroke === null
       ? []
-      : [`stroke="${escapeXml(node.stroke)}"`, `stroke-width="${formatNumber(node.strokeWidth)}"`])
+      : [
+          `stroke="${escapeXml(node.stroke)}"`,
+          `stroke-width="${formatNumber(node.strokeWidth)}"`,
+          // A text outline sits behind the letters, so only its outer half shows.
+          ...(node.type === 'text' ? ['paint-order="stroke"', 'stroke-linejoin="round"'] : [])
+        ])
   ].join(' ')
 
 const presentationAttributes = (node: DesignNode): string[] => {

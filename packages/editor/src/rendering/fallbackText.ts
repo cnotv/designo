@@ -74,6 +74,13 @@ export const paintText = (
   context.textBaseline = 'alphabetic'
   // Alignment is the layout's, so the line's x is where it starts whatever the direction.
   context.textAlign = 'left'
+  if (node.stroke !== null && node.strokeWidth > 0) {
+    // Drawn under the fill, so only the half of the stroke outside the glyph shows.
+    context.strokeStyle = node.stroke
+    context.lineWidth = node.strokeWidth
+    context.lineJoin = 'round'
+    layout.lines.forEach((line) => context.strokeText(line.text, line.x, line.baselineY))
+  }
   layout.lines.forEach((line) => context.fillText(line.text, line.x, line.baselineY))
 }
 
