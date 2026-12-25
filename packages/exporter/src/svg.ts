@@ -85,7 +85,7 @@ const getRotatedBounds = (node: DesignNode): Bounds => {
   const width = node.width * cosine + node.height * sine
   const height = node.width * sine + node.height * cosine
   const center = centerOf(node)
-  const reach = hasFilter(node) || castsFrameShadow(node) ? getEffectReach(node) : 0
+  const reach = hasFilter(node) || castsOwnShadow(node) ? getEffectReach(node) : 0
   return {
     x: center.x - width / 2 - reach,
     y: center.y - height / 2 - reach,
@@ -157,6 +157,11 @@ export const hasFilter = (node: DesignNode): boolean =>
 const castsFrameShadow = (node: DesignNode): boolean =>
   node.type === 'frame' && node.shadow !== null
 
+const castsTextShadow = (node: DesignNode): boolean => node.type === 'text' && node.shadow !== null
+
+const castsOwnShadow = (node: DesignNode): boolean =>
+  castsFrameShadow(node) || castsTextShadow(node)
+
 // The region reaches past the box by what the effects can paint, or the filter would cut a soft
 // edge short. The shadow is cast by the sharp shape, and the blur only softens the shape itself.
 const renderFilterDefinition = (node: DesignNode): string => {
@@ -181,7 +186,7 @@ const renderDefinitions = (node: DesignNode): string => {
   const gradient = getFillGradient(node)
   const parts = [
     ...(gradient ? [renderGradientDefinition(node, gradient)] : []),
-    ...(hasFilter(node) || castsFrameShadow(node) ? [renderFilterDefinition(node)] : [])
+    ...(hasFilter(node) || castsOwnShadow(node) ? [renderFilterDefinition(node)] : [])
   ]
   return parts.length === 0 ? '' : `<defs>${parts.join('')}</defs>`
 }
@@ -203,7 +208,7 @@ const presentationAttributes = (node: DesignNode): string[] => {
   const center = centerOf(node)
   return [
     ...(node.opacity === 1 ? [] : [`opacity="${formatNumber(node.opacity)}"`]),
-    ...(hasFilter(node) ? [`filter="url(#${toEffectsId(node.id)})"`] : []),
+    ...(hasFilter(node) || castsTextShadow(node) ? [`filter="url(#${toEffectsId(node.id)})"`] : []),
     ...(node.blendMode === 'normal' || !hasLayerEffects(node)
       ? []
       : [`style="mix-blend-mode:${node.blendMode}"`]),
@@ -513,7 +518,7 @@ const renderNode = (
       `${renderDefinitions(node)}${renderRectangleShape(node, [paintAttributes(node), ...presentationAttributes(node)])}`,
     ellipse: () => renderEllipse(node),
     path: () => renderPath(node),
-    text: () => renderText(node, options),
+    text: () => `${renderDefinitions(node)}${renderText(node, options)}`,
     image: () => renderImage(node, options)
   }
   return renderers[node.type]()

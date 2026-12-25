@@ -70,10 +70,11 @@ export const hasLayerEffects = (node: DesignNode): boolean =>
   node.type === 'rectangle' || node.type === 'ellipse'
 
 /**
- * Whether a node casts a drop shadow: a rectangle, an ellipse, or a frame. A frame's shadow is
- * cast by its own box, under it, and never by the children it clips.
+ * Whether a node casts a drop shadow: a rectangle, an ellipse, a frame or text. A frame's shadow is
+ * cast by its own box, under it, and never by the children it clips; text casts the shadow of its
+ * letters and their outline.
  * @param node - The node to check.
  * @returns True for a node that takes a shadow.
  */
 export const hasShadow = (node: DesignNode): boolean =>
-  hasLayerEffects(node) || node.type === 'frame'
+  hasLayerEffects(node) || node.type === 'frame' || node.type === 'text'

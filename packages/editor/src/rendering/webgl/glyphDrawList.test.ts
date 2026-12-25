@@ -109,6 +109,16 @@ const firstCorner = (list: TextDrawList) => ({
   y: readQuads(list)[0]?.[0]?.y ?? Number.NaN
 })
 
+const cornerOf = (quad: ReturnType<typeof readQuads>[number] | undefined) => ({
+  x: quad?.[0]?.x ?? 0,
+  y: quad?.[0]?.y ?? 0
+})
+
+const offsetBetween = (
+  from: ReturnType<typeof readQuads>[number] | undefined,
+  to: ReturnType<typeof readQuads>[number] | undefined
+) => [Math.round(cornerOf(from).x - cornerOf(to).x), Math.round(cornerOf(from).y - cornerOf(to).y)]
+
 const run = (
   fixture: ReturnType<typeof createFixture>,
   items: SceneItem[],
@@ -144,6 +154,24 @@ describe('buildTextDrawList', () => {
     const outline = firstCorner(run(fixture, [item({ stroke: '#000000', strokeWidth: 4 })]))
     const fill = firstCorner(run(fixture, [item()]))
     expect(Math.hypot(outline.x - fill.x, outline.y - fill.y)).toBeCloseTo(2)
+  })
+
+  it('draws a shadow first: a copy of the outline and of the fill, moved by the offset, in the shadow colour', () => {
+    const fixture = createFixture(layoutOf(glyph(7, 3)))
+    const quads = readQuads(
+      run(fixture, [
+        item({
+          stroke: '#0000ff',
+          strokeWidth: 4,
+          fill: '#ff0000',
+          shadow: { x: 4, y: 6, blur: 0, color: '#00ff00' }
+        })
+      ])
+    )
+    expect(quads).toHaveLength(18)
+    expect(quads.slice(0, 9).map(firstColor)).toEqual(Array(9).fill([0, 255, 0, 255]))
+    expect(firstColor(quads[17])).toEqual([255, 0, 0, 255])
+    expect(offsetBetween(quads[8], quads[17])).toEqual([4, 6])
   })
 
   it('draws no outline for a text without a stroke', () => {

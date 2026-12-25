@@ -14,6 +14,28 @@ const build = (operations: DesignOperation[]): DesignDocument => {
 }
 
 describe('exportNodeToSvg', () => {
+  it('shadows a text with a filter on the text itself', () => {
+    const document = build([
+      {
+        kind: 'create',
+        id: 'label',
+        type: 'text',
+        parentId: 'page',
+        properties: {
+          x: 10,
+          y: 20,
+          width: 100,
+          height: 30,
+          text: 'Hi',
+          shadow: { x: 3, y: 4, blur: 0, color: '#000000' }
+        }
+      }
+    ])
+    const svg = exportNodeToSvg(document, 'label')
+    expect(svg).toContain('<filter id=')
+    expect(svg).toMatch(/<text [^>]*filter="url\(#[^"]+\)"/)
+  })
+
   it('shadows a frame on its own box and not on its children', () => {
     const document = build([
       {

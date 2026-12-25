@@ -57,6 +57,17 @@ export const layoutFallbackRequest = (
   )
 }
 
+// Shadow offsets are in device pixels, so they follow the zoom the context is already drawn at.
+const applyTextShadow = (context: TextContext, node: DesignNode): void => {
+  if (!node.shadow) return
+  const { a, b } = context.getTransform()
+  const scale = Math.hypot(a, b)
+  context.shadowColor = node.shadow.color
+  context.shadowBlur = node.shadow.blur * 2 * scale
+  context.shadowOffsetX = node.shadow.x * scale
+  context.shadowOffsetY = node.shadow.y * scale
+}
+
 /**
  * Paints a text node's lines with its box's top-left corner at the origin, honouring its
  * alignment, line height and wrap width as the shaped layout does.
@@ -74,14 +85,20 @@ export const paintText = (
   context.textBaseline = 'alphabetic'
   // Alignment is the layout's, so the line's x is where it starts whatever the direction.
   context.textAlign = 'left'
-  if (node.stroke !== null && node.strokeWidth > 0) {
+  const hasOutline = node.stroke !== null && node.strokeWidth > 0
+  // The shadow is cast once, by the outline when there is one, or the fill alone otherwise.
+  if (!hasOutline) applyTextShadow(context, node)
+  if (hasOutline) {
     // Drawn under the fill, so only the half of the stroke outside the glyph shows.
-    context.strokeStyle = node.stroke
+    applyTextShadow(context, node)
+    context.strokeStyle = node.stroke ?? '#000000'
     context.lineWidth = node.strokeWidth
     context.lineJoin = 'round'
     layout.lines.forEach((line) => context.strokeText(line.text, line.x, line.baselineY))
+    context.shadowColor = 'transparent'
   }
   layout.lines.forEach((line) => context.fillText(line.text, line.x, line.baselineY))
+  context.shadowColor = 'transparent'
 }
 
 const measuringCell: { context?: OffscreenCanvasRenderingContext2D | null } = {}

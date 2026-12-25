@@ -60,7 +60,8 @@ export const createGameOverlayDocument = (): DesignDocument => {
           fontSize: 28,
           fill: '#ffffff',
           stroke: '#111111',
-          strokeWidth: 4
+          strokeWidth: 4,
+          shadow: { x: 3, y: 4, blur: 0, color: '#111111' }
         }
       },
       {
@@ -77,7 +78,8 @@ export const createGameOverlayDocument = (): DesignDocument => {
           fontWeight: 700,
           fill: '#ffd700',
           stroke: '#111111',
-          strokeWidth: 6
+          strokeWidth: 6,
+          shadow: { x: 4, y: 5, blur: 0, color: '#111111' }
         }
       }
     ]
