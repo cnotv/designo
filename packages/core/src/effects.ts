@@ -20,14 +20,12 @@ export interface GradientLine {
  * @returns The distance in world units, 0 for a node with neither effect.
  */
 export const getEffectReach = (node: DesignNode): number =>
-  !hasLayerEffects(node)
-    ? 0
-    : Math.max(
-        node.blur * BLUR_REACH_IN_SIGMAS,
-        node.shadow
-          ? Math.hypot(node.shadow.x, node.shadow.y) + node.shadow.blur * BLUR_REACH_IN_SIGMAS
-          : 0
-      )
+  Math.max(
+    hasLayerEffects(node) ? node.blur * BLUR_REACH_IN_SIGMAS : 0,
+    hasShadow(node) && node.shadow
+      ? Math.hypot(node.shadow.x, node.shadow.y) + node.shadow.blur * BLUR_REACH_IN_SIGMAS
+      : 0
+  )
 
 /**
  * Where a linear gradient starts and ends: through the centre of the box along its angle, as long
@@ -70,3 +68,12 @@ export const getFillGradient = (node: DesignNode): Gradient | undefined =>
  */
 export const hasLayerEffects = (node: DesignNode): boolean =>
   node.type === 'rectangle' || node.type === 'ellipse'
+
+/**
+ * Whether a node casts a drop shadow: a rectangle, an ellipse, or a frame. A frame's shadow is
+ * cast by its own box, under it, and never by the children it clips.
+ * @param node - The node to check.
+ * @returns True for a node that takes a shadow.
+ */
+export const hasShadow = (node: DesignNode): boolean =>
+  hasLayerEffects(node) || node.type === 'frame'
