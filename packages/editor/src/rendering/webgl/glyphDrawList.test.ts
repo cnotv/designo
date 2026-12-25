@@ -102,6 +102,13 @@ const readQuads = (list: TextDrawList) => {
   )
 }
 
+const firstColor = (quad: ReturnType<typeof readQuads>[number] | undefined) => quad?.[0]?.color
+
+const firstCorner = (list: TextDrawList) => ({
+  x: readQuads(list)[0]?.[0]?.x ?? Number.NaN,
+  y: readQuads(list)[0]?.[0]?.y ?? Number.NaN
+})
+
 const run = (
   fixture: ReturnType<typeof createFixture>,
   items: SceneItem[],
@@ -115,6 +122,35 @@ const run = (
   })
 
 describe('buildTextDrawList', () => {
+  it('draws a stroked text twice over: a ring of outline copies in the stroke colour, then the fill', () => {
+    const fixture = createFixture(layoutOf(glyph(7, 3)))
+    const quads = readQuads(
+      run(fixture, [item({ stroke: '#0000ff', strokeWidth: 4, fill: '#ff0000' })])
+    )
+    expect(quads).toHaveLength(9)
+    expect(quads.slice(0, 8).map(firstColor)).toEqual(Array(8).fill([0, 0, 255, 255]))
+    expect(firstColor(quads[8])).toEqual([255, 0, 0, 255])
+  })
+
+  it('keeps the outline of a coloured span in the stroke colour', () => {
+    const fixture = createFixture(layoutOf(glyph(7, 3, 12, '#00ff00')))
+    const quads = readQuads(run(fixture, [item({ stroke: '#0000ff', strokeWidth: 2 })]))
+    expect(quads[0]?.[0]?.color).toEqual([0, 0, 255, 255])
+    expect(quads[8]?.[0]?.color).toEqual([0, 255, 0, 255])
+  })
+
+  it('reaches half the stroke width from the glyph', () => {
+    const fixture = createFixture(layoutOf(glyph(7, 3)))
+    const outline = firstCorner(run(fixture, [item({ stroke: '#000000', strokeWidth: 4 })]))
+    const fill = firstCorner(run(fixture, [item()]))
+    expect(Math.hypot(outline.x - fill.x, outline.y - fill.y)).toBeCloseTo(2)
+  })
+
+  it('draws no outline for a text without a stroke', () => {
+    const fixture = createFixture(layoutOf(glyph(7, 3)))
+    expect(readQuads(run(fixture, [item()]))).toHaveLength(1)
+  })
+
   it('puts one quad per glyph at the glyph origin plus the bitmap bearings, scaled from the bucket to the font size', () => {
     const fixture = createFixture(layoutOf(glyph(7, 3)))
     // 16 world units at 2 device pixels is 32 pixels per em, which is the bucket, so one bitmap

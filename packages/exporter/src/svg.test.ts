@@ -53,6 +53,21 @@ describe('exportNodeToSvg', () => {
     )
   })
 
+  it('paints a text outline behind the letters with round joins', () => {
+    const document = build([
+      {
+        kind: 'create',
+        id: 'label',
+        type: 'text',
+        parentId: 'page',
+        properties: { text: 'Hi', stroke: '#111111', strokeWidth: 4 }
+      }
+    ])
+    expect(exportNodeToSvg(document, 'label')).toContain(
+      'stroke="#111111" stroke-width="4" paint-order="stroke" stroke-linejoin="round"'
+    )
+  })
+
   it('renders ellipses and rotation about the node centre', () => {
     const document = build([
       {

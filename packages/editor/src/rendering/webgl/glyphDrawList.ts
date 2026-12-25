@@ -134,6 +134,8 @@ interface NodePlacement {
   opacity: number
   /** Where the screen's pixel grid is, for a node that is not turned; undefined for one that is. */
   pixelGrid: PixelGrid | undefined
+  /** True for a copy that draws the outline, which no span colour overrides. */
+  isOutline: boolean
 }
 
 interface PixelGrid {
@@ -222,7 +224,9 @@ const placeGlyph = (
     ...placement,
     zoomBucket,
     unitsPerBitmapPixel: glyph.fontSize / zoomBucket,
-    ...(glyph.fill === undefined ? {} : { packedColor: packColor(glyph.fill, placement.opacity) })
+    ...(glyph.fill === undefined || placement.isOutline
+      ? {}
+      : { packedColor: packColor(glyph.fill, placement.opacity) })
   }
   writeGlyphQuad(
     builder.reserveGlyph(atlasGlyph.pageIndex),
@@ -233,6 +237,32 @@ const placeGlyph = (
   )
   return true
 }
+
+// An outline is the glyphs drawn again in the stroke colour, shifted around a ring as far as half
+// the stroke is wide, under the fill: the same picture a layered CSS text shadow makes. Eight
+// steps close the ring for the widths a text takes without gaps showing.
+const OUTLINE_STEPS = 8
+
+/**
+ * The copies of a text node's glyphs that draw its outline, to be drawn before the fill.
+ * @param node - The text node.
+ * @param placement - Where the node's own glyphs go.
+ * @returns One placement per step around the ring, none for a node without a stroke.
+ */
+const getOutlinePlacements = (node: DesignNode, placement: NodePlacement): NodePlacement[] =>
+  node.stroke === null || node.strokeWidth <= 0
+    ? []
+    : Array.from({ length: OUTLINE_STEPS }, (_, step) => {
+        const angle = (step / OUTLINE_STEPS) * 2 * Math.PI
+        const reach = node.strokeWidth / 2
+        return {
+          ...placement,
+          centerX: placement.centerX + Math.cos(angle) * reach,
+          centerY: placement.centerY + Math.sin(angle) * reach,
+          packedColor: packColor(node.stroke, node.opacity),
+          isOutline: true
+        }
+      })
 
 const placeNode = (
   builder: VertexBuilder,
@@ -259,11 +289,14 @@ const placeNode = (
     pixelGrid:
       node.rotation === 0
         ? { devicePixelsPerUnit, offsetX: view.deviceOffsetX, offsetY: view.deviceOffsetY }
-        : undefined
+        : undefined,
+    isOutline: false
   }
   const mark = builder.mark()
-  const placedEverything = layout.lines.every((line) =>
-    line.glyphs.every((glyph) => placeGlyph(builder, placement, glyph, atlas, devicePixelsPerUnit))
+  const placedEverything = [...getOutlinePlacements(node, placement), placement].every((copy) =>
+    layout.lines.every((line) =>
+      line.glyphs.every((glyph) => placeGlyph(builder, copy, glyph, atlas, devicePixelsPerUnit))
+    )
   )
   // A node is drawn whole by one path, so a half-placed one is taken back.
   if (!placedEverything) builder.rollback(mark)

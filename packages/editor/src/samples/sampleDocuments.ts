@@ -5,6 +5,7 @@ import { createCodeExportDocument } from './codeExportDocument.ts'
 import { createCommentsDocument } from './commentsDocument.ts'
 import { createComponentsDocument } from './componentsDocument.ts'
 import { createCvDocument } from './cvDocument.ts'
+import { createGameOverlayDocument } from './gameOverlayDocument.ts'
 import { createFilesListDocument } from './filesListDocument.ts'
 import { createPaletteDocument } from './paletteDocument.ts'
 import { createPdfDocument } from './pdfDocument.ts'
@@ -33,5 +34,6 @@ export const createSampleDocuments = (): DesignDocument[] => [
   createScratchDocument(),
   createFilesListDocument(),
   createBrandDocument(),
-  createThemesDocument()
+  createThemesDocument(),
+  createGameOverlayDocument()
 ]

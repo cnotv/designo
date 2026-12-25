@@ -13,6 +13,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   'Sample: files list': ['files-list-note', 'page-background'],
   'Sample: brand': ['tag'],
   'Sample: themes': ['themes-frame', 'themes-title'],
+  'Sample: game overlay': ['overlay-button', 'overlay-label', 'overlay-title'],
   'Sample: text formatting': ['format-weight', 'format-style', 'format-size', 'format-family'],
   'Sample: view link': [
     'notes-link',
