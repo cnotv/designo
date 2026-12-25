@@ -4,6 +4,7 @@ import {
   getFillGradient,
   getPaintOrder,
   hasLayerEffects,
+  hasShadow,
   type DesignDocument,
   type DesignNode,
   type Gradient
@@ -161,7 +162,7 @@ const shadowFields = (node: DesignNode): number[] => {
 // colour follows its blend mode so the shader reads them as two vec4s.
 const effectFields = (node: DesignNode, rampRowOf: RampRowOf): number[] => {
   const effects = hasLayerEffects(node)
-  const [shadowX, shadowY, shadowBlur, ...shadowColor] = effects
+  const [shadowX, shadowY, shadowBlur, ...shadowColor] = hasShadow(node)
     ? shadowFields(node)
     : shadowFields({ ...node, shadow: null })
   return [

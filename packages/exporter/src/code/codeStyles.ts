@@ -2,6 +2,7 @@ import {
   getFillGradient,
   getSizing,
   hasLayerEffects,
+  hasShadow,
   type DesignNode,
   type Gradient,
   type ImageFit,
@@ -130,7 +131,7 @@ const effects = (node: DesignNode): CssDeclaration[] => [
   ...when(node.opacity < 1, [['opacity', formatCssNumber(node.opacity)]]),
   ...when(node.rotation !== 0, [['transform', `rotate(${formatCssNumber(node.rotation)}deg)`]]),
   ...when(hasLayerEffects(node) && node.blur > 0, [['filter', `blur(${pixels(node.blur)})`]]),
-  ...when(hasLayerEffects(node) && node.shadow !== null, [
+  ...when(hasShadow(node) && node.shadow !== null, [
     [
       'box-shadow',
       node.shadow

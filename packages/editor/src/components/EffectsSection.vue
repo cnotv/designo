@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { hasLayerEffects, type DesignNode, type DesignNodePatch } from '@designo/core'
+import { hasLayerEffects, hasShadow, type DesignNode, type DesignNodePatch } from '@designo/core'
 import { Minus, Plus } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { Button } from '@/components/ui/button'
@@ -29,6 +29,7 @@ const GRADIENT_KINDS = ['linear', 'radial'] as const
 
 const takesGradient = computed(() => props.node.type !== 'text' && props.node.type !== 'group')
 const takesLayerEffects = computed(() => hasLayerEffects(props.node))
+const takesShadow = computed(() => hasShadow(props.node))
 
 const inputValue = (event: Event): string => (event.target as HTMLInputElement).value
 
@@ -171,7 +172,9 @@ const updateShadowColor = (event: Event): void => {
           </Select>
         </div>
       </div>
+    </template>
 
+    <template v-if="takesShadow">
       <div class="flex flex-col gap-1.5">
         <div class="flex items-center justify-between">
           <Label>Shadow</Label>

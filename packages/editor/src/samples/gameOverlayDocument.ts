@@ -2,9 +2,10 @@ import { applyOperations, createDocument, type DesignDocument } from '@designo/c
 import { createBackgroundOperation } from './background.ts'
 
 /**
- * Builds the sample for a game overlay: white text with a dark outline, and a button with a hard
- * offset shadow. Select the text and change its stroke to change the outline; the shadow is the
- * Effects section of the button.
+ * Builds the sample for a game overlay: white text with a dark outline, a button with a hard
+ * offset shadow, and a frame that casts a grey drop shadow like a drawing canvas. Select the text
+ * and change its stroke to change the outline; the shadows are the Effects section of the button
+ * and of the frame.
  * @returns The sample document.
  */
 export const createGameOverlayDocument = (): DesignDocument => {
@@ -28,6 +29,22 @@ export const createGameOverlayDocument = (): DesignDocument => {
           stroke: '#ffffff',
           strokeWidth: 3,
           shadow: { x: 3, y: 3, blur: 0, color: '#000000' }
+        }
+      },
+      {
+        kind: 'create',
+        id: 'overlay-canvas',
+        type: 'frame',
+        parentId: 'overlay',
+        properties: {
+          name: 'Canvas',
+          x: 320,
+          y: 24,
+          width: 296,
+          height: 212,
+          cornerRadius: 24,
+          fill: '#ffffff',
+          shadow: { x: 4, y: 5, blur: 0, color: '#00000066' }
         }
       },
       {

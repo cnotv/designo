@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_NODE_PROPERTIES } from './defaults.ts'
-import { getEffectReach, getFillGradient, getGradientLine } from './effects.ts'
+import { getEffectReach, getFillGradient, getGradientLine, hasShadow } from './effects.ts'
 import type { DesignNode, Gradient } from './types.ts'
 
 const box = (patch: Partial<DesignNode> = {}): DesignNode => ({
@@ -31,6 +31,29 @@ describe('getEffectReach', () => {
   it('adds a shadow offset to its blur', () => {
     const shadow = { x: 30, y: 40, blur: 2, color: '#000000' }
     expect(getEffectReach(box({ shadow }))).toBe(56)
+  })
+})
+
+describe('hasShadow', () => {
+  it('is true for a rectangle, an ellipse and a frame', () => {
+    expect(
+      (['rectangle', 'ellipse', 'frame'] as const).map((type) => hasShadow(box({ type })))
+    ).toEqual([true, true, true])
+  })
+
+  it('is false for text, a group and a path', () => {
+    expect((['text', 'group', 'path'] as const).map((type) => hasShadow(box({ type })))).toEqual([
+      false,
+      false,
+      false
+    ])
+  })
+})
+
+describe('getEffectReach for a frame', () => {
+  it('reaches as far as its shadow and ignores a blur it does not draw', () => {
+    const shadow = { x: 3, y: 4, blur: 0, color: '#000000' }
+    expect(getEffectReach(box({ type: 'frame', shadow, blur: 20 }))).toBe(5)
   })
 })
 

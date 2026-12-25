@@ -226,6 +226,14 @@ describe('effects in a scene', () => {
     expect(packed[24]).toBe(0)
   })
 
+  it('lets a frame cast a shadow but not blur', () => {
+    const shadow = { x: 3, y: 4, blur: 0, color: '#000000ff' }
+    const packed = packShapeInstances([{ ...sharp, type: 'frame', blur: 9, shadow }])
+    expect([...packed.slice(21, 25)]).toEqual([3, 4, 0, 0])
+    expect(packed[17]).toBe(0)
+    expect(packed[28]).toBe(1)
+  })
+
   it('draws a blended shape alone, between runs of plain shapes', () => {
     const plain = { node: sharp, clipFrames: [] }
     const blended = { node: { ...sharp, blendMode: 'multiply' as const }, clipFrames: [] }

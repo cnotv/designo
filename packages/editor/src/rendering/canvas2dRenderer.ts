@@ -3,6 +3,7 @@ import {
   getGradientLine,
   getImagePlacement,
   hasLayerEffects,
+  hasShadow,
   type DesignNode
 } from '@designo/core'
 import { getBoundsCenter } from '../editing/rotation.ts'
@@ -104,8 +105,8 @@ const paintShape = (
     // ponytail: the fallback blurs the shadow along with the shape, and does not blur on Safari
     // versions without canvas filters; the WebGL path is the reference.
     if (node.blur > 0) context.filter = `blur(${node.blur * devicePixelsPerUnit}px)`
-    applyShadow(context, node, devicePixelsPerUnit)
   }
+  if (hasShadow(node)) applyShadow(context, node, devicePixelsPerUnit)
   traceShape(context, node)
   if (getFillGradient(node)) fillWithGradient(context, node)
   else fillOutline(context, node)
