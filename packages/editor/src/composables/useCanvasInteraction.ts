@@ -6,7 +6,7 @@ import {
   type DesignOperation
 } from '@designo/core'
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
-import { findPageInRow } from '../editing/allPages.ts'
+import { findPageInColumn } from '../editing/allPages.ts'
 import { boundsFromPoints, getNodeBounds } from '../editing/geometry.ts'
 import {
   createMoveTargetOperations,
@@ -227,7 +227,7 @@ const openPageOnRelease = (editor: EditorStore, state: Interaction): void => {
   const { nodeId } = state
   const shownX = document.nodes[nodeId]?.x ?? 0
   const viewport = editor.viewport
-  editor.showNode({ pageId: findPageInRow(document, nodeId), nodeId })
+  editor.showNode({ pageId: findPageInColumn(document, nodeId), nodeId })
   const pageX = editor.document?.nodes[nodeId]?.x ?? 0
   editor.setViewport(panBy(viewport, (shownX - pageX) * viewport.scale, 0))
 }

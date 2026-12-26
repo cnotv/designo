@@ -75,12 +75,13 @@ import type {
 } from '../editing/types.ts'
 import {
   fitViewportToContent,
+  fitViewportToWidth,
   getContentBounds,
   keepCenterOnResize,
   screenToWorld,
   zoomAt
 } from '../editing/viewport.ts'
-import { layoutAllPages } from '../editing/allPages.ts'
+import { getFirstPageBounds, layoutAllPages } from '../editing/allPages.ts'
 import { createNodeId } from '../lib/nodeIds.ts'
 import type { FilesStore } from '../stores/types.ts'
 import type { PageActionState, DesignoFiles, Editor } from './types.ts'
@@ -88,14 +89,30 @@ import { useTextEditing } from './useTextEditing.ts'
 
 const FIT_MARGIN = 64
 const ALL_PAGES_GAP = 80
+// Below this canvas width the all pages view opens on its first page, at the width of the screen.
+const PHONE_CANVAS_WIDTH = 768
+const PHONE_FIT_MARGIN = 16
 
-const useViewport = (document: Readonly<Ref<DesignDocument | undefined>>) => {
+const useViewport = (
+  document: Readonly<Ref<DesignDocument | undefined>>,
+  isAllPages: Readonly<Ref<boolean>>
+) => {
   const viewport = ref<Viewport>({ offsetX: 0, offsetY: 0, scale: 1 })
   const canvasSize = ref({ width: 0, height: 0 })
   const fittedFileId = ref<string>()
 
+  // Fitting every page of a long column on a phone leaves them too small to read and a pinch away
+  // from useful, so there the view starts on the first page, as wide as the screen.
   const zoomToFit = (): void => {
     if (!document.value) return
+    if (isAllPages.value && canvasSize.value.width < PHONE_CANVAS_WIDTH) {
+      viewport.value = fitViewportToWidth(
+        getFirstPageBounds(document.value),
+        canvasSize.value.width,
+        PHONE_FIT_MARGIN
+      )
+      return
+    }
     viewport.value = fitViewportToContent(
       getContentBounds(getPaintOrder(document.value)),
       canvasSize.value.width,
@@ -117,9 +134,19 @@ const useViewport = (document: Readonly<Ref<DesignDocument | undefined>>) => {
     zoomToFit()
   })
 
+  // A file with many pages opens on all of them after its first fit, which the new view needs again.
+  watch(isAllPages, (showsAll) => {
+    if (showsAll && fittedFileId.value !== undefined) zoomToFit()
+  })
+
   // A panel shown or hidden resizes the canvas; the content keeps its place in the middle.
   watch(canvasSize, (next, previous) => {
     if (previous.width === 0 || fittedFileId.value === undefined) return
+    // The phone's first fit can come before its bars have taken their room, so it fits again.
+    if (isAllPages.value && next.width < PHONE_CANVAS_WIDTH) {
+      zoomToFit()
+      return
+    }
     viewport.value = keepCenterOnResize(viewport.value, previous, next)
   })
 
@@ -525,7 +552,7 @@ const followPageAddress = (
 }
 
 // The rest of the editor reads the shown page as the document's root; edits go to the whole. The
-// all pages view is a read-only copy with the pages in a row, so edits are refused while it shows:
+// all pages view is a read-only copy with the pages in a column, so edits are refused while it shows:
 // the coordinates in it are not the pages' own.
 const useShownDocument = (
   wholeDocument: Readonly<Ref<DesignDocument | undefined>>,
@@ -560,7 +587,7 @@ export const useEditor = (files: FilesStore, measureTextBox: TextBoxMeasurer): E
   const pages = computed(() => (wholeDocument.value ? getPageNodes(wholeDocument.value) : []))
   const selection = ref<string[]>([])
   const tool = ref<Tool>('hand')
-  const { viewport, canvasSize, zoomToFit, zoomTo } = useViewport(document)
+  const { viewport, canvasSize, zoomToFit, zoomTo } = useViewport(document, isAllPages)
   const { history, commit: commitToDocument, undo, redo } = useHistory(wholeDocument, files)
   const commit: Editor['commit'] = (operations) => !isAllPages.value && commitToDocument(operations)
   const { editingText, startTextEdit, commitTextEdit } = useTextEditing(

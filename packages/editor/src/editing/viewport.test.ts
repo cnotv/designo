@@ -1,6 +1,11 @@
 import { DEFAULT_NODE_PROPERTIES, type DesignNode } from '@designo/core'
 import { describe, expect, it } from 'vitest'
-import { fitViewportToContent, getContentBounds, keepCenterOnResize } from './viewport.ts'
+import {
+  fitViewportToContent,
+  fitViewportToWidth,
+  getContentBounds,
+  keepCenterOnResize
+} from './viewport.ts'
 
 const rectangleAt = (x: number, y: number, width: number, height: number): DesignNode => ({
   ...DEFAULT_NODE_PROPERTIES,
@@ -38,6 +43,19 @@ describe('fitViewportToContent', () => {
   it('zooms out so large content fits inside the margin', () => {
     const viewport = fitViewportToContent({ x: 0, y: 0, width: 1440, height: 560 }, 800, 600, 40)
     expect(viewport.scale).toBeCloseTo(0.5)
+  })
+})
+
+describe('fitViewportToWidth', () => {
+  it('fills the width and starts at the top of a tall box', () => {
+    const viewport = fitViewportToWidth({ x: 100, y: 50, width: 400, height: 3000 }, 390, 16)
+    expect(viewport.scale).toBeCloseTo(0.895)
+    expect(viewport.offsetX).toBeCloseTo(16 - 100 * 0.895)
+    expect(viewport.offsetY).toBeCloseTo(16 - 50 * 0.895)
+  })
+
+  it('does not zoom past 100%', () => {
+    expect(fitViewportToWidth({ x: 0, y: 0, width: 100, height: 100 }, 390, 16).scale).toBe(1)
   })
 })
 

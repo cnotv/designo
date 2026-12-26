@@ -14,7 +14,7 @@ import type { DocumentSummary } from '@designo/storage'
 import { ref, type Ref } from 'vue'
 import { nextUntitledFileName } from '../editing/fileNames.ts'
 import { createNodeId } from '../lib/nodeIds.ts'
-import { createSampleDocuments } from '../samples/sampleDocuments.ts'
+import { sampleSource } from '../samples/sampleDocuments.ts'
 import { readChatTabDocuments } from './chatTabDocuments.ts'
 import type { LibraryClient } from './types.ts'
 
@@ -112,7 +112,7 @@ export const createDemoFiles = (state: {
     start: (): void => {
       const chatDocuments = Object.values(readChatTabDocuments())
       markSeen(chatDocuments)
-      documents.value = [...chatDocuments, ...createSampleDocuments()]
+      documents.value = [...chatDocuments, ...sampleSource.value()]
       open(undefined)
     },
     // The chat keeps working on its files after the list read them, so each newer chat copy

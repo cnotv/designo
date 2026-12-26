@@ -5,6 +5,11 @@ import { inject, onUnmounted, shallowRef, type App, type InjectionKey } from 'vu
 import { useCanvasInteractionStore } from '../stores/canvasInteraction.ts'
 import { useEditorStore } from '../stores/editor.ts'
 import { useFilesStore } from '../stores/files.ts'
+import {
+  createFeatureSampleDocuments,
+  createSampleDocuments,
+  sampleSource
+} from '../samples/sampleDocuments.ts'
 import { useRouteStore } from '../stores/route.ts'
 import { interceptRequests } from './storyNetwork.ts'
 import type { ServerAnswers } from './types.ts'
@@ -38,8 +43,10 @@ const logStoreActions = (pinia: Pinia): void => {
  * once the app is gone stops every store and puts the address back.
  * @param app - The story's app, before it mounts.
  * @param sampleId - The sample file the story opens, or none.
+ * @param listsMergedSample - True lists the one merged sample file, not a file per feature.
  */
-export const installStoryApp = (app: App, sampleId: unknown): void => {
+export const installStoryApp = (app: App, sampleId: unknown, listsMergedSample = false): void => {
+  sampleSource.value = listsMergedSample ? createSampleDocuments : createFeatureSampleDocuments
   const pinia = createPinia()
   const address = window.location.href
   app.use(pinia)

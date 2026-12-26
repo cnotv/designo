@@ -48,7 +48,7 @@ executable.
 - A new Pinia per story, and empty browser storage.
 - No network. A request under `/api/` gets a 404, which starts the demo with its bundled samples.
   A request to another host fails as if offline.
-- `parameters.sample` opens one of the sample files. `parameters.server` answers requests, keyed
+- `parameters.sample` opens one of the sample files. The stories list one file per feature, so they act on a whole file; `parameters.mergedSample` lists the one merged **Samples** file instead. `parameters.server` answers requests, keyed
   by method and path (`GET /api/connections`), or by full address for another host.
 
 ## Write one

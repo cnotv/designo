@@ -103,11 +103,13 @@ describe('route store', () => {
 
 describe('files store', () => {
   it('opens the file its address names and follows a switch', async () => {
-    const files = await openDemoFile('file-8b41d07a')
-    files.selectFile('file-c52e96f4')
-    await vi.waitFor(() => expect(files.activeDocument?.id).toBe('file-c52e96f4'))
-    expect(window.location.pathname).toBe('/files/file-c52e96f4')
-    expect(window.history.pushState).toHaveBeenCalledTimes(1)
+    const files = await openDemoFile()
+    const created = (await files.createFile('Other')) ?? ''
+    files.selectFile(FIRST_SAMPLE_ID)
+    await vi.waitFor(() => expect(files.activeDocument?.id).toBe(FIRST_SAMPLE_ID))
+    files.selectFile(created)
+    await vi.waitFor(() => expect(files.activeDocument?.id).toBe(created))
+    expect(window.location.pathname).toBe(`/files/${created}`)
   })
 
   it('opens a linked server file and no other', async () => {

@@ -516,9 +516,10 @@ A file can hold several pages, and the **Pages** list above the layers shows the
 canvas, the layers, selection and export all work on the page you pick; the others stay as they were.
 
 - **Switch:** click a page. The view fits the new page and the selection clears.
-- **See them all:** the **Show all pages** button lays the design pages out in a row on the
+- **See them all:** the **Show all pages** button lays the design pages out in one column, top to bottom, on the
   canvas. The view is read-only: press a layer to open its page with that layer selected, in the
-  same place on screen, or pick a page in the list. A file with more than one
+  same place on screen, or pick a page in the list. On a phone the view opens on the first page at
+  the width of the screen, so reading down the column takes a scroll and no pinch; **Zoom to fit** shows them all. A file with more than one
   page, an imported PDF included, opens on this view.
 - **Link to a page:** the address follows what shows, `/files/<id>?page=all` for every page or
   `/files/<id>?page=<page id>` for one, so a copied address opens there. A page that no longer
@@ -687,7 +688,7 @@ The Export section sits at the bottom of the properties panel.
   embedded, columns and tables, a name, email and phone number in the first lines, plain Experience,
   Education and Skills headings, text in the header or footer strip or over a picture, the title,
   author and language, and links. It is not a real ATS. Page 1 of the palette sample has one line that passes and one blurred line that fails; the
-  **Sample: CV** file is a made-up one column CV that passes every rule. An edit clears the report.
+  **CV** pages of the **Samples** file are a made-up one column CV that passes every rule. An edit clears the report.
   **Check a PDF file** reads a PDF from disk, in the browser and with no upload, and applies the
   same rules to the file itself: whether each page has text at all (a scan fails, and a scan with
   an invisible OCR layer warns), characters with no Unicode value, words with no space between

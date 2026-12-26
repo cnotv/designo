@@ -50,6 +50,21 @@ export const OpenAFile: Story = {
   }
 }
 
+// The demo's one bundled file holds every feature's sample as pages, and opens on all of them.
+export const OpenTheSampleFile: Story = {
+  parameters: { mergedSample: true },
+  play: async () => {
+    await waitFor(() => expect(listed()).toEqual(['Samples']))
+    await userEvent.click(list().getByRole('button', { name: 'Open Samples' }))
+    await expect(await screen().findByTestId('design-canvas')).toBeVisible()
+    await waitFor(() => expect(storyStores().editor.isAllPages).toBe(true))
+    const document = storyStores().files.activeDocument
+    await expect(
+      Object.values(document?.nodes ?? {}).filter((node) => node.type === 'page').length
+    ).toBeGreaterThan(15)
+  }
+}
+
 export const NewFile: Story = {
   play: async () => {
     await loaded()

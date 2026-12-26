@@ -133,3 +133,16 @@ export const PinchToZoom: Story = {
     await expect(editor.selection).toEqual([])
   }
 }
+
+// A file of many pages opens on all of them, which on a phone starts on the first page at the width
+// of the screen, so reading it takes a scroll down and no pinch.
+export const ManyPagesOpenOnTheFirstPageAtScreenWidth: Story = {
+  parameters: { sample: 'file-3f9a1c2e', mergedSample: true },
+  play: async () => {
+    await waitForCanvas('file-3f9a1c2e')
+    const { editor } = storyStores()
+    await expect(editor.isAllPages).toBe(true)
+    await expect(editor.viewport.scale).toBeGreaterThan(0.5)
+    await expect(editor.viewport.offsetY).toBeGreaterThan(0)
+  }
+}
