@@ -40,3 +40,13 @@ export const chooseOption = async (label: string, option: string | RegExp): Prom
  */
 export const pressInPanel = (name: string): Promise<void> =>
   userEvent.click(properties().getByRole('button', { name }))
+
+/**
+ * Opens the Layer section, which holds the name and the link and starts closed.
+ * @returns Once its fields are shown.
+ */
+export const openLayerSection = async (): Promise<void> => {
+  const trigger = properties().getByRole('button', { name: /^Layer/ })
+  if (trigger.getAttribute('aria-expanded') !== 'true') await userEvent.click(trigger)
+  await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'true'))
+}
