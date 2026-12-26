@@ -355,8 +355,6 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
   <section class="flex flex-col gap-2 p-2" aria-label="Properties">
     <template v-if="node">
       <NodeRoleNotice :node-id="node.id" />
-      <AlignmentControls />
-      <Separator />
       <SidebarSection is-inset title="Layer">
         <div class="flex flex-col gap-3 pb-1">
           <div class="flex flex-col gap-1.5">
@@ -384,6 +382,12 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
               Use an https:, mailto: or tel: address.
             </p>
           </div>
+        </div>
+      </SidebarSection>
+      <Separator />
+      <SidebarSection is-inset title="Position and size">
+        <div class="flex flex-col gap-3 pb-1">
+          <AlignmentControls />
           <div class="grid grid-cols-2 gap-2">
             <div v-for="field in geometryFields" :key="field.key" class="flex flex-col gap-1.5">
               <Label :for="`property-${field.key}`">{{ field.label }}</Label>
@@ -401,70 +405,34 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                 "
               />
             </div>
-            <div class="flex flex-col gap-1.5">
-              <Label for="property-opacity">Opacity %</Label>
-              <Input
-                id="property-opacity"
-                type="number"
-                min="0"
-                max="100"
-                :model-value="opacityPercent"
-                class="h-7 text-xs tabular-nums"
-                @change="updateOpacity"
-              />
-            </div>
-            <div v-if="showsCornerRadius" class="flex flex-col gap-1.5">
-              <Label for="property-corner-radius">Radius</Label>
-              <Input
-                id="property-corner-radius"
-                type="number"
-                min="0"
-                :model-value="node.cornerRadius"
-                class="h-7 text-xs tabular-nums"
-                @change="updateNumber('cornerRadius', $event, 0)"
-              />
-            </div>
-            <div v-if="node.type === 'frame'" class="flex flex-col gap-1.5">
-              <Label for="property-pdf-page">PDF page</Label>
-              <Input
-                id="property-pdf-page"
-                type="number"
-                min="1"
-                placeholder="None"
-                :model-value="node.pdfPage ?? ''"
-                class="h-7 text-xs tabular-nums"
-                @change="updatePdfPage"
-              />
-            </div>
-            <div v-if="node.type === 'frame'" class="flex flex-col gap-1.5">
-              <Label for="property-master">Master page</Label>
-              <Select
-                :model-value="node.masterId ?? NO_MASTER"
-                @update:model-value="updateMasterId"
-              >
-                <SelectTrigger id="property-master" class="h-7 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem
-                    v-for="choice in masterChoices"
-                    :key="choice.value"
-                    :value="choice.value"
-                  >
-                    {{ choice.label }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              <Toggle
-                size="sm"
-                variant="outline"
-                aria-label="Use as a master page"
-                :model-value="node.isMaster === true"
-                @update:model-value="update({ isMaster: Boolean($event) })"
-              >
-                Use as a master
-              </Toggle>
-            </div>
+          </div>
+        </div>
+      </SidebarSection>
+      <Separator />
+      <SidebarSection is-inset title="Appearance">
+        <div class="grid grid-cols-2 gap-2 pb-1">
+          <div class="flex flex-col gap-1.5">
+            <Label for="property-opacity">Opacity %</Label>
+            <Input
+              id="property-opacity"
+              type="number"
+              min="0"
+              max="100"
+              :model-value="opacityPercent"
+              class="h-7 text-xs tabular-nums"
+              @change="updateOpacity"
+            />
+          </div>
+          <div v-if="showsCornerRadius" class="flex flex-col gap-1.5">
+            <Label for="property-corner-radius">Radius</Label>
+            <Input
+              id="property-corner-radius"
+              type="number"
+              min="0"
+              :model-value="node.cornerRadius"
+              class="h-7 text-xs tabular-nums"
+              @change="updateNumber('cornerRadius', $event, 0)"
+            />
           </div>
         </div>
       </SidebarSection>
@@ -960,7 +928,51 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
 
       <template v-if="node.type === 'frame'">
         <Separator />
-        <PageSetupSection :node="node" @update="update" />
+        <PageSetupSection :node="node" @update="update">
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex flex-col gap-1.5">
+              <Label for="property-pdf-page">PDF page</Label>
+              <Input
+                id="property-pdf-page"
+                type="number"
+                min="1"
+                placeholder="None"
+                :model-value="node.pdfPage ?? ''"
+                class="h-7 text-xs tabular-nums"
+                @change="updatePdfPage"
+              />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <Label for="property-master">Master page</Label>
+              <Select
+                :model-value="node.masterId ?? NO_MASTER"
+                @update:model-value="updateMasterId"
+              >
+                <SelectTrigger id="property-master" class="h-7 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="choice in masterChoices"
+                    :key="choice.value"
+                    :value="choice.value"
+                  >
+                    {{ choice.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <Toggle
+                size="sm"
+                variant="outline"
+                aria-label="Use as a master page"
+                :model-value="node.isMaster === true"
+                @update:model-value="update({ isMaster: Boolean($event) })"
+              >
+                Use as a master
+              </Toggle>
+            </div>
+          </div>
+        </PageSetupSection>
       </template>
     </template>
 

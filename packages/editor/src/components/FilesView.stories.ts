@@ -278,3 +278,17 @@ export const NoAccountMenuWithoutSignIn: Story = {
     await expect(screen().queryByRole('button', { name: /account menu/ })).toBeNull()
   }
 }
+
+export const ThemeFromTheNavbar: Story = {
+  play: async () => {
+    await loaded()
+    await userEvent.click(screen().getByRole('button', { name: 'Theme' }))
+    await userEvent.click(await screen().findByRole('menuitemradio', { name: 'Dark' }))
+    await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(true))
+    await waitFor(() => expect(screen().queryByRole('menu')).toBeNull())
+    await userEvent.click(screen().getByRole('button', { name: 'Theme' }))
+    await userEvent.click(await screen().findByRole('menuitemradio', { name: 'Light' }))
+    await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(false))
+    await waitFor(() => expect(screen().queryByRole('menu')).toBeNull())
+  }
+}

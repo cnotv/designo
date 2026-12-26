@@ -101,6 +101,7 @@ const updateFacing = (raw: unknown): void => {
 <template>
   <SidebarSection is-inset title="Page setup">
     <div class="flex flex-col gap-2">
+      <slot />
       <div class="flex flex-col gap-1.5">
         <Label for="page-paper-size">Paper size</Label>
         <Select :model-value="selectedPaperSize" @update:model-value="applyPaperSize">

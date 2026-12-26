@@ -15,7 +15,7 @@ const COVERED_BY: Readonly<Record<string, string>> = {
   SidebarSection: 'LayersPanel.stories.ts',
   SignedInWorkspace: 'FilesView.stories.ts',
   ThemeChoices: 'EditorToolbar.stories.ts',
-  ThemeMenu: 'EditorToolbar.stories.ts',
+  ThemeMenu: 'FilesView.stories.ts',
   ToolMenu: 'DrawingTools.stories.ts'
 }
 
