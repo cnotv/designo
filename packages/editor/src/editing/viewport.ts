@@ -19,6 +19,38 @@ export const getContentBounds = (nodes: readonly DesignNode[]): Bounds | undefin
 }
 
 /**
+ * Works out a viewport that centres the content in the canvas with a margin, never zooming past
+ * the given scale.
+ * @param content - The box to show.
+ * @param canvasWidth - Canvas width in CSS pixels.
+ * @param canvasHeight - Canvas height in CSS pixels.
+ * @param margin - Space to keep around the content, in CSS pixels.
+ * @param maxScale - The largest zoom to use, where 1 is 100%.
+ * @returns The viewport.
+ */
+export const fitViewportToBounds = (
+  content: Bounds | undefined,
+  canvasWidth: number,
+  canvasHeight: number,
+  margin: number,
+  maxScale: number
+): Viewport => {
+  if (!content || content.width === 0 || content.height === 0) {
+    return { offsetX: margin, offsetY: margin, scale: 1 }
+  }
+  const scale = Math.min(
+    maxScale,
+    (canvasWidth - margin * 2) / content.width,
+    (canvasHeight - margin * 2) / content.height
+  )
+  return {
+    scale,
+    offsetX: (canvasWidth - content.width * scale) / 2 - content.x * scale,
+    offsetY: (canvasHeight - content.height * scale) / 2 - content.y * scale
+  }
+}
+
+/**
  * Works out a viewport that centres the content in the canvas with a margin, never zooming past 100%.
  * @param content - The box to show.
  * @param canvasWidth - Canvas width in CSS pixels.
@@ -31,21 +63,7 @@ export const fitViewportToContent = (
   canvasWidth: number,
   canvasHeight: number,
   margin: number
-): Viewport => {
-  if (!content || content.width === 0 || content.height === 0) {
-    return { offsetX: margin, offsetY: margin, scale: 1 }
-  }
-  const scale = Math.min(
-    1,
-    (canvasWidth - margin * 2) / content.width,
-    (canvasHeight - margin * 2) / content.height
-  )
-  return {
-    scale,
-    offsetX: (canvasWidth - content.width * scale) / 2 - content.x * scale,
-    offsetY: (canvasHeight - content.height * scale) / 2 - content.y * scale
-  }
-}
+): Viewport => fitViewportToBounds(content, canvasWidth, canvasHeight, margin, 1)
 
 /**
  * Works out a viewport that fills the canvas's width with the content and starts at its top, for a

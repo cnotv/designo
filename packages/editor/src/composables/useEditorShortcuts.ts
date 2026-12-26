@@ -146,6 +146,7 @@ const handleZoomKey = (editor: EditorStore, event: KeyboardEvent): boolean => {
   if (!event.shiftKey) return false
   if (event.code === 'Digit1') editor.zoomToFit()
   else if (event.code === 'Digit0') editor.zoomTo(1)
+  else if (event.code === 'Digit2') editor.zoomToSelection()
   else return false
   return true
 }

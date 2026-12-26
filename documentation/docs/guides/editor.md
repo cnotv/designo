@@ -127,7 +127,8 @@ it and the properties sheet shows it. Close a sheet with its close button, by sw
 with the button that opened it.
 
 - **Top bar:** **Undo** and **Redo**, the AI chat and the settings button.
-- **Settings:** **Zoom to fit**, **Share**, the theme choice and the link to Designo on GitHub sit under
+- **Settings:** the zoom items (**Zoom in**, **Zoom out**, **Zoom to fit**, **Zoom to 100%** and
+  **Zoom to selection**), **Share**, the theme choice and the link to Designo on GitHub sit under
   the settings button. The account button shows only its icon; your name and email are inside its menu.
 - **Select, move, draw:** one finger, as the mouse does. With **Hand**, one finger pans.
 - **Pan and zoom:** two fingers. Drag them to pan, spread or pinch them to zoom. A view link
@@ -262,6 +263,10 @@ The editor opens with the Hand, so a drag moves the canvas and changes nothing.
 | Polygon   | Y   | Click corner points; click the first to close it  |
 | Text      | T   | Click to place text, then type it on the canvas   |
 | Image     |     | The **Add image** button opens a file chooser     |
+
+The zoom button on the right of the toolbar shows the current zoom and opens a menu: **Zoom in**,
+**Zoom out** (steps of 25%), **Zoom to fit**, **Zoom to 100%** and **Zoom to selection**, which
+fills the canvas with the selected layers and is off while nothing is selected.
 
 The toolbar groups its tools by job, with a divider between groups: **Move** and **Hand** change how
 the pointer acts on the canvas; **Frame**, the shapes, **Text** and **Add image** add something to
@@ -750,6 +755,7 @@ same PDF through `export_pdf`, and the same code through `export_code`.
 | Scroll with the Hand     | Zoom at the pointer                                |
 | Shift 1                  | Zoom to fit                                        |
 | Shift 0                  | Zoom to 100%                                       |
+| Shift 2                  | Zoom to the selection, up to 400%                  |
 | Shift Ctrl/Cmd E         | Export again                                       |
 
 Undo covers your own edits only, never another person's or an agent's. If someone changed a layer
