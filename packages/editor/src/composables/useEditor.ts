@@ -525,7 +525,7 @@ const followPageAddress = (
 }
 
 // The rest of the editor reads the shown page as the document's root; edits go to the whole. The
-// all pages view is a read-only copy with the pages in a row, so edits are refused while it shows:
+// all pages view is a read-only copy with the pages in a column, so edits are refused while it shows:
 // the coordinates in it are not the pages' own.
 const useShownDocument = (
   wholeDocument: Readonly<Ref<DesignDocument | undefined>>,

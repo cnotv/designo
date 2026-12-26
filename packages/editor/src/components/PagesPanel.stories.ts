@@ -184,7 +184,7 @@ export const TheOnlyPageStays: Story = {
   }
 }
 
-export const AllPagesSideBySide: Story = {
+export const AllPagesStacked: Story = {
   play: async () => {
     const { first } = await addSecondPage()
     const { editor } = storyStores()
@@ -202,13 +202,13 @@ export const AllPagesSideBySide: Story = {
     await expect(all).toHaveAttribute('aria-pressed', 'true')
     await expect(editor.isAllPages).toBe(true)
     await expect(pageButton(first)).not.toHaveAttribute('aria-current')
-    // A row, 80 apart, drawn from a copy: the stored places stay.
+    // A column, 80 apart, drawn from a copy: the stored places stay.
     const stored = storyStores().files.activeDocument
     if (!stored) throw new Error('Nothing is open')
-    const [left, right] = editor.pages.map((page) => getChildren(stored, page.id))
-    const rightEdge = Math.max(...(left ?? []).map((node) => node.x + node.width))
-    const [moved] = right ?? []
-    await expect(editor.document?.nodes[moved?.id ?? '']?.x).toBe((moved?.x ?? 0) + rightEdge + 80)
+    const [top, bottom] = editor.pages.map((page) => getChildren(stored, page.id))
+    const bottomEdge = Math.max(...(top ?? []).map((node) => node.y + node.height))
+    const [moved] = bottom ?? []
+    await expect(editor.document?.nodes[moved?.id ?? '']?.y).toBe((moved?.y ?? 0) + bottomEdge + 80)
     await userEvent.click(pageButton(first))
     await expect(editor.isAllPages).toBe(false)
   }

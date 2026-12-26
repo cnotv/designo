@@ -516,7 +516,7 @@ A file can hold several pages, and the **Pages** list above the layers shows the
 canvas, the layers, selection and export all work on the page you pick; the others stay as they were.
 
 - **Switch:** click a page. The view fits the new page and the selection clears.
-- **See them all:** the **Show all pages** button lays the design pages out in a row on the
+- **See them all:** the **Show all pages** button lays the design pages out in one column, top to bottom, on the
   canvas. The view is read-only: press a layer to open its page with that layer selected, in the
   same place on screen, or pick a page in the list. A file with more than one
   page, an imported PDF included, opens on this view.
