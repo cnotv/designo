@@ -12,6 +12,8 @@ import { getMenuBlockers } from '../editing/menuBlockers.ts'
 import { useEditorStore } from '../stores/editor.ts'
 import type { EditorStore } from '../stores/types.ts'
 
+const props = defineProps<{ canRename?: boolean }>()
+const emit = defineEmits<{ rename: [] }>()
 const editor = useEditorStore()
 
 interface MenuEntry {
@@ -134,7 +136,16 @@ const isDisabled = (entry: MenuEntry): boolean =>
     <ContextMenuTrigger as-child>
       <slot />
     </ContextMenuTrigger>
-    <ContextMenuContent class="w-72">
+    <ContextMenuContent class="w-72" @close-auto-focus.prevent>
+      <template v-if="props.canRename">
+        <ContextMenuItem :disabled="editor.selection.length !== 1" @select="emit('rename')">
+          Rename
+          <ContextMenuShortcut class="tracking-normal whitespace-nowrap">{{
+            editor.selection.length === 1 ? 'Double-click' : 'Pick one layer'
+          }}</ContextMenuShortcut>
+        </ContextMenuItem>
+        <ContextMenuSeparator />
+      </template>
       <template v-for="(section, index) in MENU_SECTIONS" :key="index">
         <ContextMenuSeparator v-if="index > 0" />
         <ContextMenuItem
