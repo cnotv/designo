@@ -21,21 +21,31 @@ import { createViewLinkDocument } from './viewLinkDocument.ts'
 export const SAMPLE_FILE_ID = 'file-3f9a1c2e'
 
 const featureSamples = (): SampleSource[] => [
-  { prefix: 'palette', label: 'Palette', document: createPaletteDocument() },
-  { prefix: 'pdf', label: 'PDF print', document: createPdfDocument() },
-  { prefix: 'code', label: 'Code export', document: createCodeExportDocument() },
-  { prefix: 'shapes', label: 'Shapes', document: createShapesDocument() },
-  { prefix: 'components', label: 'Components', document: createComponentsDocument() },
-  { prefix: 'artboards', label: 'Artboards', document: createArtboardsDocument() },
-  { prefix: 'comments', label: 'Comments', document: createCommentsDocument() },
-  { prefix: 'viewlink', label: 'View link', document: createViewLinkDocument() },
-  { prefix: 'text', label: 'Text formatting', document: createTextFormattingDocument() },
-  { prefix: 'cv', label: 'CV', document: createCvDocument() },
-  { prefix: 'scratch', label: 'Scratch', document: createScratchDocument() },
-  { prefix: 'fileslist', label: 'Files list', document: createFilesListDocument() },
-  { prefix: 'brand', label: 'Brand', document: createBrandDocument() },
-  { prefix: 'themes', label: 'Themes', document: createThemesDocument() },
-  { prefix: 'overlay', label: 'Game overlay', document: createGameOverlayDocument() }
+  { prefix: 'palette', label: 'Palette', look: 'own', document: createPaletteDocument() },
+  { prefix: 'pdf', label: 'PDF print', look: 'own', document: createPdfDocument() },
+  { prefix: 'code', label: 'Code export', look: 'panel', document: createCodeExportDocument() },
+  { prefix: 'shapes', label: 'Shapes', look: 'panel', document: createShapesDocument() },
+  {
+    prefix: 'components',
+    label: 'Components',
+    look: 'panel',
+    document: createComponentsDocument()
+  },
+  { prefix: 'artboards', label: 'Artboards', look: 'own', document: createArtboardsDocument() },
+  { prefix: 'comments', label: 'Comments', look: 'panel', document: createCommentsDocument() },
+  { prefix: 'viewlink', label: 'View link', look: 'own', document: createViewLinkDocument() },
+  {
+    prefix: 'text',
+    label: 'Text formatting',
+    look: 'panel',
+    document: createTextFormattingDocument()
+  },
+  { prefix: 'cv', label: 'CV', look: 'own', document: createCvDocument() },
+  { prefix: 'scratch', label: 'Scratch', look: 'panel', document: createScratchDocument() },
+  { prefix: 'fileslist', label: 'Files list', look: 'panel', document: createFilesListDocument() },
+  { prefix: 'brand', label: 'Brand', look: 'own', document: createBrandDocument() },
+  { prefix: 'themes', label: 'Themes', look: 'own', document: createThemesDocument() },
+  { prefix: 'overlay', label: 'Game overlay', look: 'own', document: createGameOverlayDocument() }
 ]
 
 /**

@@ -13,6 +13,11 @@ export interface SampleSource {
   prefix: string
   /** Names the pages of the document in the merged file. */
   label: string
+  /**
+   * `panel` puts the page's content on the one white panel every sample shares; `own` keeps what
+   * the sample draws, for the ones whose size or ground is what they show.
+   */
+  look: 'panel' | 'own'
   document: DesignDocument
 }
 
@@ -21,6 +26,12 @@ type Remap = (id: string) => string
 // Every design page opens with the same title, in the same place, so the pages of the merged file
 // read as one set whatever each sample draws; its content moves down to make room.
 const TITLE_HEIGHT = 56
+// The title sits straight on the editor's ground, light or dark, so its grey has to read on both.
+const TITLE_INK = '#7a808a'
+const PANEL_WIDTH = 640
+const PANEL_PADDING = 40
+const PANEL_FILL = '#ffffff'
+const PANEL_RADIUS = 16
 
 const isTitled = (page: DesignNode): boolean => !page.isComponentPage
 
@@ -38,7 +49,7 @@ const titleNode = (page: DesignNode, pageId: string, order: number): DesignNode 
   text: page.name,
   fontSize: 20,
   fontWeight: 700,
-  fill: '#111111'
+  fill: TITLE_INK
 })
 
 const mapRecord = <Value>(
@@ -103,6 +114,58 @@ const withTitles = (nodes: Record<string, DesignNode>): Record<string, DesignNod
   return { ...moved, ...Object.fromEntries(titles) }
 }
 
+const contentBounds = (children: readonly DesignNode[]) => ({
+  right: Math.max(...children.map((node) => node.x + node.width)),
+  bottom: Math.max(...children.map((node) => node.y + node.height))
+})
+
+// A page of a sample that has a Background panel gets that one in the shared look; any other gets
+// one behind its content, so every such page reads as a card of the same width and corners.
+const withPanels = (
+  nodes: Record<string, DesignNode>,
+  panelPageIds: ReadonlySet<string>
+): Record<string, DesignNode> => {
+  const panels = [...panelPageIds].flatMap((pageId): [string, DesignNode][] => {
+    const content = Object.values(nodes).filter(
+      (node) => node.parentId === pageId && node.name !== 'Sample title'
+    )
+    const existing = content.find((node) => node.name === 'Background')
+    if (existing) {
+      const { bottom } = contentBounds(content)
+      return [
+        [
+          existing.id,
+          {
+            ...existing,
+            fill: PANEL_FILL,
+            cornerRadius: PANEL_RADIUS,
+            width: PANEL_WIDTH,
+            height: Math.max(existing.height, bottom + PANEL_PADDING - existing.y)
+          }
+        ]
+      ]
+    }
+    if (content.length === 0) return []
+    const { right, bottom } = contentBounds(content)
+    const panel: DesignNode = {
+      ...DEFAULT_NODE_PROPERTIES,
+      id: `${pageId}-panel`,
+      type: 'frame',
+      parentId: pageId,
+      order: Math.min(...content.map((node) => node.order)) - 1,
+      name: 'Background',
+      x: 0,
+      y: TITLE_HEIGHT,
+      width: Math.max(PANEL_WIDTH, right + PANEL_PADDING),
+      height: bottom + PANEL_PADDING - TITLE_HEIGHT,
+      fill: PANEL_FILL,
+      cornerRadius: PANEL_RADIUS
+    }
+    return [[panel.id, panel]]
+  })
+  return { ...nodes, ...Object.fromEntries(panels) }
+}
+
 const remapSource = (
   source: SampleSource,
   firstOrder: number,
@@ -121,7 +184,10 @@ const remapSource = (
   const merged = Object.fromEntries(nodeEntries)
   return {
     pageCount: pages.length,
-    nodes: withTitles(merged),
+    nodes: withPanels(
+      withTitles(merged),
+      new Set(source.look === 'panel' ? pages.filter(isTitled).map((page) => remap(page.id)) : [])
+    ),
     variables: mapRecord<DesignVariable>(source.document.variables, (id, variable) => [
       remap(id),
       { ...variable, id: remap(id) }
