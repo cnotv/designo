@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Github, Maximize, Settings, Share2 } from 'lucide-vue-next'
+import { Github, Settings, Share2 } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -10,11 +10,13 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import ThemeChoices from './ThemeChoices.vue'
+import ZoomItems from './ZoomItems.vue'
 
-// On a phone the menu also holds zoom and share, which the wide toolbar shows as buttons.
+// On a phone the menu also holds zoom and share, which the wide toolbar shows as buttons. A phone
+// has no keyboard, so this is how it reaches a readable zoom.
 defineProps<{ canShare: boolean; isCompact: boolean }>()
 const REPOSITORY_URL = 'https://github.com/cnotv/designo'
-const emit = defineEmits<{ zoomToFit: []; share: [] }>()
+const emit = defineEmits<{ share: [] }>()
 </script>
 
 <template>
@@ -24,12 +26,9 @@ const emit = defineEmits<{ zoomToFit: []; share: [] }>()
         <Settings />
       </Button>
     </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" class="w-48">
+    <DropdownMenuContent align="end" class="w-56">
       <template v-if="isCompact">
-        <DropdownMenuItem @select="emit('zoomToFit')">
-          <Maximize />
-          Zoom to fit
-        </DropdownMenuItem>
+        <ZoomItems />
         <DropdownMenuItem v-if="canShare" @select="emit('share')">
           <Share2 />
           Share

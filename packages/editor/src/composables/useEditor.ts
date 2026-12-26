@@ -74,6 +74,7 @@ import type {
   Viewport
 } from '../editing/types.ts'
 import {
+  fitViewportToBounds,
   fitViewportToContent,
   fitViewportToWidth,
   getContentBounds,
@@ -92,10 +93,13 @@ const ALL_PAGES_GAP = 80
 // Below this canvas width the all pages view opens on its first page, at the width of the screen.
 const PHONE_CANVAS_WIDTH = 768
 const PHONE_FIT_MARGIN = 16
+// A small selection fills the screen up to this zoom, where 1 is 100%, so it is readable on a phone.
+const SELECTION_MAX_SCALE = 4
 
 const useViewport = (
   document: Readonly<Ref<DesignDocument | undefined>>,
-  isAllPages: Readonly<Ref<boolean>>
+  isAllPages: Readonly<Ref<boolean>>,
+  selection: Readonly<Ref<string[]>>
 ) => {
   const viewport = ref<Viewport>({ offsetX: 0, offsetY: 0, scale: 1 })
   const canvasSize = ref({ width: 0, height: 0 })
@@ -121,9 +125,25 @@ const useViewport = (
     )
   }
 
-  const zoomTo = (scale: number): void => {
+  const zoomBy = (factor: number): void => {
     const center = { x: canvasSize.value.width / 2, y: canvasSize.value.height / 2 }
-    viewport.value = zoomAt(viewport.value, center, scale / viewport.value.scale)
+    viewport.value = zoomAt(viewport.value, center, factor)
+  }
+
+  const zoomTo = (scale: number): void => zoomBy(scale / viewport.value.scale)
+
+  const zoomToSelection = (): void => {
+    const current = document.value
+    if (!current) return
+    const selected = selection.value.flatMap((nodeId) => current.nodes[nodeId] ?? [])
+    if (selected.length === 0) return
+    viewport.value = fitViewportToBounds(
+      getContentBounds(selected),
+      canvasSize.value.width,
+      canvasSize.value.height,
+      FIT_MARGIN,
+      SELECTION_MAX_SCALE
+    )
   }
 
   // Each file is fitted the first time it shows up, once the canvas knows its size.
@@ -150,7 +170,7 @@ const useViewport = (
     viewport.value = keepCenterOnResize(viewport.value, previous, next)
   })
 
-  return { viewport, canvasSize, zoomToFit, zoomTo }
+  return { viewport, canvasSize, zoomToFit, zoomTo, zoomBy, zoomToSelection }
 }
 
 /**
@@ -587,7 +607,7 @@ export const useEditor = (files: FilesStore, measureTextBox: TextBoxMeasurer): E
   const pages = computed(() => (wholeDocument.value ? getPageNodes(wholeDocument.value) : []))
   const selection = ref<string[]>([])
   const tool = ref<Tool>('hand')
-  const { viewport, canvasSize, zoomToFit, zoomTo } = useViewport(document, isAllPages)
+  const { viewport, canvasSize, zoomToFit, ...zoom } = useViewport(document, isAllPages, selection)
   const { history, commit: commitToDocument, undo, redo } = useHistory(wholeDocument, files)
   const commit: Editor['commit'] = (operations) => !isAllPages.value && commitToDocument(operations)
   const { editingText, startTextEdit, commitTextEdit } = useTextEditing(
@@ -652,7 +672,7 @@ export const useEditor = (files: FilesStore, measureTextBox: TextBoxMeasurer): E
     undo,
     redo,
     zoomToFit,
-    zoomTo,
+    ...zoom,
     select: (nodeIds: readonly string[]) => {
       selection.value = [...nodeIds]
     },

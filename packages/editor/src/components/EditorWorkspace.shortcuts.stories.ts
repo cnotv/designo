@@ -255,9 +255,20 @@ export const ZoomKeys: Story = {
     const fitted = editor.viewport.scale
     await userEvent.keyboard('{Shift>}[Digit0]{/Shift}')
     await expect(editor.viewport.scale).toBeCloseTo(1)
-    await expect(screen().getByRole('button', { name: /zoom to fit/ })).toHaveTextContent('100%')
+    await expect(screen().getByRole('button', { name: /^Zoom/ })).toHaveTextContent('100%')
     await userEvent.keyboard('{Shift>}[Digit1]{/Shift}')
     await expect(editor.viewport.scale).toBeCloseTo(fitted)
+  }
+}
+
+export const ZoomToSelectionKey: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const { editor } = storyStores()
+    await drawRectangle({ x: 40, y: 290 }, { x: 100, y: 330 })
+    const fitted = editor.viewport.scale
+    await userEvent.keyboard('{Shift>}[Digit2]{/Shift}')
+    await expect(editor.viewport.scale).toBeGreaterThan(fitted)
   }
 }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { Maximize, Redo2, Share2, Undo2 } from 'lucide-vue-next'
+import { Redo2, Share2, Undo2 } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
@@ -17,6 +17,7 @@ import PanelToggle from './PanelToggle.vue'
 import { useRouteStore } from '../stores/route.ts'
 import ShareDialog from './ShareDialog.vue'
 import SettingsMenu from './SettingsMenu.vue'
+import ZoomMenu from './ZoomMenu.vue'
 
 const props = defineProps<{ account?: SignedInAccount }>()
 const isShareOpen = ref(false)
@@ -30,12 +31,8 @@ const isNarrow = useIsNarrow()
 const files = useFilesStore()
 const { isDemo, saveError } = storeToRefs(files)
 
-const PERCENT = 100
-
 // Without sign-in everything is already open, so only an account or the demo shares.
 const canShare = computed(() => Boolean((props.account || isDemo.value) && files.selectedFileId))
-
-const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}%`)
 </script>
 
 <template>
@@ -83,16 +80,7 @@ const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}
         >Demo: edits stay in this tab</span
       >
       <AiChatButton variant="ghost" :file-id="route.fileId" />
-      <Tooltip v-if="!isNarrow">
-        <TooltipTrigger as-child>
-          <Button variant="ghost" size="sm" @click="editor.zoomToFit">
-            <Maximize />
-            <span class="tabular-nums">{{ zoomLabel }}</span>
-            <span class="sr-only">zoom to fit</span>
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>Zoom to fit <Kbd>Shift 1</Kbd></TooltipContent>
-      </Tooltip>
+      <ZoomMenu v-if="!isNarrow" />
       <Button
         v-if="canShare && !isNarrow"
         variant="outline"
@@ -102,12 +90,7 @@ const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}
       >
         <Share2 /> Share
       </Button>
-      <SettingsMenu
-        :can-share="canShare"
-        :is-compact="isNarrow"
-        @zoom-to-fit="editor.zoomToFit"
-        @share="isShareOpen = true"
-      />
+      <SettingsMenu :can-share="canShare" :is-compact="isNarrow" @share="isShareOpen = true" />
       <ShareDialog
         v-if="canShare && files.selectedFileId"
         v-model:open="isShareOpen"

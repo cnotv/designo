@@ -1,6 +1,6 @@
 // Panning and zooming: the view changes, the document never does.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 import { userEvent } from '../testing/userEvent.ts'
 import { screenToWorld } from '../editing/viewport.ts'
 import type { Point } from '../editing/types.ts'
@@ -138,14 +138,16 @@ export const ZoomToFitAndActualSize: Story = {
     const { editor, view } = await setUp()
     await userEvent.keyboard('{Shift>}[Digit0]{/Shift}')
     await expect(editor.viewport.scale).toBeCloseTo(1)
-    await expect(
-      within(canvasElement).getByRole('button', { name: /100% zoom to fit/ })
-    ).toBeVisible()
+    await expect(within(canvasElement).getByRole('button', { name: /^Zoom 100%/ })).toBeVisible()
     await wheelAt(FROM, { x: 300, y: 300 })
     await userEvent.keyboard('{Shift>}[Digit1]{/Shift}')
     await expect(editor.viewport).toEqual(view)
     await userEvent.keyboard('{Shift>}[Digit0]{/Shift}')
-    await userEvent.click(within(canvasElement).getByRole('button', { name: /zoom to fit/ }))
+    await userEvent.click(within(canvasElement).getByRole('button', { name: /^Zoom/ }))
+    await userEvent.click(
+      await within(document.body).findByRole('menuitem', { name: /^Zoom to fit/ })
+    )
+    await waitFor(() => expect(document.body.querySelector('[role="menu"]')).toBeNull())
     await expect(editor.viewport).toEqual(view)
   }
 }

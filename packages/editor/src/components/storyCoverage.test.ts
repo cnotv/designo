@@ -16,6 +16,8 @@ const COVERED_BY: Readonly<Record<string, string>> = {
   SignedInWorkspace: 'FilesView.stories.ts',
   ThemeChoices: 'EditorToolbar.stories.ts',
   ThemeMenu: 'FilesView.stories.ts',
+  ZoomItems: 'EditorToolbar.stories.ts',
+  ZoomMenu: 'EditorToolbar.stories.ts',
   ToolMenu: 'DrawingTools.stories.ts'
 }
 

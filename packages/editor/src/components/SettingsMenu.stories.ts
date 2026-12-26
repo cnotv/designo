@@ -39,6 +39,25 @@ export const ZoomToFit: Story = {
   }
 }
 
+export const ZoomToSelection: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const { editor } = storyStores()
+    editor.select(['note'])
+    const fitted = editor.viewport.scale
+    await choose('menuitem', 'Zoom to selection')
+    await waitFor(() => expect(editor.viewport.scale).toBeGreaterThan(fitted))
+  }
+}
+
+export const ZoomToActualSize: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    await choose('menuitem', 'Zoom to 100%')
+    await waitFor(() => expect(storyStores().editor.viewport.scale).toBeCloseTo(1))
+  }
+}
+
 export const Share: Story = {
   play: async () => {
     await waitForCanvas(SAMPLES.scratch)

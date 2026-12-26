@@ -243,6 +243,10 @@ export interface Editor {
   redo: () => void
   zoomToFit: () => void
   zoomTo: (scale: number) => void
+  /** Multiplies the zoom by a factor around the middle of the canvas. */
+  zoomBy: (factor: number) => void
+  /** Fills the canvas with the selection, up to 400%; nothing when nothing is selected. */
+  zoomToSelection: () => void
 }
 
 export interface CanvasInteraction {
