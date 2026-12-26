@@ -1,6 +1,6 @@
 // Panning and zooming: the view changes, the document never does.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 import { userEvent } from '../testing/userEvent.ts'
 import { screenToWorld } from '../editing/viewport.ts'
 import type { Point } from '../editing/types.ts'
@@ -147,6 +147,7 @@ export const ZoomToFitAndActualSize: Story = {
     await userEvent.click(
       await within(document.body).findByRole('menuitem', { name: /^Zoom to fit/ })
     )
+    await waitFor(() => expect(document.body.querySelector('[role="menu"]')).toBeNull())
     await expect(editor.viewport).toEqual(view)
   }
 }
