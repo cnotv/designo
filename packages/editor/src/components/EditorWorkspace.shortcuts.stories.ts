@@ -2,6 +2,7 @@
 import { getPathContours, type DesignNode } from '@designo/core'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, spyOn, waitFor, within } from 'storybook/test'
+import { showLeftTab } from '../testing/leftTabs.ts'
 import { userEvent } from '../testing/userEvent.ts'
 import type { Point } from '../editing/types.ts'
 import { clickAt, drag, rightClickAt } from '../testing/canvasGestures.ts'
@@ -557,11 +558,13 @@ export const NothingFurtherThanTheEnd: Story = {
 
 const copyInstanceWithItsStyles = async (): Promise<void> => {
   await waitForCanvas(SAMPLES.components)
+  await showLeftTab('Pages')
   await userEvent.click(
     within(screen().getByRole('region', { name: 'Pages' })).getByRole('button', {
       name: 'Instances'
     })
   )
+  await showLeftTab('Layers')
   storyStores().editor.select(['order-button'])
   await userEvent.keyboard('{Control>}c{/Control}')
 }

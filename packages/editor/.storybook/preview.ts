@@ -66,7 +66,7 @@ const preview: Preview = {
   ],
   beforeEach: ({ parameters, globals, abortSignal }) => {
     startPace(globals.speed, abortSignal)
-    return prepareStoryEnvironment(parameters.server)
+    return prepareStoryEnvironment(parameters.server, parameters.leftTab)
   }
 }
 

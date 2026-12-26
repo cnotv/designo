@@ -2,6 +2,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, waitFor, within } from 'storybook/test'
 import { screenToWorld } from '../editing/viewport.ts'
+import { showLeftTab } from '../testing/leftTabs.ts'
 import { userEvent } from '../testing/userEvent.ts'
 import { expectUndoRedo, openDocument, selectedNode } from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
@@ -10,7 +11,7 @@ import EditorWorkspace from './EditorWorkspace.vue'
 const meta = {
   title: 'Editor/Left sidebar/Components',
   component: EditorWorkspace,
-  parameters: { sample: SAMPLES.components }
+  parameters: { sample: SAMPLES.components, leftTab: 'components' }
 } satisfies Meta<typeof EditorWorkspace>
 
 export default meta
@@ -22,11 +23,13 @@ const panel = () => within(screen().getByRole('region', { name: 'Components' }))
 // A file with several pages opens showing them all, which is read only, so a page is picked first.
 const open = async () => {
   await waitForCanvas(SAMPLES.components)
+  await showLeftTab('Pages')
   await userEvent.click(
     within(screen().getByRole('region', { name: 'Pages' })).getByRole('button', {
       name: 'Instances'
     })
   )
+  await showLeftTab('Components')
   const { editor } = storyStores()
   const [component] = editor.components
   if (!component) throw new Error('The sample has no component')
@@ -109,7 +112,7 @@ const insertFromLibrary = async () => {
 }
 
 export const InsertFromALibrary: Story = {
-  parameters: { sample: SAMPLES.scratch },
+  parameters: { sample: SAMPLES.scratch, leftTab: 'components' },
   play: async () => {
     await waitForCanvas(SAMPLES.scratch)
     const before = openDocument()
@@ -121,7 +124,7 @@ export const InsertFromALibrary: Story = {
 }
 
 export const UnlinkALibraryCopy: Story = {
-  parameters: { sample: SAMPLES.scratch },
+  parameters: { sample: SAMPLES.scratch, leftTab: 'components' },
   play: async () => {
     const { componentId, name } = await insertFromLibrary()
     const before = openDocument()

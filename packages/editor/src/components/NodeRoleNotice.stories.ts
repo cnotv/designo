@@ -2,6 +2,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, within } from 'storybook/test'
 import { nextTick } from 'vue'
+import { showLeftTab } from '../testing/leftTabs.ts'
 import { userEvent } from '../testing/userEvent.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
@@ -21,11 +22,13 @@ const properties = () => within(screen().getByRole('complementary', { name: 'Pro
 export const ComponentThenInstance: Story = {
   play: async () => {
     await waitForCanvas(SAMPLES.components)
+    await showLeftTab('Pages')
     await userEvent.click(
       within(screen().getByRole('region', { name: 'Pages' })).getByRole('button', {
         name: 'Instances'
       })
     )
+    await showLeftTab('Components')
     const { editor } = storyStores()
     const components = within(screen().getByRole('region', { name: 'Components' }))
     const [component] = editor.components
@@ -44,9 +47,11 @@ const open = async () => {
 const says = (kind: string, label: string, pick: () => string): Story => ({
   play: async () => {
     const editor = await open()
+    await showLeftTab('Pages')
     await userEvent.click(
       within(screen().getByRole('region', { name: 'Pages' })).getByRole('button', { name: kind })
     )
+    await showLeftTab('Layers')
     editor.select([pick()])
     await expect(await properties().findByText(label)).toBeVisible()
   }
@@ -103,11 +108,13 @@ export const ALibraryCopyIsReadOnly: Story = {
 export const APartInsideAnInstanceSaysNothing: Story = {
   play: async () => {
     const editor = await open()
+    await showLeftTab('Pages')
     await userEvent.click(
       within(screen().getByRole('region', { name: 'Pages' })).getByRole('button', {
         name: 'Instances'
       })
     )
+    await showLeftTab('Layers')
     editor.select(['order-button:library-button-label'])
     await nextTick()
     await expect(properties().queryByText(/^(Component|Instance) of /)).toBeNull()

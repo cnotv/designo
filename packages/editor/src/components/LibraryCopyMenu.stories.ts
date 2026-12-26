@@ -10,7 +10,7 @@ import SignedInWorkspace from './SignedInWorkspace.vue'
 const meta = {
   title: 'Editor/Left sidebar/Library copy menu',
   component: SignedInWorkspace,
-  parameters: { sample: SAMPLES.scratch }
+  parameters: { sample: SAMPLES.scratch, leftTab: 'components' }
 } satisfies Meta<typeof SignedInWorkspace>
 
 export default meta
@@ -68,7 +68,7 @@ export const AcceptAnUpdate: Story = {
 }
 
 export const TheSampleCopyTakesItsUpdate: Story = {
-  parameters: { sample: SAMPLES.components },
+  parameters: { sample: SAMPLES.components, leftTab: 'components' },
   play: async () => {
     await waitForCanvas(SAMPLES.components)
     const { editor, files } = storyStores()

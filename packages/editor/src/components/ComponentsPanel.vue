@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CircleAlert, FilePlus, Library } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
@@ -10,9 +10,11 @@ import { useFilesStore } from '../stores/files.ts'
 import ComponentList from './ComponentList.vue'
 import LibraryDialog from './LibraryDialog.vue'
 import PageList from './PageList.vue'
+import { isInSidebarTabsKey } from '../lib/sidebarTabs.ts'
 import SidebarSection from './SidebarSection.vue'
 
 const editor = useEditorStore()
+const isTabbed = inject(isInSidebarTabsKey, false)
 const files = useFilesStore()
 const isLibraryOpen = ref(false)
 const componentPages = computed(() => editor.pages.filter((page) => page.isComponentPage))
@@ -26,7 +28,11 @@ const onDesignPages = computed(() =>
 </script>
 
 <template>
-  <SidebarSection title="Components" class="max-h-56" :count="editor.components.length">
+  <SidebarSection
+    title="Components"
+    :class="!isTabbed && 'max-h-56'"
+    :count="editor.components.length"
+  >
     <template #actions>
       <Button
         variant="ghost"

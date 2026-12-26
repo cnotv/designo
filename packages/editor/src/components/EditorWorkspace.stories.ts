@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, waitFor, within } from 'storybook/test'
+import { showLeftTab } from '../testing/leftTabs.ts'
 import { userEvent } from '../testing/userEvent.ts'
 import { clickAt, clientPointAt, drag } from '../testing/canvasGestures.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
@@ -69,8 +70,10 @@ export const PickAPageThenDraw: Story = {
     await drag(START, END)
     await expect(nodeIds()).toEqual(before)
 
+    await showLeftTab('Pages')
     const pages = within(page.getByRole('region', { name: 'Pages' }))
     await userEvent.click(pages.getByRole('button', { name: 'Palette' }))
+    await showLeftTab('Layers')
     await expect(editor.isAllPages).toBe(false)
     const beforeOnPage = nodeIds()
     await userEvent.keyboard('r')

@@ -12,7 +12,7 @@ import EditorWorkspace from './EditorWorkspace.vue'
 const meta = {
   title: 'Editor/Left sidebar/Component rules',
   component: EditorWorkspace,
-  parameters: { sample: SAMPLES.scratch }
+  parameters: { sample: SAMPLES.scratch, leftTab: 'components' }
 } satisfies Meta<typeof EditorWorkspace>
 
 export default meta

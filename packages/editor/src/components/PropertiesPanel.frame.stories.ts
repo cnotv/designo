@@ -2,6 +2,7 @@
 import { applyOperations, type DesignDocument } from '@designo/core'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, waitFor, within } from 'storybook/test'
+import { showLeftTab } from '../testing/leftTabs.ts'
 import { userEvent } from '../testing/userEvent.ts'
 import { createScratchDocument } from '../samples/scratchDocument.ts'
 import { drag } from '../testing/canvasGestures.ts'
@@ -114,8 +115,10 @@ export const PickAMaster: Story = {
 const insertRepeat = async (): Promise<string> => {
   await waitForCanvas(SAMPLES.components)
   const screen = within(document.body)
+  await showLeftTab('Pages')
   const pages = within(screen.getByRole('region', { name: 'Pages' }))
   await userEvent.click(pages.getByRole('button', { name: 'Instances' }))
+  await showLeftTab('Components')
   const [component] = storyStores().editor.components
   await userEvent.click(
     screen.getByRole('button', { name: `Insert a repeat of ${component?.name}` })

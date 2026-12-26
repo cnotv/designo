@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { STATIONERY_TEMPLATES } from '@designo/core'
 import { Columns3, FilePlus, LayoutTemplate } from 'lucide-vue-next'
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 import { Button } from '@/components/ui/button'
 import { TOGGLED_ON } from '@/lib/utilities'
 import {
@@ -12,14 +12,16 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useEditorStore } from '../stores/editor.ts'
 import PageList from './PageList.vue'
+import { isInSidebarTabsKey } from '../lib/sidebarTabs.ts'
 import SidebarSection from './SidebarSection.vue'
 
 const editor = useEditorStore()
+const isTabbed = inject(isInSidebarTabsKey, false)
 const designPages = computed(() => editor.pages.filter((page) => !page.isComponentPage))
 </script>
 
 <template>
-  <SidebarSection title="Pages" class="max-h-48" :count="designPages.length">
+  <SidebarSection title="Pages" :class="!isTabbed && 'max-h-48'" :count="designPages.length">
     <template #actions>
       <div class="flex items-center">
         <Button

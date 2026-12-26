@@ -1,6 +1,7 @@
 // The editor on a phone: the bottom bar, the two sheets and one or two fingers on the canvas.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, waitFor, within } from 'storybook/test'
+import { showLeftTab } from '../testing/leftTabs.ts'
 import { userEvent } from '../testing/userEvent.ts'
 import { drag, clickAt, pinch } from '../testing/canvasGestures.ts'
 import { expectUndoRedo, nodeIds, openDocument, selectedNode } from '../testing/storyDocument.ts'
@@ -85,11 +86,11 @@ export const ActionsWithoutHover: Story = {
     await open()
     await tap('Toggle left panel')
     const panel = await screen().findByRole('dialog', { name: 'Pages and layers' })
-    const actions = [
-      ...within(panel).getAllByRole('button', { name: /^Actions for / }),
-      ...within(panel).getAllByRole('button', { name: /^Hide / })
-    ]
-    actions.forEach((button) => expect(getComputedStyle(button).opacity).toBe('1'))
+    const layerActions = within(panel).getAllByRole('button', { name: /^Hide / })
+    layerActions.forEach((button) => expect(getComputedStyle(button).opacity).toBe('1'))
+    await showLeftTab('Pages')
+    const pageActions = within(panel).getAllByRole('button', { name: /^Actions for / })
+    pageActions.forEach((button) => expect(getComputedStyle(button).opacity).toBe('1'))
     await userEvent.click(screen().getByRole('button', { name: 'Close Pages and layers' }))
     await waitFor(() => expect(sheet('Pages and layers')).toBeNull())
   }

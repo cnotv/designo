@@ -2,6 +2,7 @@
 // where it would change nothing.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, waitFor, within } from 'storybook/test'
+import { showLeftTab } from '../testing/leftTabs.ts'
 import { userEvent } from '../testing/userEvent.ts'
 import type { Point } from '../editing/types.ts'
 import { clickAt, rightClickAt } from '../testing/canvasGestures.ts'
@@ -287,11 +288,13 @@ const LABEL = 'order-button:library-button-label'
 
 const setUpInstance = async () => {
   await waitForCanvas(SAMPLES.components)
+  await showLeftTab('Pages')
   await userEvent.click(
     within(within(document.body).getByRole('region', { name: 'Pages' })).getByRole('button', {
       name: 'Instances'
     })
   )
+  await showLeftTab('Layers')
   await userEvent.keyboard('v')
   const node = nodeOf(INSTANCE)
   if (!node) throw new Error('The sample has no order button')

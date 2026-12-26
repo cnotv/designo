@@ -1,6 +1,7 @@
 // Selecting on the canvas: what a click, a marquee, a key and a double click pick.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, within } from 'storybook/test'
+import { showLeftTab } from '../testing/leftTabs.ts'
 import { userEvent } from '../testing/userEvent.ts'
 import { clickAt, doubleClickAt, drag, expectMark, moveTo } from '../testing/canvasGestures.ts'
 import { drawRectangle, nodeOf, openDocument, selectedNode } from '../testing/storyDocument.ts'
@@ -96,8 +97,10 @@ export const DoubleClickGoesIntoAComponent: Story = {
   play: async ({ canvasElement }) => {
     await waitForCanvas(SAMPLES.components)
     const { editor } = storyStores()
+    await showLeftTab('Pages')
     const pages = within(within(canvasElement).getByRole('region', { name: 'Pages' }))
     await userEvent.click(pages.getByRole('button', { name: 'Instances' }))
+    await showLeftTab('Layers')
     const instance = nodeOf('order-button')
     const label = nodeOf('order-button:library-button-label')
     if (!instance || !label) throw new Error('The sample has no order button')
