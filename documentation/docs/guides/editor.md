@@ -251,6 +251,10 @@ files to switch between and delete; they come back when the page reloads.
 
 The editor opens with the Hand, so a drag moves the canvas and changes nothing.
 
+A page with no layers shows a card in the middle of the canvas. **Add a frame** draws a 400 by 300
+frame in the middle of the view, selects it and switches to Move. **Ask AI** opens the AI chat. The
+card goes as soon as the page has a layer.
+
 | Tool      | Key | Does                                              |
 | --------- | --- | ------------------------------------------------- |
 | Move      | V   | Select, move and resize                           |

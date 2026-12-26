@@ -124,7 +124,7 @@ const selectLayer = (nodeId: string, event: MouseEvent): void => {
   >
     <ScrollArea class="min-h-0 flex-1">
       <p v-if="rows.length === 0" class="text-muted-foreground px-3 py-2">
-        Draw with the toolbar, or ask an agent through the MCP server.
+        Nothing here yet. Add a frame to start.
       </p>
       <ul class="px-1 pb-2">
         <EditorContextMenu
