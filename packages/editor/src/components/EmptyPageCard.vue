@@ -51,9 +51,9 @@ const addFrame = (): void => {
 
 <template>
   <div v-if="isEmpty" class="pointer-events-none absolute inset-0 grid place-items-center p-4">
-    <Card class="pointer-events-auto w-72 gap-3 py-5 text-center">
+    <Card class="pointer-events-auto w-80 gap-3 py-5 text-center">
       <CardHeader class="gap-1">
-        <CardTitle>Start your design</CardTitle>
+        <CardTitle class="text-base">Start your design</CardTitle>
         <CardDescription>Draw a frame to begin, or ask an agent.</CardDescription>
       </CardHeader>
       <CardContent class="flex justify-center gap-2">
