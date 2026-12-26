@@ -90,7 +90,7 @@ chat page, full screen, and signing in from it brings you back to the chat.
 
 ## Panels and files
 
-The two buttons at the ends of the top bar hide and show the left panel (files, pages and layers)
+The two buttons at the ends of the top bar hide and show the left panel (files, then the Pages, Layers and Comments tabs)
 and the right panel (properties). The canvas takes the room they leave. Each panel is toggled on
 its own, and both come back as they were.
 
@@ -410,10 +410,15 @@ shadow.
 
 ## Sidebars
 
-Every section of the two sidebars, such as Pages, Components, Layers or Export, folds and unfolds
+The left panel keeps **Files** at the top and **Components** at the foot. Between them, tabs for
+**Pages**, **Layers** and **Comments** give each list the panel's full height, with its count and
+its buttons in a header under the tabs. The open tab is remembered by the browser, and the arrow
+keys move between the tabs. A phone's sheet has the same tabs.
+
+Every other section of the sidebars, such as Components or Export, folds and unfolds
 with a click on its title. The browser remembers which ones are folded. Every title shows a count:
 files, pages, components, layers (the top level ones of the shown page), styles and comments.
-**Files**, **Styles** and **Comments** start folded; the **Files** title also names the open file. A button beside a folded title unfolds its section. Where **Files** has something to
+**Files** and **Styles** start folded; the **Files** title also names the open file. A button beside a folded title unfolds its section. Where **Files** has something to
 explain (the static demo, or no files yet), point at the icon beside its title.
 
 ## Components

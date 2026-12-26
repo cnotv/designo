@@ -1,6 +1,7 @@
 // Comments in the left sidebar, and their pins on the canvas.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, within } from 'storybook/test'
+import { showLeftTab } from '../testing/leftTabs.ts'
 import { userEvent } from '../testing/userEvent.ts'
 import { clickAt } from '../testing/canvasGestures.ts'
 import { expectUndoRedo, openDocument } from '../testing/storyDocument.ts'
@@ -20,7 +21,7 @@ const panel = () => within(within(document.body).getByRole('region', { name: 'Co
 
 const open = async (): Promise<void> => {
   await waitForCanvas(SAMPLES.scratch)
-  await userEvent.click(panel().getByRole('button', { name: /^Comments/ }))
+  await showLeftTab('Comments')
 }
 
 const comments = () => Object.values(openDocument().comments ?? {})

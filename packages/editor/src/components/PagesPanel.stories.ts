@@ -11,7 +11,7 @@ import EditorWorkspace from './EditorWorkspace.vue'
 const meta = {
   title: 'Editor/Left sidebar/Pages',
   component: EditorWorkspace,
-  parameters: { sample: SAMPLES.scratch }
+  parameters: { sample: SAMPLES.scratch, leftTab: 'pages' }
 } satisfies Meta<typeof EditorWorkspace>
 
 export default meta
@@ -296,7 +296,7 @@ export const EveryComponentPageCanGo: Story = {
 }
 
 export const AFileWithSeveralPagesKeepsItsViewInTheAddress: Story = {
-  parameters: { sample: SAMPLES.components },
+  parameters: { sample: SAMPLES.components, leftTab: 'pages' },
   play: async () => {
     await waitForCanvas(SAMPLES.components)
     const { editor } = storyStores()
@@ -309,7 +309,7 @@ export const AFileWithSeveralPagesKeepsItsViewInTheAddress: Story = {
 }
 
 export const AllPagesLeaveComponentPagesOut: Story = {
-  parameters: { sample: SAMPLES.components },
+  parameters: { sample: SAMPLES.components, leftTab: 'pages' },
   play: async () => {
     await waitForCanvas(SAMPLES.components)
     const { editor } = storyStores()

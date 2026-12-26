@@ -1,3 +1,4 @@
+import { LEFT_PANEL_TAB_STORAGE_KEY } from '../lib/sidebarTabs.ts'
 import { createPinia, disposePinia, setActivePinia, type Pinia } from 'pinia'
 import { action } from 'storybook/actions'
 import { expect, waitFor } from 'storybook/test'
@@ -72,11 +73,16 @@ export const useStoryDisposal = (): void => {
 /**
  * Empties the browser's storage and keeps requests inside the story.
  * @param answers - The server answers this story stands in for.
+ * @param leftTab - The left panel tab the story opens on, as the browser would have kept it.
  * @returns The cleanup Storybook runs after the story.
  */
-export const prepareStoryEnvironment = (answers?: ServerAnswers): (() => void) => {
+export const prepareStoryEnvironment = (
+  answers?: ServerAnswers,
+  leftTab?: string
+): (() => void) => {
   window.localStorage.clear()
   window.sessionStorage.clear()
+  if (leftTab) window.localStorage.setItem(LEFT_PANEL_TAB_STORAGE_KEY, leftTab)
   return interceptRequests(answers)
 }
 

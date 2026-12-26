@@ -6,11 +6,9 @@ import DrawingTools from './DrawingTools.vue'
 import EditorPanel from './EditorPanel.vue'
 import EditorToolbar from './EditorToolbar.vue'
 import FilesPanel from './FilesPanel.vue'
-import LayersPanel from './LayersPanel.vue'
-import PagesPanel from './PagesPanel.vue'
+import SidebarTabs from './SidebarTabs.vue'
 import ComponentsPanel from './ComponentsPanel.vue'
 import StylesPanel from './StylesPanel.vue'
-import CommentsPanel from './CommentsPanel.vue'
 import PanelToggle from './PanelToggle.vue'
 import PropertiesPanel from './PropertiesPanel.vue'
 import TextEditOverlay from './TextEditOverlay.vue'
@@ -99,13 +97,9 @@ const gridColumns = computed(
     <EditorPanel v-model:open="isLeftPanelOpen" side="left" title="Pages and layers">
       <FilesPanel />
       <Separator />
-      <PagesPanel />
+      <SidebarTabs />
       <Separator />
       <ComponentsPanel />
-      <Separator />
-      <LayersPanel />
-      <Separator />
-      <CommentsPanel />
     </EditorPanel>
 
     <main class="relative col-start-2 row-start-2 min-h-0 min-w-0">

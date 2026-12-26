@@ -2,6 +2,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, waitFor, within } from 'storybook/test'
 import { screenToWorld } from '../editing/viewport.ts'
+import { showLeftTab } from '../testing/leftTabs.ts'
 import { userEvent } from '../testing/userEvent.ts'
 import { expectUndoRedo, openDocument, selectedNode } from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
@@ -22,11 +23,13 @@ const panel = () => within(screen().getByRole('region', { name: 'Components' }))
 // A file with several pages opens showing them all, which is read only, so a page is picked first.
 const open = async () => {
   await waitForCanvas(SAMPLES.components)
+  await showLeftTab('Pages')
   await userEvent.click(
     within(screen().getByRole('region', { name: 'Pages' })).getByRole('button', {
       name: 'Instances'
     })
   )
+  await showLeftTab('Layers')
   const { editor } = storyStores()
   const [component] = editor.components
   if (!component) throw new Error('The sample has no component')
