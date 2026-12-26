@@ -687,7 +687,7 @@ The Export section sits at the bottom of the properties panel.
   embedded, columns and tables, a name, email and phone number in the first lines, plain Experience,
   Education and Skills headings, text in the header or footer strip or over a picture, the title,
   author and language, and links. It is not a real ATS. Page 1 of the palette sample has one line that passes and one blurred line that fails; the
-  **Sample: CV** file is a made-up one column CV that passes every rule. An edit clears the report.
+  **CV** pages of the **Samples** file are a made-up one column CV that passes every rule. An edit clears the report.
   **Check a PDF file** reads a PDF from disk, in the browser and with no upload, and applies the
   same rules to the file itself: whether each page has text at all (a scan fails, and a scan with
   an invisible OCR layer warns), characters with no Unicode value, words with no space between

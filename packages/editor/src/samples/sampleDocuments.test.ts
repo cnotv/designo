@@ -1,21 +1,22 @@
+import { getDesignPages } from '@designo/core'
 import { describe, expect, it } from 'vitest'
-import { createSampleDocuments } from './sampleDocuments.ts'
+import { createSampleDocuments, SAMPLE_FILE_ID } from './sampleDocuments.ts'
 
 const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
-  'Sample: palette': ['frame', 'swatch-0', 'effects-frame', 'effect-shadow'],
-  'Sample: PDF print': ['page-1', 'page-2', 'master', 'page-1-blurred', 'page-2-formatted'],
-  'Sample: code export': ['code-card', 'code-card-actions'],
-  'Sample: shapes': ['path-star', 'path-leaf', 'path-union', 'path-subtract'],
-  'Sample: components': ['library-button', 'order-button', 'brand-tag', 'button-grid'],
-  'Sample: artboards': ['front-artboard', 'back-artboard', 'card', 'back-card-2'],
-  'Sample: comments': ['comment-title-text', 'comment-box'],
-  'Sample: scratch': ['note', 'page-background'],
-  'Sample: files list': ['files-list-note', 'page-background'],
-  'Sample: brand': ['tag'],
-  'Sample: themes': ['themes-frame', 'themes-title'],
-  'Sample: game overlay': ['overlay-button', 'overlay-canvas', 'overlay-label', 'overlay-title'],
-  'Sample: text formatting': ['format-weight', 'format-style', 'format-size', 'format-family'],
-  'Sample: view link': [
+  palette: ['frame', 'swatch-0', 'effects-frame', 'effect-shadow'],
+  pdf: ['page-1', 'page-2', 'master', 'page-1-blurred', 'page-2-formatted'],
+  code: ['code-card', 'code-card-actions'],
+  shapes: ['path-star', 'path-leaf', 'path-union', 'path-subtract'],
+  components: ['library-button', 'order-button', 'brand-tag', 'button-grid'],
+  artboards: ['front-artboard', 'back-artboard', 'card', 'back-card-2'],
+  comments: ['comment-title-text', 'comment-box'],
+  scratch: ['note', 'page-background'],
+  fileslist: ['files-list-note', 'page-background'],
+  brand: ['tag'],
+  themes: ['themes-frame', 'themes-title'],
+  overlay: ['overlay-button', 'overlay-canvas', 'overlay-label', 'overlay-title'],
+  text: ['format-weight', 'format-style', 'format-size', 'format-family'],
+  viewlink: [
     'notes-link',
     'art-direction-title',
     'page-background',
@@ -24,29 +25,44 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   ]
 }
 
-describe('the bundled sample files', () => {
+describe('the bundled sample file', () => {
   const documents = createSampleDocuments()
+  const sample = documents[0]
 
-  it('are one file per feature, each with its own id and name', () => {
-    expect(new Set(documents.map((entry) => entry.id)).size).toBe(documents.length)
-    expect(new Set(documents.map((entry) => entry.name)).size).toBe(documents.length)
+  it('is one file, with the palette id', () => {
+    expect(documents).toHaveLength(1)
+    expect(sample?.id).toBe(SAMPLE_FILE_ID)
   })
 
-  it('lists the palette first', () => {
-    expect(documents[0]?.id).toBe('file-3f9a1c2e')
+  it('keeps every node under its parent, and every page without one', () => {
+    const nodes = Object.values(sample?.nodes ?? {})
+    expect(nodes.filter((node) => node.parentId !== null && !sample?.nodes[node.parentId])).toEqual(
+      []
+    )
+    expect(nodes.filter((node) => node.type === 'page' && node.parentId !== null)).toEqual([])
   })
 
   it.each(Object.entries(NODES_OF_EACH_FEATURE))(
-    '%s holds the nodes of its feature',
-    (name, ids) => {
-      const nodes = documents.find((entry) => entry.name === name)?.nodes ?? {}
-      expect(ids.filter((id) => !(id in nodes))).toEqual([])
+    'the %s feature has its nodes, prefixed',
+    (prefix, ids) => {
+      const nodes = sample?.nodes ?? {}
+      expect(ids.filter((id) => !(`${prefix}-${id}` in nodes))).toEqual([])
     }
   )
 
   it('keeps variations on pages: effects and drawn paths are not on the first page', () => {
-    const byName = (name: string) => documents.find((entry) => entry.name === name)
-    expect(byName('Sample: palette')?.nodes['effects']?.type).toBe('page')
-    expect(byName('Sample: shapes')?.nodes['paths']?.type).toBe('page')
+    expect(sample?.nodes['palette-effects']?.type).toBe('page')
+    expect(sample?.nodes['shapes-paths']?.type).toBe('page')
+    expect(sample?.rootId).toBe('palette-page')
+  })
+
+  it('gives every design page its own order', () => {
+    const orders = (sample ? getDesignPages(sample) : []).map((page) => page.order)
+    expect(new Set(orders).size).toBe(orders.length)
+  })
+
+  it('points the copied brand tag at the brand page of the same file', () => {
+    const link = Object.values(sample?.libraries ?? {})[0]
+    expect(link?.source).toEqual({ fileId: SAMPLE_FILE_ID, componentId: 'brand-tag' })
   })
 })

@@ -140,14 +140,15 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
 - **Relative imports carry the `.ts` extension**, because Vite loads its config through Node,
   which runs workspace TypeScript sources without resolving extensionless paths.
 - **Every feature and every bug fix adds a case to the demo samples.** The samples are the
-  bundled files in `packages/editor/src/samples/`, one file per feature, listed in
-  `sampleDocuments.ts`; the static demo and an empty data directory show them. Add a node to the
-  feature's file, or a new file when the feature has none, so it is tried in the running editor.
+  documents in `packages/editor/src/samples/`, one module per feature, merged by
+  `sampleDocuments.ts` into the one bundled **Samples** file, each feature's pages prefixed with its
+  name; the static demo and an empty data directory show it. Add a node to the
+  feature's module, or a new module when the feature has none, so it is tried in the running editor.
   A variation goes on its own design page, and a page that needs several layouts side by side uses
   one frame per layout. A change with nothing visible says so in the pull request instead.
-  A new feature gets its own sample file, listed in `sampleDocuments.ts` and in the sample test,
+  A new feature gets its own sample module, listed in `sampleDocuments.ts` and in the sample test,
   created in the same step as the feature and before the pull request is marked ready; never
-  tuck it into another feature's file.
+  tuck it into another feature's module.
 - **One open pull request per session.** While a session has a pull request open, every further
   request, fix or follow-up in that session goes on its branch and into it. Open another branch,
   pull request or side session from that session only when the owner asks for it or allows it

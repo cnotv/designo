@@ -1,0 +1,157 @@
+import type {
+  DesignComment,
+  DesignDocument,
+  DesignNode,
+  TextStyle,
+  DesignVariable,
+  LibraryLink
+} from '@designo/core'
+
+export interface SampleSource {
+  /** Put in front of every id of the document, so two documents never share one. */
+  prefix: string
+  /** Names the pages of the document in the merged file. */
+  label: string
+  document: DesignDocument
+}
+
+type Remap = (id: string) => string
+
+const mapRecord = <Value>(
+  record: Readonly<Record<string, Value>> | undefined,
+  mapEntry: (key: string, value: Value) => [string, Value]
+): Record<string, Value> =>
+  Object.fromEntries(Object.entries(record ?? {}).map(([key, value]) => mapEntry(key, value)))
+
+const remapNode = (
+  node: DesignNode,
+  remap: Remap,
+  pageName: string,
+  order: number
+): DesignNode => ({
+  ...node,
+  id: remap(node.id),
+  parentId: node.parentId === null ? null : remap(node.parentId),
+  ...(node.type === 'page' ? { name: pageName, order } : {}),
+  ...(node.sourceId === undefined ? {} : { sourceId: remap(node.sourceId) }),
+  ...(node.repeatOf === undefined ? {} : { repeatOf: remap(node.repeatOf) }),
+  ...(node.masterId ? { masterId: remap(node.masterId) } : {}),
+  ...(node.masterHidden ? { masterHidden: node.masterHidden.map(remap) } : {}),
+  ...(node.bindings
+    ? {
+        bindings: mapRecord(node.bindings, (property, variableId) => [property, remap(variableId)])
+      }
+    : {}),
+  ...(node.textStyleId ? { textStyleId: remap(node.textStyleId) } : {})
+})
+
+const pageNameOf = (source: SampleSource, node: DesignNode): string => {
+  const pages = Object.values(source.document.nodes).filter((entry) => entry.type === 'page')
+  return pages.length > 1 ? `${source.label}: ${node.name}` : source.label
+}
+
+const remapSource = (
+  source: SampleSource,
+  firstOrder: number,
+  remapLibrarySource: (link: LibraryLink) => LibraryLink
+) => {
+  const remap: Remap = (id) => `${source.prefix}-${id}`
+  const nodes = Object.values(source.document.nodes)
+  const pages = nodes
+    .filter((node) => node.type === 'page')
+    .toSorted((first, second) => first.order - second.order)
+  const nodeEntries = nodes.map((node): [string, DesignNode] => {
+    const position = pages.findIndex((page) => page.id === node.id)
+    const merged = remapNode(node, remap, pageNameOf(source, node), firstOrder + position)
+    return [merged.id, merged]
+  })
+  return {
+    pageCount: pages.length,
+    nodes: Object.fromEntries(nodeEntries),
+    variables: mapRecord<DesignVariable>(source.document.variables, (id, variable) => [
+      remap(id),
+      { ...variable, id: remap(id) }
+    ]),
+    textStyles: mapRecord<TextStyle>(source.document.textStyles, (id, style) => [
+      remap(id),
+      { ...style, id: remap(id) }
+    ]),
+    comments: mapRecord<DesignComment>(source.document.comments, (id, comment) => [
+      remap(id),
+      {
+        ...comment,
+        id: remap(id),
+        nodeId: comment.nodeId === null ? null : remap(comment.nodeId)
+      }
+    ]),
+    libraries: mapRecord<LibraryLink>(source.document.libraries, (id, link) => [
+      remap(id),
+      remapLibrarySource(link)
+    ])
+  }
+}
+
+const merged = <Value>(records: readonly Record<string, Value>[]): Record<string, Value> =>
+  Object.assign({}, ...records)
+
+const orNothing = <Value>(
+  record: Record<string, Value>
+): Readonly<Record<string, Value>> | undefined =>
+  Object.keys(record).length > 0 ? record : undefined
+
+/**
+ * Puts several documents into one, each of its pages becoming a page of the result. Every id gets the
+ * document's prefix, so nothing collides; a library link to one of the merged files points at the
+ * merged file instead.
+ * @param identity - Id and name of the merged document.
+ * @param identity.id - Id of the merged document.
+ * @param identity.name - Name of the merged document.
+ * @param sources - The documents to merge, in page order.
+ * @returns The merged document, which opens on the first page of the first source.
+ */
+export const mergeDocumentsAsPages = (
+  identity: { id: string; name: string },
+  sources: readonly SampleSource[]
+): DesignDocument => {
+  const prefixOfFile = new Map(sources.map((source) => [source.document.id, source.prefix]))
+  const remapLibrarySource = (link: LibraryLink): LibraryLink => {
+    const prefix = prefixOfFile.get(link.source.fileId)
+    return prefix === undefined
+      ? link
+      : {
+          ...link,
+          source: {
+            ...link.source,
+            fileId: identity.id,
+            componentId: `${prefix}-${link.source.componentId}`
+          }
+        }
+  }
+  const remapped = sources.reduce<{
+    parts: ReturnType<typeof remapSource>[]
+    nextOrder: number
+  }>(
+    (state, source) => {
+      const part = remapSource(source, state.nextOrder, remapLibrarySource)
+      return { parts: [...state.parts, part], nextOrder: state.nextOrder + part.pageCount }
+    },
+    { parts: [], nextOrder: 0 }
+  ).parts
+  const first = sources[0]
+  if (!first) throw new Error('There is nothing to merge')
+  const variables = orNothing(merged(remapped.map((part) => part.variables)))
+  const textStyles = orNothing(merged(remapped.map((part) => part.textStyles)))
+  const comments = orNothing(merged(remapped.map((part) => part.comments)))
+  const libraries = orNothing(merged(remapped.map((part) => part.libraries)))
+  return {
+    formatVersion: first.document.formatVersion,
+    id: identity.id,
+    name: identity.name,
+    ...(variables ? { variables } : {}),
+    ...(textStyles ? { textStyles } : {}),
+    ...(comments ? { comments } : {}),
+    ...(libraries ? { libraries } : {}),
+    rootId: `${first.prefix}-${first.document.rootId}`,
+    nodes: merged(remapped.map((part) => part.nodes))
+  }
+}

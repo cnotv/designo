@@ -30,7 +30,9 @@ Reflect.set(
 // A CI runner draws slower than a laptop: a dialog can take more than the default second to leave.
 configure({ asyncUtilTimeout: 5000 })
 
-setup((app, context) => installStoryApp(app, context?.parameters.sample))
+setup((app, context) =>
+  installStoryApp(app, context?.parameters.sample, context?.parameters.mergedSample === true)
+)
 
 const preview: Preview = {
   // How fast a story plays for whoever watches it. The checks ignore it and run at once.
