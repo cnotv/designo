@@ -31,7 +31,7 @@ const activeTab = computed({
 <template>
   <Tabs v-model="activeTab" class="flex min-h-0 flex-1 flex-col gap-0">
     <TabsList class="mx-2 my-1 w-auto shrink-0" aria-label="Left panel">
-      <TabsTrigger v-for="tab in TABS" :key="tab.value" :value="tab.value" class="px-1">
+      <TabsTrigger v-for="tab in TABS" :key="tab.value" :value="tab.value" class="px-1 text-xs">
         {{ tab.label }}
       </TabsTrigger>
     </TabsList>
