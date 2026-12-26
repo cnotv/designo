@@ -38,7 +38,7 @@ const isOpen = useLocalStorage(
       "
     >
       <h2 class="flex min-w-0 items-center gap-1 text-xs font-semibold">
-        <span class="sr-only">{{ title }}</span>
+        <span class="text-muted-foreground">{{ title }}</span>
         <Badge v-if="count !== undefined" variant="secondary">{{ count }}</Badge>
         <span v-if="detail" class="text-foreground truncate font-normal">{{ detail }}</span>
       </h2>
