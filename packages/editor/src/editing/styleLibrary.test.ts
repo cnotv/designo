@@ -39,3 +39,30 @@ describe('applying to a node', () => {
     expect(listTextStyles(one).map((style) => style.id)).toEqual(['s1'])
   })
 })
+
+describe('making a text style from a text', () => {
+  it('copies the outline and shadow of an outlined text', () => {
+    const outlined = run(base, [
+      {
+        kind: 'update',
+        id: 'label',
+        patch: {
+          stroke: '#111111',
+          strokeWidth: 2,
+          shadow: { x: 2, y: 3, blur: 0, color: '#111111' }
+        }
+      }
+    ])
+    const made = run(outlined, createNewTextStyleOperations(outlined, 'label', 's1'))
+    expect(made.textStyles?.['s1']).toMatchObject({
+      stroke: '#111111',
+      strokeWidth: 2,
+      shadow: { x: 2, y: 3, blur: 0, color: '#111111' }
+    })
+  })
+
+  it('leaves stroke and shadow out for a plain text', () => {
+    const made = run(base, createNewTextStyleOperations(base, 'label', 's1'))
+    expect(made.textStyles?.['s1']).not.toHaveProperty('shadow')
+  })
+})

@@ -189,6 +189,55 @@ describe('text styles', () => {
     expect(changed.nodes['label']?.styleOverrides).toEqual(['fontSize'])
   })
 
+  it('gives every text of a style its outline and shadow', () => {
+    const outlined = unwrap(
+      applyOperations(styledDocument(), [
+        {
+          kind: 'setTextStyle',
+          style: {
+            ...bodyStyle.style,
+            stroke: '#111111',
+            strokeWidth: 2,
+            shadow: { x: 2, y: 3, blur: 0, color: '#111111' }
+          }
+        }
+      ])
+    )
+    const label = outlined.nodes['label']
+    expect([label?.stroke, label?.strokeWidth, label?.shadow]).toEqual([
+      '#111111',
+      2,
+      { x: 2, y: 3, blur: 0, color: '#111111' }
+    ])
+  })
+
+  it('keeps the stroke and shadow of a text when its style sets none', () => {
+    const own = unwrap(
+      applyOperations(styledDocument(), [
+        { kind: 'update', id: 'label', patch: { stroke: '#ff0000', strokeWidth: 4 } }
+      ])
+    )
+    expect([own.nodes['label']?.stroke, own.nodes['label']?.strokeWidth]).toEqual(['#ff0000', 4])
+  })
+
+  it('keeps a stroke width the text sets itself over the style', () => {
+    const changed = unwrap(
+      applyOperations(styledDocument(), [
+        { kind: 'setTextStyle', style: { ...bodyStyle.style, stroke: '#111111', strokeWidth: 2 } },
+        { kind: 'update', id: 'label', patch: { strokeWidth: 5 } },
+        { kind: 'setTextStyle', style: { ...bodyStyle.style, stroke: '#111111', strokeWidth: 3 } }
+      ])
+    )
+    expect(changed.nodes['label']?.strokeWidth).toBe(5)
+  })
+
+  it('refuses a negative stroke width in a style', () => {
+    const result = applyOperations(createDocument('file', 'File', 'page'), [
+      { kind: 'setTextStyle', style: { ...bodyStyle.style, strokeWidth: -1 } }
+    ])
+    expect(result.ok).toBe(false)
+  })
+
   it('stops following the style when it is removed from the node', () => {
     const detached = unwrap(
       applyOperations(styledDocument(), [

@@ -48,7 +48,8 @@ const checkVariable = (variable: DesignVariable): string | undefined => {
 }
 
 const checkTextStyle = (style: TextStyle): string | undefined =>
-  (['fontSize', 'fontWeight', 'lineHeight', 'letterSpacing'] as const)
+  (['fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'strokeWidth'] as const)
+    .filter((property) => style[property] !== undefined)
     .map((property) => checkInRange(`Text style ${style.id}`, property, style[property]))
     .find((problem) => problem !== undefined)
 
@@ -106,7 +107,10 @@ const resolvedProperties = (document: DesignDocument, node: DesignNode): Partial
   const style = node.textStyleId ? document.textStyles?.[node.textStyleId] : undefined
   const fromStyle = style
     ? TEXT_STYLE_PROPERTIES.filter(
-        (property) => !instanceOverrides.has(property) && !styleOverrides.has(property)
+        (property) =>
+          !instanceOverrides.has(property) &&
+          !styleOverrides.has(property) &&
+          style[property] !== undefined
       ).map((property) => [property, style[property]] as const)
     : []
   const fromVariables = Object.entries(node.bindings ?? {})

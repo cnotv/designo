@@ -342,7 +342,15 @@ export interface DesignVariable {
 }
 
 /** The properties a text style sets. */
-export type TextStyleProperties = Pick<DesignNodeProperties, (typeof TEXT_STYLE_PROPERTIES)[number]>
+export type TextStyleProperties = Pick<
+  DesignNodeProperties,
+  Exclude<(typeof TEXT_STYLE_PROPERTIES)[number], 'stroke' | 'strokeWidth' | 'shadow'>
+> & {
+  /** The outline colour; a text the style leaves it out of keeps its own. */
+  stroke?: string
+  strokeWidth?: number
+  shadow?: NonNullable<DesignNodeProperties['shadow']>
+}
 
 /** A named bundle of type settings that text nodes reference. */
 export interface TextStyle extends TextStyleProperties {
