@@ -43,8 +43,10 @@ export const SettingsHoldsThemeAndSource: Story = {
     await waitForCanvas(SAMPLES.scratch)
     await expect(screen().queryByRole('button', { name: 'Theme' })).toBeNull()
     await userEvent.click(button('Settings'))
-    await expect(await screen().findByRole('menuitemradio', { name: 'Dark' })).toBeVisible()
-    await expect(screen().getByRole('menuitem', { name: 'Designo on GitHub' })).toBeVisible()
+    const dark = await screen().findByRole('menuitemradio', { name: 'Dark' })
+    await waitFor(() => expect(dark).toBeVisible())
+    const source = screen().getByRole('menuitem', { name: 'Designo on GitHub' })
+    await waitFor(() => expect(source).toBeVisible())
     await userEvent.keyboard('{Escape}')
     await gone('menu')
   }
