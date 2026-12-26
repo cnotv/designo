@@ -102,6 +102,9 @@ the list, as the browser's back button does. While the list shows, no file is lo
 lets go of the open file, its history and its selection. Pictures are drawn on the server and drawn
 again only after a file changes; in the demo without a server, the browser draws them.
 
+The open file's name also sits in the top bar as a field, on a phone too. Type a new name and press
+Enter, or tap away, to keep it; Escape puts the old name back, and a blank name is refused.
+
 The list has its own top bar, without the drawing tools:
 
 - **New file** creates an empty file with one page and opens it. It starts as `Untitled`, or
