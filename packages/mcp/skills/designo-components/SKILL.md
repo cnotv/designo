@@ -52,22 +52,23 @@ A sheet of 18 gift tags that differ only by name is one `Tag` component, 18 `cre
 operations at computed `x`, `y`, and one text override each. It is never 18 frames with 4 children
 each.
 
-| Web or app concept           | In Designo                                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------------------------- |
-| Design token (colour)        | `setVariable`, then `bindings` on nodes, so one change reaches all                          |
-| Type scale, text style       | `setTextStyle`, then `textStyleId` on texts                                                 |
-| Spacing and size scale       | Pick a base unit (4 or 8 pt) and use only its multiples; write it on the style page         |
-| Component                    | A frame with `isComponent` on a component page                                              |
-| Instance with props          | `createInstance`, content in overrides (`<instance id>:<node id>`)                          |
-| Many of the same part        | A layout frame with `repeatOf` and `repeatCount`: one layer, not N `createInstance` calls   |
-| Variant                      | A sibling component named `Tag / Birthday`, `Tag / Plain`; never a copied instance detached |
-| Atoms, molecules, organisms  | Components hold no components, so compose on the page: a layout frame filled with instances |
-| Flex row or column, gap      | A frame with `layoutMode`, gap and `fill` sizing instead of hand placed `x`, `y`            |
-| Grid                         | Rows of layout frames, or computed `x`, `y` from column and row index with one fixed gutter |
-| Layout template              | A master page (`isMaster`, `masterId`) for footer, folio and anything on every page         |
-| Content apart from structure | Names and text live in overrides or a list you loop over, never in a redrawn layout         |
-| Shared library               | `import_component` from another file; `setSharedLibrary` to publish (only when asked)       |
-| Style guide page             | One page naming the variables, text styles and components, so the next agent finds them     |
+| Web or app concept           | In Designo                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| Design token (colour)        | `setVariable`, then `bindings` on nodes, so one change reaches all                           |
+| Type scale, text style       | `setTextStyle`, then `textStyleId` on texts                                                  |
+| Outlined or shadowed text    | `stroke`, `strokeWidth` and `shadow` in the same `setTextStyle`, never repeated on each text |
+| Spacing and size scale       | Pick a base unit (4 or 8 pt) and use only its multiples; write it on the style page          |
+| Component                    | A frame with `isComponent` on a component page                                               |
+| Instance with props          | `createInstance`, content in overrides (`<instance id>:<node id>`)                           |
+| Many of the same part        | A layout frame with `repeatOf` and `repeatCount`: one layer, not N `createInstance` calls    |
+| Variant                      | A sibling component named `Tag / Birthday`, `Tag / Plain`; never a copied instance detached  |
+| Atoms, molecules, organisms  | Components hold no components, so compose on the page: a layout frame filled with instances  |
+| Flex row or column, gap      | A frame with `layoutMode`, gap and `fill` sizing instead of hand placed `x`, `y`             |
+| Grid                         | Rows of layout frames, or computed `x`, `y` from column and row index with one fixed gutter  |
+| Layout template              | A master page (`isMaster`, `masterId`) for footer, folio and anything on every page          |
+| Content apart from structure | Names and text live in overrides or a list you loop over, never in a redrawn layout          |
+| Shared library               | `import_component` from another file; `setSharedLibrary` to publish (only when asked)        |
+| Style guide page             | One page naming the variables, text styles and components, so the next agent finds them      |
 
 ## Repetition check
 

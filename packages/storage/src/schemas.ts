@@ -468,11 +468,14 @@ export const textStyleSchema = z
     fontWeight: z.number().min(MIN_FONT_WEIGHT).max(MAX_FONT_WEIGHT),
     fontStyle: z.enum(FONT_STYLES),
     lineHeight: z.number().min(MIN_LINE_HEIGHT).max(MAX_LINE_HEIGHT),
-    letterSpacing: z.number().min(MIN_LETTER_SPACING).max(MAX_LETTER_SPACING)
+    letterSpacing: z.number().min(MIN_LETTER_SPACING).max(MAX_LETTER_SPACING),
+    stroke: hexColorSchema.optional(),
+    strokeWidth: z.number().min(0).optional(),
+    shadow: shadowSchema.unwrap().optional()
   })
   .strict()
   .describe(
-    'A named bundle of type settings that a text follows through its `textStyleId`. lineHeight and letterSpacing are multiples of fontSize.'
+    'A named bundle of type settings that a text follows through its `textStyleId`. lineHeight and letterSpacing are multiples of fontSize. stroke, strokeWidth and shadow are optional: a text follows the ones the style sets and keeps its own for the rest.'
   )
 
 // The same limit core enforces when a comment is set.

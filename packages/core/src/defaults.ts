@@ -123,5 +123,8 @@ export const TEXT_STYLE_PROPERTIES = [
   'fontWeight',
   'fontStyle',
   'lineHeight',
-  'letterSpacing'
+  'letterSpacing',
+  'stroke',
+  'strokeWidth',
+  'shadow'
 ] as const

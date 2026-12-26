@@ -77,7 +77,9 @@ export const createNewTextStyleOperations = (
   const node = document.nodes[nodeId]
   if (node?.type !== 'text') return []
   const settings = Object.fromEntries(
-    TEXT_STYLE_PROPERTIES.map((property) => [property, node[property]])
+    TEXT_STYLE_PROPERTIES.map((property) => [property, node[property]]).filter(
+      ([, value]) => value !== null && value !== undefined
+    )
   ) as Pick<TextStyle, (typeof TEXT_STYLE_PROPERTIES)[number]>
   const name = firstFreeName(
     'Text style',
