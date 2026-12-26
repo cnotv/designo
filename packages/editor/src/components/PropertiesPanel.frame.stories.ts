@@ -118,7 +118,7 @@ const insertRepeat = async (): Promise<string> => {
   await showLeftTab('Pages')
   const pages = within(screen.getByRole('region', { name: 'Pages' }))
   await userEvent.click(pages.getByRole('button', { name: 'Instances' }))
-  await showLeftTab('Layers')
+  await showLeftTab('Components')
   const [component] = storyStores().editor.components
   await userEvent.click(
     screen.getByRole('button', { name: `Insert a repeat of ${component?.name}` })

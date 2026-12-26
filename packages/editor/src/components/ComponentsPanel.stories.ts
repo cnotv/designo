@@ -11,7 +11,7 @@ import EditorWorkspace from './EditorWorkspace.vue'
 const meta = {
   title: 'Editor/Left sidebar/Components',
   component: EditorWorkspace,
-  parameters: { sample: SAMPLES.components }
+  parameters: { sample: SAMPLES.components, leftTab: 'components' }
 } satisfies Meta<typeof EditorWorkspace>
 
 export default meta
@@ -29,7 +29,7 @@ const open = async () => {
       name: 'Instances'
     })
   )
-  await showLeftTab('Layers')
+  await showLeftTab('Components')
   const { editor } = storyStores()
   const [component] = editor.components
   if (!component) throw new Error('The sample has no component')
@@ -112,7 +112,7 @@ const insertFromLibrary = async () => {
 }
 
 export const InsertFromALibrary: Story = {
-  parameters: { sample: SAMPLES.scratch },
+  parameters: { sample: SAMPLES.scratch, leftTab: 'components' },
   play: async () => {
     await waitForCanvas(SAMPLES.scratch)
     const before = openDocument()
@@ -124,7 +124,7 @@ export const InsertFromALibrary: Story = {
 }
 
 export const UnlinkALibraryCopy: Story = {
-  parameters: { sample: SAMPLES.scratch },
+  parameters: { sample: SAMPLES.scratch, leftTab: 'components' },
   play: async () => {
     const { componentId, name } = await insertFromLibrary()
     const before = openDocument()

@@ -43,14 +43,12 @@ export const ChooseATab: Story = {
   }
 }
 
-export const ComponentsStayBelowTheTabs: Story = {
+export const ComponentsIsATab: Story = {
   play: async () => {
     await waitForCanvas(SAMPLES.scratch)
-    const components = screen().getByRole('region', { name: 'Components' })
-    await showLeftTab('Comments')
-    await expect(components).toBeVisible()
-    const tabsBottom = tab('Comments').getBoundingClientRect().bottom
-    await expect(components.getBoundingClientRect().top).toBeGreaterThan(tabsBottom)
+    await showLeftTab('Components')
+    await expect(screen().getByRole('region', { name: 'Components' })).toBeVisible()
+    await expect(screen().queryByRole('region', { name: 'Layers' })).toBeNull()
   }
 }
 
@@ -76,7 +74,7 @@ export const ArrowKeysMoveBetweenTabs: Story = {
 export const TargetsAreTouchSized: Story = {
   play: async () => {
     await waitForCanvas(SAMPLES.scratch)
-    ;['Pages', 'Layers', 'Comments'].forEach((name) => {
+    ;['Pages', 'Layers', 'Comments', 'Components'].forEach((name) => {
       expect(tab(name).getBoundingClientRect().height).toBeGreaterThanOrEqual(MINIMUM_TOUCH_TARGET)
     })
   }

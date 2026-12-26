@@ -28,7 +28,7 @@ export const ComponentThenInstance: Story = {
         name: 'Instances'
       })
     )
-    await showLeftTab('Layers')
+    await showLeftTab('Components')
     const { editor } = storyStores()
     const components = within(screen().getByRole('region', { name: 'Components' }))
     const [component] = editor.components

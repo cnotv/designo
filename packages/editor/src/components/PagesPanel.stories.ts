@@ -3,6 +3,7 @@ import { STATIONERY_TEMPLATES } from '@designo/core'
 import { getChildren, getDesignPages } from '@designo/core'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, waitFor, within } from 'storybook/test'
+import { showLeftTab } from '../testing/leftTabs.ts'
 import { userEvent } from '../testing/userEvent.ts'
 import { expectUndoRedo, openDocument } from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
@@ -270,10 +271,12 @@ const isEntryDisabled = async (page: string, item: string): Promise<boolean> => 
 export const ComponentPagesKeepToTheirOwnSection: Story = {
   play: async () => {
     const { first, second } = await addSecondPage()
+    await showLeftTab('Components')
     const components = within(screen().getByRole('region', { name: 'Components' }))
     await userEvent.click(components.getByRole('button', { name: 'Add component page' }))
     await expect(pageNames()).toContain('Components 1')
     await expect(await isEntryDisabled('Components 1', 'Move earlier')).toBe(true)
+    await showLeftTab('Pages')
     await userEvent.click(pages().getByRole('button', { name: 'Add page' }))
     const added = activeName() ?? ''
     await chooseFrom(`Actions for ${added}`, 'Move earlier')
@@ -286,10 +289,17 @@ export const EveryComponentPageCanGo: Story = {
   play: async () => {
     await waitForCanvas(SAMPLES.scratch)
     const [name = ''] = pageNames()
+    await showLeftTab('Components')
     const components = within(screen().getByRole('region', { name: 'Components' }))
     await userEvent.click(components.getByRole('button', { name: 'Add component page' }))
+    await showLeftTab('Pages')
     await expect(await isEntryDisabled(name, 'Delete')).toBe(true)
-    await userEvent.click(components.getByRole('button', { name: 'Actions for Components 1' }))
+    await showLeftTab('Components')
+    await userEvent.click(
+      within(screen().getByRole('region', { name: 'Components' })).getByRole('button', {
+        name: 'Actions for Components 1'
+      })
+    )
     await userEvent.click(await screen().findByRole('menuitem', { name: 'Delete' }))
     await expect(pageNames()).toEqual([name])
   }
