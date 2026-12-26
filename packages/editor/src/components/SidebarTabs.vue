@@ -3,7 +3,6 @@ import { useLocalStorage } from '@vueuse/core'
 import { computed, provide } from 'vue'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { isInSidebarTabsKey, LEFT_PANEL_TAB_STORAGE_KEY } from '../lib/sidebarTabs.ts'
-import CommentsPanel from './CommentsPanel.vue'
 import ComponentsPanel from './ComponentsPanel.vue'
 import LayersPanel from './LayersPanel.vue'
 import PagesPanel from './PagesPanel.vue'
@@ -12,7 +11,6 @@ import PagesPanel from './PagesPanel.vue'
 const TABS = [
   { value: 'pages', label: 'Pages' },
   { value: 'layers', label: 'Layers' },
-  { value: 'comments', label: 'Comments' },
   { value: 'components', label: 'Components' }
 ] as const
 const DEFAULT_TAB = 'layers'
@@ -31,13 +29,12 @@ const activeTab = computed({
 <template>
   <Tabs v-model="activeTab" class="flex min-h-0 flex-1 flex-col gap-0">
     <TabsList class="mx-2 my-1 w-auto shrink-0" aria-label="Left panel">
-      <TabsTrigger v-for="tab in TABS" :key="tab.value" :value="tab.value" class="px-1 text-xs">
+      <TabsTrigger v-for="tab in TABS" :key="tab.value" :value="tab.value" class="px-1">
         {{ tab.label }}
       </TabsTrigger>
     </TabsList>
     <TabsContent value="pages" class="flex min-h-0 flex-col"><PagesPanel /></TabsContent>
     <TabsContent value="layers" class="flex min-h-0 flex-col"><LayersPanel /></TabsContent>
-    <TabsContent value="comments" class="flex min-h-0 flex-col"><CommentsPanel /></TabsContent>
     <TabsContent value="components" class="flex min-h-0 flex-col">
       <ComponentsPanel />
     </TabsContent>

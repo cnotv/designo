@@ -90,7 +90,7 @@ chat page, full screen, and signing in from it brings you back to the chat.
 
 ## Panels and files
 
-The two buttons at the ends of the top bar hide and show the left panel (files, then the Pages, Layers, Comments and Components tabs)
+The two buttons at the ends of the top bar hide and show the left panel (files, then the Pages, Layers and Components tabs)
 and the right panel (properties). The canvas takes the room they leave. Each panel is toggled on
 its own, and both come back as they were.
 
@@ -410,10 +410,11 @@ shadow.
 
 ## Sidebars
 
-The left panel keeps **Files** at the top. Under it, tabs for **Pages**, **Layers**, **Comments**
-and **Components** give each list the panel's full height, with its count and its buttons in a
-header under the tabs. The open tab is remembered by the browser, and the arrow keys move between
-the tabs. A phone's sheet has the same tabs.
+The left panel keeps **Files** at the top. Under it, tabs for **Pages**, **Layers** and
+**Components** give each list the panel's full height, with its count and its buttons in a header
+under the tabs. The open tab is remembered by the browser, and the arrow keys move between the
+tabs. **Comments** stays a section folded at the foot of the panel, with its count showing. A
+phone's sheet has the same tabs and the same folded row.
 
 Every other section of the sidebars, such as Export or Styles, folds and unfolds
 with a click on its title. The browser remembers which ones are folded. Every title shows a count:
@@ -781,7 +782,7 @@ requests until it comes back.
 
 ## Comments
 
-The **Comments** panel, under Styles, lists the open comments, numbered oldest first, and the
+The **Comments** panel, folded at the foot of the left panel, lists the open comments, numbered oldest first, and the
 coloured dots beside its title are the others on the file. Type in the box and press Enter to add
 one: it is pinned to the top right corner of the first selected layer, and follows it, or to the
 middle of the view when nothing is selected. Pins show on the canvas with their number; hover a

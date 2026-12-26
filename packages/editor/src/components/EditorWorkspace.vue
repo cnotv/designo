@@ -6,6 +6,7 @@ import DrawingTools from './DrawingTools.vue'
 import EditorPanel from './EditorPanel.vue'
 import EditorToolbar from './EditorToolbar.vue'
 import FilesPanel from './FilesPanel.vue'
+import CommentsPanel from './CommentsPanel.vue'
 import SidebarTabs from './SidebarTabs.vue'
 import StylesPanel from './StylesPanel.vue'
 import PanelToggle from './PanelToggle.vue'
@@ -75,7 +76,7 @@ const sideColumn = (isOpen: boolean, width: string): string =>
   isOpen && !isNarrow.value ? width : '0px'
 const gridColumns = computed(
   () =>
-    `${sideColumn(isLeftPanelOpen.value, '272px')} minmax(0, 1fr) ${sideColumn(isRightPanelOpen.value, '260px')}`
+    `${sideColumn(isLeftPanelOpen.value, '240px')} minmax(0, 1fr) ${sideColumn(isRightPanelOpen.value, '260px')}`
 )
 </script>
 
@@ -97,6 +98,8 @@ const gridColumns = computed(
       <FilesPanel />
       <Separator />
       <SidebarTabs />
+      <Separator />
+      <CommentsPanel />
     </EditorPanel>
 
     <main class="relative col-start-2 row-start-2 min-h-0 min-w-0">

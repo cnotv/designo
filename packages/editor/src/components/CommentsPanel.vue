@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Check, MessageSquarePlus, Trash2 } from 'lucide-vue-next'
-import { computed, inject, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { createComment, getCommentPins } from '../editing/presence.ts'
@@ -8,11 +8,9 @@ import { screenToWorld } from '../editing/viewport.ts'
 import { createNodeId } from '../lib/nodeIds.ts'
 import { useEditorStore } from '../stores/editor.ts'
 import { useFilesStore } from '../stores/files.ts'
-import { isInSidebarTabsKey } from '../lib/sidebarTabs.ts'
 import SidebarSection from './SidebarSection.vue'
 
 const editor = useEditorStore()
-const isTabbed = inject(isInSidebarTabsKey, false)
 const files = useFilesStore()
 const draft = ref('')
 
@@ -73,7 +71,7 @@ const remove = (commentId: string): void => {
         />
       </ul>
     </template>
-    <ol :class="['flex flex-col gap-1 overflow-y-auto px-2 pb-2', !isTabbed && 'max-h-56']">
+    <ol class="flex max-h-56 flex-col gap-1 overflow-y-auto px-2 pb-2">
       <li
         v-for="pin in openComments"
         :key="pin.comment.id"

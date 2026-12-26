@@ -1,4 +1,4 @@
-// The left panel's tabs: Pages, Layers and Comments each get the panel's full height.
+// The left panel's tabs: Pages, Layers and Components each get the panel's full height, and Comments stays folded below them.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, waitFor, within } from 'storybook/test'
 import { LEFT_PANEL_TAB_STORAGE_KEY } from '../lib/sidebarTabs.ts'
@@ -27,7 +27,19 @@ export const LayersOpenFirst: Story = {
     await expect(tab('Layers')).toHaveAttribute('aria-selected', 'true')
     await expect(screen().getByRole('region', { name: 'Layers' })).toBeVisible()
     await expect(screen().queryByRole('region', { name: 'Pages' })).toBeNull()
-    await expect(screen().queryByRole('region', { name: 'Comments' })).toBeNull()
+  }
+}
+
+export const CommentsStayFoldedBelowTheTabs: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const comments = screen().getByRole('region', { name: 'Comments' })
+    await expect(within(comments).getByRole('button', { name: /^Comments/ })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    )
+    await showLeftTab('Pages')
+    await expect(screen().getByRole('region', { name: 'Comments' })).toBeVisible()
   }
 }
 
@@ -37,8 +49,8 @@ export const ChooseATab: Story = {
     await showLeftTab('Pages')
     await expect(screen().getByRole('region', { name: 'Pages' })).toBeVisible()
     await expect(screen().queryByRole('region', { name: 'Layers' })).toBeNull()
-    await showLeftTab('Comments')
-    await expect(screen().getByRole('textbox', { name: 'New comment' })).toBeVisible()
+    await showLeftTab('Components')
+    await expect(screen().getByRole('region', { name: 'Components' })).toBeVisible()
     await expect(screen().queryByRole('region', { name: 'Pages' })).toBeNull()
   }
 }
@@ -67,14 +79,14 @@ export const ArrowKeysMoveBetweenTabs: Story = {
     await waitForCanvas(SAMPLES.scratch)
     tab('Layers').focus()
     await userEvent.keyboard('{ArrowRight}')
-    await waitFor(() => expect(tab('Comments')).toHaveAttribute('aria-selected', 'true'))
+    await waitFor(() => expect(tab('Components')).toHaveAttribute('aria-selected', 'true'))
   }
 }
 
 export const TargetsAreTouchSized: Story = {
   play: async () => {
     await waitForCanvas(SAMPLES.scratch)
-    ;['Pages', 'Layers', 'Comments', 'Components'].forEach((name) => {
+    ;['Pages', 'Layers', 'Components'].forEach((name) => {
       expect(tab(name).getBoundingClientRect().height).toBeGreaterThanOrEqual(MINIMUM_TOUCH_TARGET)
     })
   }
