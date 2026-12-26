@@ -16,6 +16,7 @@ import { guestName } from '../editing/presence.ts'
 import type { LiveFile } from './types.ts'
 
 const SYNC_PATH = '/api/sync'
+const RECONNECT_DELAY_MILLISECONDS = 1000
 
 const syncServerUrl = (): string =>
   `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}${SYNC_PATH}`
@@ -53,7 +54,10 @@ export const useLiveFile = (
     if (document) onDocument(document)
   }
 
+  let reconnectTimer: ReturnType<typeof setTimeout> | undefined
+
   const disconnect = (): void => {
+    clearTimeout(reconnectTimer)
     connection?.provider.destroy()
     connection?.yDocument.destroy()
     connection = undefined
@@ -70,6 +74,19 @@ export const useLiveFile = (
     })
     provider.on('status', ({ status }: { status: string }) => {
       if (status !== 'connected') isLive.value = false
+    })
+    // The server closes a file's room when its last connection leaves, and the next room starts
+    // from the file with new client ids. Reconnecting this copy would merge the old history into
+    // it and bring back what was deleted meanwhile, so a dropped connection starts over instead.
+    provider.on('connection-close', () => {
+      if (connection?.provider !== provider || !provider.shouldConnect) return
+      // The provider would reconnect by itself, with this copy.
+      provider.disconnect()
+      clearTimeout(reconnectTimer)
+      reconnectTimer = setTimeout(() => {
+        disconnect()
+        connect(openFileId)
+      }, RECONNECT_DELAY_MILLISECONDS)
     })
     yDocument.on('update', () => {
       if (isLive.value) emitDocument(yDocument)
