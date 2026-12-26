@@ -48,6 +48,28 @@ export const fitViewportToContent = (
 }
 
 /**
+ * Works out a viewport that fills the canvas's width with the content and starts at its top, for a
+ * tall stack that is read by scrolling down it, never zooming past 100%.
+ * @param content - The box to show.
+ * @param canvasWidth - Canvas width in CSS pixels.
+ * @param margin - Space to keep at the sides and the top, in CSS pixels.
+ * @returns The viewport.
+ */
+export const fitViewportToWidth = (
+  content: Bounds | undefined,
+  canvasWidth: number,
+  margin: number
+): Viewport => {
+  if (!content || content.width === 0) return { offsetX: margin, offsetY: margin, scale: 1 }
+  const scale = Math.min(1, (canvasWidth - margin * 2) / content.width)
+  return {
+    scale,
+    offsetX: (canvasWidth - content.width * scale) / 2 - content.x * scale,
+    offsetY: margin - content.y * scale
+  }
+}
+
+/**
  * Converts a point on screen, relative to the canvas, to world coordinates.
  * @param viewport - The current pan and zoom.
  * @param screenPoint - The point in CSS pixels.

@@ -1,10 +1,11 @@
-import type {
-  DesignComment,
-  DesignDocument,
-  DesignNode,
-  TextStyle,
-  DesignVariable,
-  LibraryLink
+import {
+  DEFAULT_NODE_PROPERTIES,
+  type DesignComment,
+  type DesignDocument,
+  type DesignNode,
+  type LibraryLink,
+  type TextStyle,
+  type DesignVariable
 } from '@designo/core'
 
 export interface SampleSource {
@@ -16,6 +17,29 @@ export interface SampleSource {
 }
 
 type Remap = (id: string) => string
+
+// Every design page opens with the same title, in the same place, so the pages of the merged file
+// read as one set whatever each sample draws; its content moves down to make room.
+const TITLE_HEIGHT = 56
+
+const isTitled = (page: DesignNode): boolean => !page.isComponentPage
+
+const titleNode = (page: DesignNode, pageId: string, order: number): DesignNode => ({
+  ...DEFAULT_NODE_PROPERTIES,
+  id: `${pageId}-title`,
+  type: 'text',
+  parentId: pageId,
+  order,
+  name: 'Sample title',
+  x: 40,
+  y: 16,
+  width: 480,
+  height: 28,
+  text: page.name,
+  fontSize: 20,
+  fontWeight: 700,
+  fill: '#111111'
+})
 
 const mapRecord = <Value>(
   record: Readonly<Record<string, Value>> | undefined,
@@ -50,6 +74,35 @@ const pageNameOf = (source: SampleSource, node: DesignNode): string => {
   return pages.length > 1 ? `${source.label}: ${node.name}` : source.label
 }
 
+// Coordinates are the page's own, so every node under a page moves, not only its direct children.
+const pageOf = (nodes: Record<string, DesignNode>, node: DesignNode): DesignNode | undefined =>
+  node.parentId === null ? node : pageOf(nodes, nodes[node.parentId] ?? node)
+
+const withTitles = (nodes: Record<string, DesignNode>): Record<string, DesignNode> => {
+  const titled = Object.values(nodes).filter((node) => node.type === 'page' && isTitled(node))
+  const titledIds = new Set(titled.map((page) => page.id))
+  const moved = Object.fromEntries(
+    Object.values(nodes).map((node): [string, DesignNode] => {
+      const page = node.type === 'page' ? undefined : pageOf(nodes, node)
+      return [
+        node.id,
+        page && titledIds.has(page.id) ? { ...node, y: node.y + TITLE_HEIGHT } : node
+      ]
+    })
+  )
+  const titles = titled.map((page): [string, DesignNode] => {
+    const order = Math.max(
+      -1,
+      ...Object.values(nodes)
+        .filter((node) => node.parentId === page.id)
+        .map((node) => node.order)
+    )
+    const title = titleNode(page, page.id, order + 1)
+    return [title.id, title]
+  })
+  return { ...moved, ...Object.fromEntries(titles) }
+}
+
 const remapSource = (
   source: SampleSource,
   firstOrder: number,
@@ -65,9 +118,10 @@ const remapSource = (
     const merged = remapNode(node, remap, pageNameOf(source, node), firstOrder + position)
     return [merged.id, merged]
   })
+  const merged = Object.fromEntries(nodeEntries)
   return {
     pageCount: pages.length,
-    nodes: Object.fromEntries(nodeEntries),
+    nodes: withTitles(merged),
     variables: mapRecord<DesignVariable>(source.document.variables, (id, variable) => [
       remap(id),
       { ...variable, id: remap(id) }

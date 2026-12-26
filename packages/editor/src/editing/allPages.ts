@@ -57,3 +57,15 @@ export const findPageInColumn = (document: DesignDocument, nodeId: string): stri
   const parentId = document.nodes[nodeId]?.parentId
   return !parentId || parentId === ALL_PAGES_ID ? nodeId : findPageInColumn(document, parentId)
 }
+
+/**
+ * The box of the first design page in the all pages view, which is where it starts.
+ * @param document - The column of pages, as `layoutAllPages` returns it.
+ * @returns The page's content box, or undefined when the file has no page with content.
+ */
+export const getFirstPageBounds = (
+  document: DesignDocument
+): ReturnType<typeof getContentBounds> => {
+  const first = getDesignPages(document)[0]
+  return first ? getContentBounds(getPaintOrder(showPage(document, first.id))) : undefined
+}
