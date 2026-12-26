@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { Github, Maximize, Redo2, Share2, Undo2 } from 'lucide-vue-next'
+import { Maximize, Redo2, Share2, Undo2 } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
@@ -17,7 +17,6 @@ import PanelToggle from './PanelToggle.vue'
 import { useRouteStore } from '../stores/route.ts'
 import ShareDialog from './ShareDialog.vue'
 import SettingsMenu from './SettingsMenu.vue'
-import ThemeMenu from './ThemeMenu.vue'
 
 const props = defineProps<{ account?: SignedInAccount }>()
 const isShareOpen = ref(false)
@@ -32,7 +31,6 @@ const files = useFilesStore()
 const { isDemo, saveError } = storeToRefs(files)
 
 const PERCENT = 100
-const REPOSITORY_URL = 'https://github.com/cnotv/designo'
 
 // Without sign-in everything is already open, so only an account or the demo shares.
 const canShare = computed(() => Boolean((props.account || isDemo.value) && files.selectedFileId))
@@ -85,34 +83,31 @@ const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}
         >Demo: edits stay in this tab</span
       >
       <AiChatButton variant="ghost" :file-id="route.fileId" />
+      <Tooltip v-if="!isNarrow">
+        <TooltipTrigger as-child>
+          <Button variant="ghost" size="sm" @click="editor.zoomToFit">
+            <Maximize />
+            <span class="tabular-nums">{{ zoomLabel }}</span>
+            <span class="sr-only">zoom to fit</span>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Zoom to fit <Kbd>Shift 1</Kbd></TooltipContent>
+      </Tooltip>
+      <Button
+        v-if="canShare && !isNarrow"
+        variant="outline"
+        size="sm"
+        aria-label="Share"
+        @click="isShareOpen = true"
+      >
+        <Share2 /> Share
+      </Button>
       <SettingsMenu
-        v-if="isNarrow"
         :can-share="canShare"
+        :is-compact="isNarrow"
         @zoom-to-fit="editor.zoomToFit"
         @share="isShareOpen = true"
       />
-      <template v-else>
-        <Tooltip>
-          <TooltipTrigger as-child>
-            <Button variant="ghost" size="sm" @click="editor.zoomToFit">
-              <Maximize />
-              <span class="tabular-nums">{{ zoomLabel }}</span>
-              <span class="sr-only">zoom to fit</span>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Zoom to fit <Kbd>Shift 1</Kbd></TooltipContent>
-        </Tooltip>
-        <Button
-          v-if="canShare"
-          variant="outline"
-          size="sm"
-          aria-label="Share"
-          @click="isShareOpen = true"
-        >
-          <Share2 /> Share
-        </Button>
-        <ThemeMenu />
-      </template>
       <ShareDialog
         v-if="canShare && files.selectedFileId"
         v-model:open="isShareOpen"
@@ -120,21 +115,6 @@ const zoomLabel = computed(() => `${Math.round(editor.viewport.scale * PERCENT)}
         :is-demo="isDemo"
         @access-refused="emit('accessRefused')"
       />
-      <Tooltip>
-        <TooltipTrigger as-child>
-          <Button variant="ghost" size="icon-sm" class="max-md:hidden" as-child>
-            <a
-              :href="REPOSITORY_URL"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Designo on GitHub"
-            >
-              <Github />
-            </a>
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>Designo on GitHub</TooltipContent>
-      </Tooltip>
       <PanelToggle v-if="!isNarrow" v-model:open="isRightPanelOpen" side="right" />
       <AccountMenu
         v-if="account"

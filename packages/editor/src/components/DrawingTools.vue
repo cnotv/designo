@@ -15,6 +15,7 @@ import {
 import { computed, useTemplateRef } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
+import { Separator } from '@/components/ui/separator'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { TOGGLED_ON } from '@/lib/utilities'
@@ -42,11 +43,13 @@ const onImageChosen = (event: Event): void => {
   if (file) void insertImageFile(file)
 }
 
+// Tools that change how the pointer acts on the canvas; the ones that add something follow.
 const moveTools: ToolEntry[] = [
   { tool: 'select', label: 'Move', shortcut: 'V', icon: MousePointer2 },
-  { tool: 'hand', label: 'Hand', shortcut: 'H', icon: Hand },
-  { tool: 'frame', label: 'Frame', shortcut: 'F', icon: Frame }
+  { tool: 'hand', label: 'Hand', shortcut: 'H', icon: Hand }
 ]
+
+const frameTool: ToolEntry = { tool: 'frame', label: 'Frame', shortcut: 'F', icon: Frame }
 
 // Shapes share one button with a menu, so the bar stays short as drawing tools are added.
 const shapeTools: ToolEntry[] = [
@@ -59,7 +62,7 @@ const shapeTools: ToolEntry[] = [
 
 const textTool: ToolEntry = { tool: 'text', label: 'Text', shortcut: 'T', icon: Type }
 
-const tools = [...moveTools, ...shapeTools, textTool]
+const tools = [...moveTools, frameTool, ...shapeTools, textTool]
 
 const isTool = (value: unknown): value is Tool => tools.some((entry) => entry.tool === value)
 
@@ -82,6 +85,23 @@ const selectedTool = computed({
         </TooltipTrigger>
         <TooltipContent>
           {{ entry.label }} <Kbd>{{ entry.shortcut }}</Kbd>
+        </TooltipContent>
+      </Tooltip>
+    </ToggleGroup>
+    <Separator orientation="vertical" class="mx-0.5 h-6!" />
+    <ToggleGroup v-model="selectedTool" type="single" size="sm" aria-label="Frame tool">
+      <Tooltip>
+        <TooltipTrigger as-child>
+          <ToggleGroupItem
+            :value="frameTool.tool"
+            :aria-label="frameTool.label"
+            :class="TOGGLED_ON"
+          >
+            <component :is="frameTool.icon" />
+          </ToggleGroupItem>
+        </TooltipTrigger>
+        <TooltipContent>
+          {{ frameTool.label }} <Kbd>{{ frameTool.shortcut }}</Kbd>
         </TooltipContent>
       </Tooltip>
     </ToggleGroup>

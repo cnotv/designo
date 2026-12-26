@@ -134,3 +134,22 @@ export const SeveralSelected: Story = {
     await expectUndoRedo(before)
   }
 }
+
+// Each job has a heading of its own, so a person finds size or opacity without reading the form.
+export const SectionsAreNamedByJob: Story = {
+  play: async () => {
+    await draw()
+    const names = ['Layer', 'Position and size', 'Appearance', 'Fill and stroke']
+    await Promise.all(
+      names.map((name) => expect(properties().getByRole('region', { name })).toBeVisible())
+    )
+    await expect(
+      properties()
+        .getByRole('region', { name: 'Position and size' })
+        .querySelector('[aria-label="Align and distribute"]')
+    ).toBeTruthy()
+    await expect(
+      properties().getByRole('region', { name: 'Appearance' }).querySelector('#property-opacity')
+    ).toBeTruthy()
+  }
+}

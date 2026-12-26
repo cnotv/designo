@@ -127,8 +127,8 @@ it and the properties sheet shows it. Close a sheet with its close button, by sw
 with the button that opened it.
 
 - **Top bar:** **Undo** and **Redo**, the AI chat and the settings button.
-- **Settings:** **Zoom to fit**, **Share** and the theme choice sit under the settings button. The
-  account button shows only its icon; your name and email are inside its menu.
+- **Settings:** **Zoom to fit**, **Share**, the theme choice and the link to Designo on GitHub sit under
+  the settings button. The account button shows only its icon; your name and email are inside its menu.
 - **Select, move, draw:** one finger, as the mouse does. With **Hand**, one finger pans.
 - **Pan and zoom:** two fingers. Drag them to pan, spread or pinch them to zoom. A view link
   zooms the same way.
@@ -139,8 +139,7 @@ Keyboard shortcuts have no touch replacement.
 
 ## Light and dark
 
-The theme button in the top bar (on a phone, the settings button) offers **Light**, **Dark** and
-**System**. System is the default and
+The settings button in the top bar offers **Light**, **Dark** and **System**, under **Theme**. System is the default and
 follows your operating system. The choice is remembered in this browser. Only the editor changes:
 designs and exports keep their own colours.
 
@@ -264,6 +263,11 @@ The editor opens with the Hand, so a drag moves the canvas and changes nothing.
 | Text      | T   | Click to place text, then type it on the canvas   |
 | Image     |     | The **Add image** button opens a file chooser     |
 
+The toolbar groups its tools by job, with a divider between groups: **Move** and **Hand** change how
+the pointer acts on the canvas; **Frame**, the shapes, **Text** and **Add image** add something to
+it; then **Undo** and **Redo**. On the right sit AI chat, zoom, **Share** and the settings menu,
+which holds the theme and the GitHub link.
+
 The shape tools (Rectangle, Ellipse, Line, Pen and Polygon) share one toolbar button with a menu; the
 button shows the shape used last. Drag to draw; a click without a drag draws at a default size. Hold Shift for a square or a
 circle. After drawing, the editor returns to Move.
@@ -316,7 +320,8 @@ shadow.
   and centres of nearby siblings and of the frame they sit in, within 6 screen pixels at any zoom.
   A red guide line shows what it caught. Hold Ctrl/Cmd while dragging to turn snapping off. A
   rotated layer does not snap while it is resized along its own axes.
-- **Align and distribute:** the row of buttons at the top of the properties panel. With two or
+- **Align and distribute:** the row of buttons at the top of the **Position and size** section of
+  the properties panel. With two or
   more layers selected, align moves them to the left, horizontal centre, right, top, vertical
   centre or bottom of the selection's bounds. A single layer inside a frame aligns to that frame.
   With three or more, distribute leaves equal gaps horizontally or vertically, keeping the two
@@ -590,7 +595,7 @@ printed page its own page in the **Pages** list.
 - **Bleed:** how far the print extends past the page. The frame's box is the trim, so the bleed
   lies outside it, drawn as a red outline.
 - **Facing:** a single page, a left or right page of a facing pair, or a spread, which is two
-  facing pages in one frame (twice the page width). Page order is the **PDF page** number.
+  facing pages in one frame (twice the page width). Page order is the **PDF page** number, which sits in **Page setup** with the master page.
 - **Guides:** margins, columns with a gutter, and a fold down the middle. The inner margin lies
   along the spine, so on a left page it is the right one, and a spread mirrors it across its two
   pages. Guides are kept on the frame, drawn over the frame's fill and under its content, and

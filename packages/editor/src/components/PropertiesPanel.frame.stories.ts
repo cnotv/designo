@@ -214,3 +214,15 @@ export const RectangleHasNoLayout: Story = {
     await expect(properties().queryByRole('button', { name: 'Page setup' })).toBeNull()
   }
 }
+
+// PDF page and master page are print settings, so they sit in Page setup, not among the shape fields.
+export const PrintSettingsAreInPageSetup: Story = {
+  play: async () => {
+    await drawFrame()
+    const setup = within(properties().getByRole('region', { name: 'Page setup' }))
+    await expect(setup.getByLabelText('PDF page')).toBeVisible()
+    await expect(setup.getByRole('combobox', { name: 'Master page' })).toBeVisible()
+    const layer = within(properties().getByRole('region', { name: 'Layer' }))
+    await expect(layer.queryByLabelText('PDF page')).toBeNull()
+  }
+}

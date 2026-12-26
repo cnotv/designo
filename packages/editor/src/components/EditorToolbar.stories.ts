@@ -1,4 +1,4 @@
-// The bar above the canvas: history, zoom, sharing, the theme, the panels and the account.
+// The bar above the canvas: tools by job, history, zoom, sharing, settings, the panels and the account.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, fn, spyOn, waitFor, within } from 'storybook/test'
 import { userEvent } from '../testing/userEvent.ts'
@@ -22,6 +22,35 @@ const button = (name: string | RegExp): HTMLElement => screen().getByRole('butto
 
 const gone = (role: 'dialog' | 'menu'): Promise<void> =>
   waitFor(() => expect(screen().queryByRole(role)).toBeNull())
+
+// Move and Hand act on the canvas; Frame and the rest add to it, so they sit in another group.
+export const ToolsAreGroupedByJob: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const pointer = within(screen().getByRole('group', { name: 'Tools' }))
+    await expect(
+      pointer.getAllByRole('button').map((item) => item.getAttribute('aria-label'))
+    ).toEqual(['Move', 'Hand'])
+    const create = within(screen().getByRole('group', { name: 'Frame tool' }))
+    await expect(create.getByRole('button', { name: 'Frame' })).toBeVisible()
+    await expect(button('Shapes')).toBeVisible()
+  }
+}
+
+// The theme and the source link are rarely needed, so they share the Settings menu.
+export const SettingsHoldsThemeAndSource: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    await expect(screen().queryByRole('button', { name: 'Theme' })).toBeNull()
+    await userEvent.click(button('Settings'))
+    const dark = await screen().findByRole('menuitemradio', { name: 'Dark' })
+    await waitFor(() => expect(dark).toBeVisible())
+    const source = screen().getByRole('menuitem', { name: 'Designo on GitHub' })
+    await waitFor(() => expect(source).toBeVisible())
+    await userEvent.keyboard('{Escape}')
+    await gone('menu')
+  }
+}
 
 export const UndoAndRedo: Story = {
   play: async () => {
@@ -55,7 +84,7 @@ export const ZoomToFit: Story = {
 const theme = (label: string, isDark: boolean): Story => ({
   play: async () => {
     await waitForCanvas(SAMPLES.scratch)
-    await userEvent.click(button('Theme'))
+    await userEvent.click(button('Settings'))
     await userEvent.click(await screen().findByRole('menuitemradio', { name: label }))
     await gone('menu')
     await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(isDark))
@@ -115,9 +144,12 @@ export const AiChatOpens: Story = {
 export const SourceLink: Story = {
   play: async () => {
     await waitForCanvas(SAMPLES.scratch)
-    const link = screen().getByRole('link', { name: 'Designo on GitHub' })
+    await userEvent.click(button('Settings'))
+    const link = await screen().findByRole('menuitem', { name: 'Designo on GitHub' })
     await expect(link).toHaveAttribute('href', 'https://github.com/cnotv/designo')
     await expect(link).toHaveAttribute('target', '_blank')
+    await userEvent.keyboard('{Escape}')
+    await gone('menu')
   }
 }
 
