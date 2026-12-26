@@ -355,36 +355,6 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
   <section class="flex flex-col gap-2 p-2" aria-label="Properties">
     <template v-if="node">
       <NodeRoleNotice :node-id="node.id" />
-      <SidebarSection is-inset title="Layer">
-        <div class="flex flex-col gap-3 pb-1">
-          <div class="flex flex-col gap-1.5">
-            <Label for="property-name">Name</Label>
-            <Input
-              id="property-name"
-              :model-value="node.name"
-              class="h-7 text-xs"
-              @change="update({ name: inputValue($event) })"
-            />
-          </div>
-          <div v-if="showsLink" class="flex flex-col gap-1.5">
-            <Label for="property-link">Link</Label>
-            <Input
-              id="property-link"
-              type="url"
-              placeholder="Web, email or phone address"
-              :model-value="node.link ?? ''"
-              :aria-invalid="linkRefused"
-              :aria-describedby="linkRefused ? 'property-link-error' : undefined"
-              class="h-7 text-xs"
-              @change="updateLink"
-            />
-            <p v-if="linkRefused" id="property-link-error" class="text-destructive text-xs">
-              Use an https:, mailto: or tel: address.
-            </p>
-          </div>
-        </div>
-      </SidebarSection>
-      <Separator />
       <SidebarSection is-inset title="Position and size">
         <div class="flex flex-col gap-3 pb-1">
           <AlignmentControls />
@@ -405,6 +375,129 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                 "
               />
             </div>
+          </div>
+        </div>
+      </SidebarSection>
+      <Separator />
+      <SidebarSection is-inset title="Fill and stroke">
+        <div class="flex flex-col gap-3 pb-1">
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between">
+              <Label :for="node.fill ? 'property-fill' : undefined">Fill</Label>
+              <Button
+                v-if="node.fill"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Remove fill"
+                @click="update({ fill: null })"
+                ><Minus
+              /></Button>
+              <Button
+                v-else
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Add fill"
+                @click="update({ fill: DEFAULT_FILL })"
+                ><Plus
+              /></Button>
+            </div>
+            <div v-if="node.fill" class="flex gap-2">
+              <Input
+                type="color"
+                aria-label="Fill colour"
+                :model-value="node.fill.slice(0, 7)"
+                class="h-7 w-9 shrink-0 p-0.5"
+                @change="updateColor('fill', $event)"
+              />
+              <Input
+                id="property-fill"
+                :model-value="node.fill"
+                class="h-7 font-mono text-xs"
+                @change="updateColor('fill', $event)"
+              />
+            </div>
+            <Select
+              v-if="node.fill && colourVariables.length > 0"
+              :model-value="node.bindings?.fill ?? NO_STYLE"
+              @update:model-value="bindColour('fill', $event)"
+            >
+              <SelectTrigger class="h-7 text-xs" aria-label="Fill variable">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem :value="NO_STYLE">No variable</SelectItem>
+                <SelectItem
+                  v-for="variable in colourVariables"
+                  :key="variable.id"
+                  :value="variable.id"
+                >
+                  {{ variable.name }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between">
+              <Label :for="node.stroke ? 'property-stroke' : undefined">Stroke</Label>
+              <Button
+                v-if="node.stroke"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Remove stroke"
+                @click="update({ stroke: null })"
+                ><Minus
+              /></Button>
+              <Button
+                v-else
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Add stroke"
+                @click="update({ stroke: DEFAULT_STROKE })"
+                ><Plus
+              /></Button>
+            </div>
+            <div v-if="node.stroke" class="flex gap-2">
+              <Input
+                type="color"
+                aria-label="Stroke colour"
+                :model-value="node.stroke.slice(0, 7)"
+                class="h-7 w-9 shrink-0 p-0.5"
+                @change="updateColor('stroke', $event)"
+              />
+              <Input
+                id="property-stroke"
+                :model-value="node.stroke"
+                class="h-7 font-mono text-xs"
+                @change="updateColor('stroke', $event)"
+              />
+              <Input
+                type="number"
+                min="0"
+                aria-label="Stroke width"
+                :model-value="node.strokeWidth"
+                class="h-7 w-14 shrink-0 text-xs tabular-nums"
+                @change="updateNumber('strokeWidth', $event, 0)"
+              />
+            </div>
+            <Select
+              v-if="node.stroke && colourVariables.length > 0"
+              :model-value="node.bindings?.stroke ?? NO_STYLE"
+              @update:model-value="bindColour('stroke', $event)"
+            >
+              <SelectTrigger class="h-7 text-xs" aria-label="Stroke variable">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem :value="NO_STYLE">No variable</SelectItem>
+                <SelectItem
+                  v-for="variable in colourVariables"
+                  :key="variable.id"
+                  :value="variable.id"
+                >
+                  {{ variable.name }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </SidebarSection>
@@ -797,129 +890,6 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
       </template>
 
       <Separator />
-      <SidebarSection is-inset title="Fill and stroke">
-        <div class="flex flex-col gap-3 pb-1">
-          <div class="flex flex-col gap-1.5">
-            <div class="flex items-center justify-between">
-              <Label :for="node.fill ? 'property-fill' : undefined">Fill</Label>
-              <Button
-                v-if="node.fill"
-                variant="ghost"
-                size="icon-xs"
-                aria-label="Remove fill"
-                @click="update({ fill: null })"
-                ><Minus
-              /></Button>
-              <Button
-                v-else
-                variant="ghost"
-                size="icon-xs"
-                aria-label="Add fill"
-                @click="update({ fill: DEFAULT_FILL })"
-                ><Plus
-              /></Button>
-            </div>
-            <div v-if="node.fill" class="flex gap-2">
-              <Input
-                type="color"
-                aria-label="Fill colour"
-                :model-value="node.fill.slice(0, 7)"
-                class="h-7 w-9 shrink-0 p-0.5"
-                @change="updateColor('fill', $event)"
-              />
-              <Input
-                id="property-fill"
-                :model-value="node.fill"
-                class="h-7 font-mono text-xs"
-                @change="updateColor('fill', $event)"
-              />
-            </div>
-            <Select
-              v-if="node.fill && colourVariables.length > 0"
-              :model-value="node.bindings?.fill ?? NO_STYLE"
-              @update:model-value="bindColour('fill', $event)"
-            >
-              <SelectTrigger class="h-7 text-xs" aria-label="Fill variable">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem :value="NO_STYLE">No variable</SelectItem>
-                <SelectItem
-                  v-for="variable in colourVariables"
-                  :key="variable.id"
-                  :value="variable.id"
-                >
-                  {{ variable.name }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div class="flex flex-col gap-1.5">
-            <div class="flex items-center justify-between">
-              <Label :for="node.stroke ? 'property-stroke' : undefined">Stroke</Label>
-              <Button
-                v-if="node.stroke"
-                variant="ghost"
-                size="icon-xs"
-                aria-label="Remove stroke"
-                @click="update({ stroke: null })"
-                ><Minus
-              /></Button>
-              <Button
-                v-else
-                variant="ghost"
-                size="icon-xs"
-                aria-label="Add stroke"
-                @click="update({ stroke: DEFAULT_STROKE })"
-                ><Plus
-              /></Button>
-            </div>
-            <div v-if="node.stroke" class="flex gap-2">
-              <Input
-                type="color"
-                aria-label="Stroke colour"
-                :model-value="node.stroke.slice(0, 7)"
-                class="h-7 w-9 shrink-0 p-0.5"
-                @change="updateColor('stroke', $event)"
-              />
-              <Input
-                id="property-stroke"
-                :model-value="node.stroke"
-                class="h-7 font-mono text-xs"
-                @change="updateColor('stroke', $event)"
-              />
-              <Input
-                type="number"
-                min="0"
-                aria-label="Stroke width"
-                :model-value="node.strokeWidth"
-                class="h-7 w-14 shrink-0 text-xs tabular-nums"
-                @change="updateNumber('strokeWidth', $event, 0)"
-              />
-            </div>
-            <Select
-              v-if="node.stroke && colourVariables.length > 0"
-              :model-value="node.bindings?.stroke ?? NO_STYLE"
-              @update:model-value="bindColour('stroke', $event)"
-            >
-              <SelectTrigger class="h-7 text-xs" aria-label="Stroke variable">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem :value="NO_STYLE">No variable</SelectItem>
-                <SelectItem
-                  v-for="variable in colourVariables"
-                  :key="variable.id"
-                  :value="variable.id"
-                >
-                  {{ variable.name }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-      </SidebarSection>
-      <Separator />
       <SidebarSection is-inset title="Effects">
         <div class="flex flex-col gap-3 pb-1">
           <EffectsSection :node="node" @update="update" />
@@ -974,6 +944,36 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
           </div>
         </PageSetupSection>
       </template>
+      <Separator />
+      <SidebarSection is-inset is-closed-by-default title="Layer">
+        <div class="flex flex-col gap-3 pb-1">
+          <div class="flex flex-col gap-1.5">
+            <Label for="property-name">Name</Label>
+            <Input
+              id="property-name"
+              :model-value="node.name"
+              class="h-7 text-xs"
+              @change="update({ name: inputValue($event) })"
+            />
+          </div>
+          <div v-if="showsLink" class="flex flex-col gap-1.5">
+            <Label for="property-link">Link</Label>
+            <Input
+              id="property-link"
+              type="url"
+              placeholder="Web, email or phone address"
+              :model-value="node.link ?? ''"
+              :aria-invalid="linkRefused"
+              :aria-describedby="linkRefused ? 'property-link-error' : undefined"
+              class="h-7 text-xs"
+              @change="updateLink"
+            />
+            <p v-if="linkRefused" id="property-link-error" class="text-destructive text-xs">
+              Use an https:, mailto: or tel: address.
+            </p>
+          </div>
+        </div>
+      </SidebarSection>
     </template>
 
     <div v-else-if="editor.selection.length > 1" class="flex flex-col gap-2">

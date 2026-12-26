@@ -11,7 +11,6 @@ import {
 } from 'lucide-vue-next'
 import { computed, type Component } from 'vue'
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useEditorStore } from '../stores/editor.ts'
 import { canAlign, canDistribute } from '../editing/alignment.ts'
@@ -19,18 +18,39 @@ import type { AlignKind, DistributeAxis } from '../editing/types.ts'
 
 const editor = useEditorStore()
 
-const alignments: { kind: AlignKind; label: string; icon: Component }[] = [
-  { kind: 'left', label: 'Align left', icon: AlignStartVertical },
-  { kind: 'centerX', label: 'Align horizontal centre', icon: AlignCenterVertical },
-  { kind: 'right', label: 'Align right', icon: AlignEndVertical },
-  { kind: 'top', label: 'Align top', icon: AlignStartHorizontal },
-  { kind: 'centerY', label: 'Align vertical centre', icon: AlignCenterHorizontal },
-  { kind: 'bottom', label: 'Align bottom', icon: AlignEndHorizontal }
-]
+const alignments: Record<AlignKind, { label: string; icon: Component }> = {
+  left: { label: 'Align left', icon: AlignStartVertical },
+  centerX: { label: 'Align horizontal centre', icon: AlignCenterVertical },
+  right: { label: 'Align right', icon: AlignEndVertical },
+  top: { label: 'Align top', icon: AlignStartHorizontal },
+  centerY: { label: 'Align vertical centre', icon: AlignCenterHorizontal },
+  bottom: { label: 'Align bottom', icon: AlignEndHorizontal }
+}
 
-const distributions: { axis: DistributeAxis; label: string; icon: Component }[] = [
-  { axis: 'horizontal', label: 'Distribute horizontally', icon: AlignHorizontalSpaceBetween },
-  { axis: 'vertical', label: 'Distribute vertically', icon: AlignVerticalSpaceBetween }
+const distributions: Record<DistributeAxis, { label: string; icon: Component }> = {
+  horizontal: { label: 'Distribute horizontally', icon: AlignHorizontalSpaceBetween },
+  vertical: { label: 'Distribute vertically', icon: AlignVerticalSpaceBetween }
+}
+
+// Two rows of four, each along one axis: the horizontal row first, then the vertical one. Every
+// button stays 32 px wide for a finger, and neither row is left with a stray pair.
+const controls: { label: string; icon: Component; run: () => void; needsTwo: boolean }[] = [
+  ...(['left', 'centerX', 'right'] as const).map((kind) => ({
+    ...alignments[kind],
+    run: () => editor.alignSelection(kind),
+    needsTwo: false
+  })),
+  {
+    ...distributions.horizontal,
+    run: () => editor.distributeSelection('horizontal'),
+    needsTwo: true
+  },
+  ...(['top', 'centerY', 'bottom'] as const).map((kind) => ({
+    ...alignments[kind],
+    run: () => editor.alignSelection(kind),
+    needsTwo: false
+  })),
+  { ...distributions.vertical, run: () => editor.distributeSelection('vertical'), needsTwo: true }
 ]
 
 const alignEnabled = computed(() => {
@@ -45,30 +65,15 @@ const distributeEnabled = computed(() => {
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-0.5" role="group" aria-label="Align and distribute">
-    <Tooltip v-for="entry in alignments" :key="entry.kind">
+  <div class="grid w-fit grid-cols-4 gap-0.5" role="group" aria-label="Align and distribute">
+    <Tooltip v-for="entry in controls" :key="entry.label">
       <TooltipTrigger as-child>
         <Button
           variant="ghost"
           size="icon-sm"
           :aria-label="entry.label"
-          :disabled="!alignEnabled"
-          @click="editor.alignSelection(entry.kind)"
-        >
-          <component :is="entry.icon" />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>{{ entry.label }}</TooltipContent>
-    </Tooltip>
-    <Separator orientation="vertical" class="mx-1 h-5!" />
-    <Tooltip v-for="entry in distributions" :key="entry.axis">
-      <TooltipTrigger as-child>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          :aria-label="entry.label"
-          :disabled="!distributeEnabled"
-          @click="editor.distributeSelection(entry.axis)"
+          :disabled="entry.needsTwo ? !distributeEnabled : !alignEnabled"
+          @click="entry.run"
         >
           <component :is="entry.icon" />
         </Button>

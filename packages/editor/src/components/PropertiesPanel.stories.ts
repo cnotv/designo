@@ -1,7 +1,7 @@
 // The properties of one or several layers: name, place, size, fill, stroke and deleting.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, fireEvent } from 'storybook/test'
-import { commitField, pressInPanel, properties } from '../testing/panelFields.ts'
+import { commitField, openLayerSection, pressInPanel, properties } from '../testing/panelFields.ts'
 import { drawRectangle, expectUndoRedo, nodeOf, openDocument } from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
@@ -20,10 +20,17 @@ const draw = async (): Promise<string> => {
   return drawRectangle({ x: 40, y: 290 }, { x: 140, y: 360 })
 }
 
-const field = (label: string, typed: string, expected: object, shown = typed): Story => ({
+const field = (
+  label: string,
+  typed: string,
+  expected: object,
+  shown = typed,
+  inLayerSection = false
+): Story => ({
   play: async () => {
     const id = await draw()
     const before = openDocument()
+    if (inLayerSection) await openLayerSection()
     await commitField(label, typed)
     await expect(nodeOf(id)).toMatchObject(expected)
     await expect(
@@ -35,8 +42,14 @@ const field = (label: string, typed: string, expected: object, shown = typed): S
   }
 })
 
-export const Name = field('Name', 'Card', { name: 'Card' })
-export const Link = field('Link', 'https://example.test', { link: 'https://example.test' })
+export const Name = field('Name', 'Card', { name: 'Card' }, 'Card', true)
+export const Link = field(
+  'Link',
+  'https://example.test',
+  { link: 'https://example.test' },
+  'https://example.test',
+  true
+)
 export const PositionX = field('X', '64', { x: 64 })
 export const PositionY = field('Y', '300', { y: 300 })
 export const Width = field('W', '220', { width: 220 })
@@ -49,6 +62,7 @@ export const RefusedLink: Story = {
   play: async () => {
     const id = await draw()
     const before = openDocument()
+    await openLayerSection()
     await commitField('Link', 'javascript:alert(1)')
     await expect(properties().getByText(/Use an https:/)).toBeVisible()
     await expect(openDocument()).toEqual(before)

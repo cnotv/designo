@@ -340,7 +340,9 @@ shadow.
   its lines. Escape, Cmd/Ctrl+Enter or a click outside commits it as one undo step, and a new
   text layer left empty is removed. Shortcuts are paused while you type.
 - **Properties:** position, size, rotation, opacity, corner radius, fill, stroke, and text with
-  its size. A field applies when you press Enter or leave it; Escape leaves the field.
+  its size. A field applies when you press Enter or leave it; Escape leaves the field. Position and
+  size come first, with the alignment buttons in two rows of four, then Fill and stroke and Appearance. The
+  layer's **Name** and **Link** sit in a **Layer** section at the bottom, which starts closed.
 - **Text layout:** a text layer's properties also hold its **Line height**, a multiple of the font
   size (1.2 by default, from 0.5 to 10), a **Letter spacing** in percent of the font size, a
   weight list (Thin to Black) and an Italic button, four buttons to align its lines left, centre,

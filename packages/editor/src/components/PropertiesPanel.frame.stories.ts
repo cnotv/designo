@@ -6,7 +6,13 @@ import { showLeftTab } from '../testing/leftTabs.ts'
 import { userEvent } from '../testing/userEvent.ts'
 import { createScratchDocument } from '../samples/scratchDocument.ts'
 import { drag } from '../testing/canvasGestures.ts'
-import { chooseOption, commitField, pressInPanel, properties } from '../testing/panelFields.ts'
+import {
+  chooseOption,
+  commitField,
+  openLayerSection,
+  pressInPanel,
+  properties
+} from '../testing/panelFields.ts'
 import {
   drawRectangle,
   expectUndoRedo,
@@ -85,6 +91,7 @@ export const RemoveAMaster: Story = {
   play: async () => {
     await drawFrame()
     await pressInPanel('Use as a master page')
+    await openLayerSection()
     await commitField('Name', 'Template')
     storyStores().editor.select([])
     await userEvent.keyboard('f')
@@ -100,6 +107,7 @@ export const PickAMaster: Story = {
   play: async () => {
     const master = await drawFrame()
     await pressInPanel('Use as a master page')
+    await openLayerSection()
     await commitField('Name', 'Template')
     storyStores().editor.select([])
     await userEvent.keyboard('f')
