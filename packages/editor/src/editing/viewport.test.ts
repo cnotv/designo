@@ -1,6 +1,7 @@
 import { DEFAULT_NODE_PROPERTIES, type DesignNode } from '@designo/core'
 import { describe, expect, it } from 'vitest'
 import {
+  fitViewportToBounds,
   fitViewportToContent,
   fitViewportToWidth,
   getContentBounds,
@@ -43,6 +44,25 @@ describe('fitViewportToContent', () => {
   it('zooms out so large content fits inside the margin', () => {
     const viewport = fitViewportToContent({ x: 0, y: 0, width: 1440, height: 560 }, 800, 600, 40)
     expect(viewport.scale).toBeCloseTo(0.5)
+  })
+})
+
+describe('fitViewportToBounds', () => {
+  it('zooms a small box in up to the given maximum', () => {
+    const viewport = fitViewportToBounds({ x: 0, y: 0, width: 10, height: 10 }, 800, 600, 40, 4)
+    expect(viewport.scale).toBe(4)
+  })
+
+  it('centres the box in the canvas', () => {
+    const viewport = fitViewportToBounds(
+      { x: 100, y: 100, width: 200, height: 100 },
+      800,
+      600,
+      40,
+      4
+    )
+    expect(viewport.offsetX + 200 * viewport.scale).toBeCloseTo(400)
+    expect(viewport.offsetY + 150 * viewport.scale).toBeCloseTo(300)
   })
 })
 

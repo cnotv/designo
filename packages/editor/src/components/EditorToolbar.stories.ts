@@ -67,17 +67,74 @@ export const UndoAndRedo: Story = {
   }
 }
 
+const zoomFrom = async (item: string): Promise<void> => {
+  await userEvent.click(button(/^Zoom/))
+  await userEvent.click(await screen().findByRole('menuitem', { name: new RegExp(`^${item}`) }))
+  await gone('menu')
+}
+
 export const ZoomToFit: Story = {
   play: async () => {
     await waitForCanvas(SAMPLES.scratch)
     const { editor } = storyStores()
-    const zoom = button(/zoom to fit/)
+    const zoom = button(/^Zoom/)
     const fitted = zoom.textContent
     await wheelAt({ x: 100, y: 100 }, { x: 0, y: -200 }, { ctrlKey: true })
     await waitFor(() => expect(zoom.textContent).not.toBe(fitted))
-    await userEvent.click(zoom)
+    await zoomFrom('Zoom to fit')
     await expect(zoom.textContent).toBe(fitted)
     await expect(zoom).toHaveTextContent(`${Math.round(editor.viewport.scale * 100)}%`)
+  }
+}
+
+export const ZoomInAndOut: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const { editor } = storyStores()
+    const fitted = editor.viewport.scale
+    await zoomFrom('Zoom in')
+    await expect(editor.viewport.scale).toBeCloseTo(fitted * 1.25)
+    await zoomFrom('Zoom out')
+    await expect(editor.viewport.scale).toBeCloseTo(fitted)
+  }
+}
+
+export const ZoomToActualSize: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const { editor } = storyStores()
+    editor.zoomTo(0.25)
+    await zoomFrom('Zoom to 100%')
+    await expect(editor.viewport.scale).toBeCloseTo(1)
+    await expect(button(/^Zoom/)).toHaveTextContent('100%')
+  }
+}
+
+export const ZoomToSelection: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const { editor } = storyStores()
+    await userEvent.click(button(/^Zoom/))
+    await expect(
+      await screen().findByRole('menuitem', { name: /^Zoom to selection/ })
+    ).toHaveAttribute('data-disabled')
+    await userEvent.keyboard('{Escape}')
+    await gone('menu')
+    const drawn = await drawRectangle({ x: 40, y: 290 }, { x: 100, y: 330 })
+    const fitted = editor.viewport.scale
+    await zoomFrom('Zoom to selection')
+    await expect(editor.viewport.scale).toBeGreaterThan(fitted)
+    const node = nodeOf(drawn)
+    const centre = {
+      x: (node?.x ?? 0) + (node?.width ?? 0) / 2,
+      y: (node?.y ?? 0) + (node?.height ?? 0) / 2
+    }
+    await expect(centre.x * editor.viewport.scale + editor.viewport.offsetX).toBeCloseTo(
+      editor.canvasSize.width / 2
+    )
+    await expect(centre.y * editor.viewport.scale + editor.viewport.offsetY).toBeCloseTo(
+      editor.canvasSize.height / 2
+    )
   }
 }
 
