@@ -51,7 +51,7 @@ import { createViewLinkDocument } from './viewLinkDocument.ts'
 /** The palette's id, kept for the merged file because its link is shared in the sample's own text. */
 export const SAMPLE_FILE_ID = 'file-3f9a1c2e'
 
-const featureSamples = (): SampleSource[] => [
+const earlierFeatureSamples = (): SampleSource[] => [
   { prefix: 'palette', label: 'Palette', look: 'own', document: createPaletteDocument() },
   { prefix: 'pdf', label: 'PDF print', look: 'own', document: createPdfDocument() },
   { prefix: 'code', label: 'Code export', look: 'panel', document: createCodeExportDocument() },
@@ -127,7 +127,10 @@ const featureSamples = (): SampleSource[] => [
     document: createStrokeStyleDocument()
   },
   { prefix: 'layergap', label: 'Layer gap', look: 'panel', document: createLayerGapDocument() },
-  { prefix: 'layerlink', label: 'Layer link', look: 'panel', document: createLayerLinkDocument() },
+  { prefix: 'layerlink', label: 'Layer link', look: 'panel', document: createLayerLinkDocument() }
+]
+
+const laterFeatureSamples = (): SampleSource[] => [
   { prefix: 'isolate', label: 'Isolate', look: 'panel', document: createIsolateDocument() },
   { prefix: 'contrast', label: 'Contrast', look: 'panel', document: createContrastDocument() },
   { prefix: 'alignto', label: 'Align to', look: 'panel', document: createAlignToDocument() },
@@ -159,6 +162,8 @@ const featureSamples = (): SampleSource[] => [
     document: createPageThumbnailsDocument()
   }
 ]
+
+const featureSamples = (): SampleSource[] => [...earlierFeatureSamples(), ...laterFeatureSamples()]
 
 /**
  * Builds the bundled sample file: every feature's sample is merged into it as its own pages, so one
