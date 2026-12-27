@@ -58,6 +58,16 @@ export interface RulerTick {
   value: number
 }
 
+/** One thing the search palette can do: run an action, show a page or select a layer. */
+export interface PaletteEntry {
+  id: string
+  label: string
+  group: 'Actions' | 'Pages' | 'Layers'
+  /** The keys that do it without the palette, shown beside it. */
+  shortcut?: string
+  run: () => void
+}
+
 /** A line between two layers, with how far apart they are, in world units. */
 export interface GapMeasure {
   from: Point

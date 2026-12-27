@@ -33,6 +33,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   present: ['slide-one', 'slide-two', 'slide-three', 'title'],
   gaps: ['card', 'photo', 'panel', 'tag'],
   rulers: ['card', 'photo', 'title'],
+  search: ['rotated-label', 'plain-label', 'title'],
   grid: ['card-wide', 'card-narrow', 'card-low', 'title'],
   snapping: ['anchor', 'mover', 'tall', 'title'],
   fillopacity: ['circle', 'box', 'title'],
