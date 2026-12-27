@@ -1,22 +1,41 @@
 <script setup lang="ts">
 import type { DesignNode } from '@designo/core'
-import { ArrowDown, ArrowUp, Copy, MoreHorizontal, Pencil, Trash2 } from 'lucide-vue-next'
 import { nextTick, ref, useTemplateRef } from 'vue'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utilities'
 import { useEditorStore } from '../stores/editor.ts'
+import { usePageThumbnails } from '../composables/usePageThumbnails.ts'
+import PageActionsMenu from './PageActionsMenu.vue'
 
-defineProps<{ pages: readonly DesignNode[] }>()
+const props = defineProps<{ pages: readonly DesignNode[]; layout?: 'list' | 'pictures' }>()
 
 const editor = useEditorStore()
+const pictures = usePageThumbnails(() =>
+  props.layout === 'pictures' ? props.pages.map((page) => page.id) : []
+)
+
+// A picture dragged by its page, dropped on another: it takes that place.
+const draggedPageId = ref<string>()
+const dropTargetId = ref<string>()
+const startDrag = (pageId: string, event: DragEvent): void => {
+  draggedPageId.value = pageId
+  if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
+}
+const overPicture = (pageId: string, event: DragEvent): void => {
+  if (!draggedPageId.value) return
+  event.preventDefault()
+  dropTargetId.value = pageId
+}
+const dropOn = (pageId: string): void => {
+  const dragged = draggedPageId.value
+  endDrag()
+  if (dragged) editor.movePageTo(dragged, pageId)
+}
+const endDrag = (): void => {
+  draggedPageId.value = undefined
+  dropTargetId.value = undefined
+}
 
 const renamingId = ref<string>()
 const draftName = ref('')
@@ -37,8 +56,43 @@ const finishRename = (): void => {
 </script>
 
 <template>
-  <ul>
-    <li v-for="(page, index) in pages" :key="page.id">
+  <ul :class="layout === 'pictures' && 'grid grid-cols-2 gap-2'">
+    <li
+      v-for="(page, index) in pages"
+      :key="page.id"
+      :draggable="layout === 'pictures' && renamingId !== page.id"
+      :class="
+        cn(
+          layout === 'pictures' && 'rounded-md',
+          dropTargetId === page.id && draggedPageId !== page.id && 'ring-primary ring-2',
+          draggedPageId === page.id && 'opacity-50'
+        )
+      "
+      @dragstart="startDrag(page.id, $event)"
+      @dragover="overPicture(page.id, $event)"
+      @drop.prevent="dropOn(page.id)"
+      @dragend="endDrag"
+    >
+      <Button
+        v-if="layout === 'pictures'"
+        variant="outline"
+        :class="
+          cn(
+            'bg-background h-20 w-full p-1',
+            page.id === editor.activePageId && !editor.isAllPages && 'border-primary border-2'
+          )
+        "
+        :aria-label="`Show ${page.name}`"
+        @click="editor.showPage(page.id)"
+      >
+        <img
+          v-if="pictures[page.id]"
+          :src="pictures[page.id]"
+          alt=""
+          draggable="false"
+          class="max-h-full max-w-full object-contain"
+        />
+      </Button>
       <div class="group flex items-center">
         <Input
           v-if="renamingId === page.id"
@@ -69,43 +123,12 @@ const finishRename = (): void => {
           <span class="truncate">{{ page.name }}</span>
         </Button>
         <slot name="status" :page="page" />
-        <DropdownMenu>
-          <DropdownMenuTrigger as-child>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              class="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 max-md:opacity-100 pointer-coarse:opacity-100"
-              :aria-label="`Actions for ${page.name}`"
-            >
-              <MoreHorizontal />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" @close-auto-focus.prevent>
-            <DropdownMenuItem @select="startRename(page.id, page.name)">
-              <Pencil /> Rename
-            </DropdownMenuItem>
-            <DropdownMenuItem @select="editor.duplicatePage(page.id)">
-              <Copy /> Duplicate
-            </DropdownMenuItem>
-            <DropdownMenuItem :disabled="index === 0" @select="editor.movePage(page.id, -1)">
-              <ArrowUp /> Move earlier
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              :disabled="index === pages.length - 1"
-              @select="editor.movePage(page.id, 1)"
-            >
-              <ArrowDown /> Move later
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              variant="destructive"
-              :disabled="!page.isComponentPage && pages.length < 2"
-              @select="editor.deletePage(page.id)"
-            >
-              <Trash2 /> Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <PageActionsMenu
+          :page="page"
+          :index="index"
+          :count="pages.length"
+          @rename="startRename(page.id, page.name)"
+        />
       </div>
       <slot :page="page" />
     </li>

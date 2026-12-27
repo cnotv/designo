@@ -706,7 +706,7 @@ canvas, the layers, selection and export all work on the page you pick; the othe
 - **Rename:** double-click a page, or choose **Rename** from its menu; Enter keeps the name and
   Escape drops it.
 - **Duplicate:** **Duplicate** in the page's menu copies the page with everything on it, adds "copy" to its name, puts it right after the original and shows it.
-- **Reorder:** **Move earlier** and **Move later** in the page's menu.
+- **Reorder:** **Move earlier** and **Move later** in the page's menu. The **Show pages as pictures** button above the list turns it into a grid of small pictures, one for each page; drag a picture onto another to put the page in its place, or press and hold it on a phone. The menu stays on every picture, and the choice is kept in the browser.
 - **Delete:** **Delete** in the menu removes the page with everything on it. A file keeps at least
   one page, so the last cannot be deleted.
 

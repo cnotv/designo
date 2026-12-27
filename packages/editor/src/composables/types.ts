@@ -151,6 +151,8 @@ export interface Editor {
   addPageFromTemplate: (template: StationeryTemplate) => void
   renamePage: (pageId: string, name: string) => void
   movePage: (pageId: string, direction: -1 | 1) => void
+  /** Moves a page to the place of another, as when its picture is dropped on that one. */
+  movePageTo: (pageId: string, targetId: string) => void
   duplicatePage: (pageId: string) => void
   /** Every component of the file, for the components section. */
   components: Readonly<Ref<ComponentEntry[]>>

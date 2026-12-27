@@ -124,6 +124,36 @@ export const createMovePageOperations = (
 }
 
 /**
+ * Moves a page to the place of another, as when its picture is dropped on that one: the pages
+ * between slide over by one.
+ * @param document - The document.
+ * @param pageId - The page dragged.
+ * @param targetId - The page it was dropped on.
+ * @returns The operations; none when either is not in the same section of the panel.
+ */
+export const createMovePageToOperations = (
+  document: DesignDocument,
+  pageId: string,
+  targetId: string
+): DesignOperation[] => {
+  const isComponentPage = Boolean(document.nodes[pageId]?.isComponentPage)
+  const pages = getPageNodes(document).filter(
+    (page) => Boolean(page.isComponentPage) === isComponentPage
+  )
+  const from = pages.findIndex((page) => page.id === pageId)
+  const to = pages.findIndex((page) => page.id === targetId)
+  if (from < 0 || to < 0 || from === to) return []
+  const arranged = pages.toSpliced(from, 1).toSpliced(to, 0, ...pages.slice(from, from + 1))
+  // The same order values are handed out again, so pages of the other section keep their places.
+  return arranged.flatMap((page, index) => {
+    const order = pages[index]?.order
+    return order === undefined || order === page.order
+      ? []
+      : [{ kind: 'reorderPage' as const, id: page.id, order }]
+  })
+}
+
+/**
  * Copies a page with everything on it, placed right after the original with a "copy" name.
  * @param document - The document.
  * @param pageId - The page to copy.
