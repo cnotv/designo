@@ -411,6 +411,10 @@ shadow.
   A layer outside any frame has no frame to align to, and one layer has no selection to align to.
 - **Clip content:** a frame's checkbox. On, as it always was, what lies beyond the frame's box is cut
   off; off, children show beyond it, on the canvas, in SVG and in PDF. A file without the setting reads as on.
+- **Missing font:** when the first family of a text's font is one the font list and your uploaded
+  fonts lack, a red **is not available** badge sits under the Font field with a **Use Inter instead**
+  button. Generic families such as `sans-serif`, and Arial, Georgia and the like, count as available.
+  Nothing shows until the font list has loaded.
 - **Grid:** the zoom menu, and the settings menu on a phone, has a **Grid** item that draws a square
   grid over the canvas, on the page origin so it stays with the design as the view pans and zooms,
   and a **Grid size** of 8, 16, 24 or 48 px. It is a view aid: it is remembered in the browser, is
