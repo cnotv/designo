@@ -176,6 +176,8 @@ export interface DesignNodeProperties {
   rotation: number
   opacity: number
   visible: boolean
+  /** A locked layer, and everything in it, cannot be picked on the canvas; the layers panel still can. */
+  locked?: boolean
   fill: string | null
   /** When set, paints the node's fill instead of `fill`. */
   gradient: Gradient | null

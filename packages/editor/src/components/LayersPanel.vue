@@ -10,6 +10,8 @@ import {
   Frame,
   Group,
   ImageIcon,
+  Lock,
+  LockOpen,
   Square,
   Search,
   Type
@@ -242,6 +244,18 @@ const selectLayer = (nodeId: string, event: MouseEvent): void => {
             >
               <Eye v-if="node.visible" />
               <EyeOff v-else />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              class="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100 pointer-coarse:opacity-100"
+              :class="node.locked && 'opacity-100'"
+              :aria-label="node.locked ? `Unlock ${node.name}` : `Lock ${node.name}`"
+              :aria-pressed="node.locked === true"
+              @click="editor.updateNode(node.id, { locked: !node.locked })"
+            >
+              <Lock v-if="node.locked" />
+              <LockOpen v-else />
             </Button>
           </li>
         </EditorContextMenu>

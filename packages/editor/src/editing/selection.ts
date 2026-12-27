@@ -42,13 +42,17 @@ const isShownAtPoint = (document: DesignDocument, node: DesignNode, point: Point
   nodeContainsPoint(node, point) &&
   getClippingFrames(document, node.id).every((frame) => nodeContainsPoint(frame, point))
 
+// A locked layer or one inside a locked frame is left alone by clicks and marquees on the canvas.
+const isUnlocked = (document: DesignDocument, node: DesignNode): boolean =>
+  ![node.id, ...ancestorIds(document, node.id)].some((id) => document.nodes[id]?.locked === true)
+
 const nodesShownAtPoint = (
   document: DesignDocument,
   index: SpatialIndex,
   point: Point
 ): DesignNode[] =>
-  nodesOf(document, entriesInPaintOrder(index, { ...point, width: 0, height: 0 })).filter((node) =>
-    isShownAtPoint(document, node, point)
+  nodesOf(document, entriesInPaintOrder(index, { ...point, width: 0, height: 0 })).filter(
+    (node) => isShownAtPoint(document, node, point) && isUnlocked(document, node)
   )
 
 /**
@@ -131,7 +135,9 @@ export const findNodesInBounds = (
   getTopmostIds(
     document,
     nodesOf(document, entriesInPaintOrder(index, marquee))
-      .filter((node) => boundsIntersect(getDrawnBounds(node), marquee))
+      .filter(
+        (node) => boundsIntersect(getDrawnBounds(node), marquee) && isUnlocked(document, node)
+      )
       .map((node) => node.id)
   )
 

@@ -164,6 +164,11 @@ export const nodePatchSchema = z
     rotation: z.number(),
     opacity: z.number().min(0).max(1),
     visible: z.boolean(),
+    locked: z
+      .boolean()
+      .describe(
+        'A locked layer, and everything in it, cannot be picked or moved by clicking on the canvas.'
+      ),
     fill: colorSchema,
     gradient: gradientSchema,
     blur: z.number().min(0).describe('A layer blur as a standard deviation in pixels. 0 is sharp.'),
@@ -410,6 +415,8 @@ const nodeUpdateSchema = nodePatchSchema
 const storedNodeSchema = nodePatchSchema
   .required()
   .extend({
+    // Absent in files from before locking, which read as unlocked.
+    locked: z.boolean().optional(),
     spans: textSpansSchema.default([]),
     listStyle: z.enum(LIST_STYLES).default(DEFAULT_NODE_PROPERTIES.listStyle),
     listIndent: z
