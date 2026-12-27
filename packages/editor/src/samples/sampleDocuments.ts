@@ -12,6 +12,7 @@ import { mergeDocumentsAsPages, type SampleSource } from './mergeSamples.ts'
 import { createOpacityDocument } from './opacityDocument.ts'
 import { createStyleDocument } from './styleDocument.ts'
 import { createPaletteDocument } from './paletteDocument.ts'
+import { createRatioDocument } from './ratioDocument.ts'
 import { createSameFillDocument } from './sameFillDocument.ts'
 import { createPdfDocument } from './pdfDocument.ts'
 import { createScratchDocument } from './scratchDocument.ts'
@@ -51,7 +52,8 @@ const featureSamples = (): SampleSource[] => [
   { prefix: 'overlay', label: 'Game overlay', look: 'own', document: createGameOverlayDocument() },
   { prefix: 'opacity', label: 'Opacity', look: 'panel', document: createOpacityDocument() },
   { prefix: 'samefill', label: 'Same fill', look: 'panel', document: createSameFillDocument() },
-  { prefix: 'style', label: 'Copy style', look: 'panel', document: createStyleDocument() }
+  { prefix: 'style', label: 'Copy style', look: 'panel', document: createStyleDocument() },
+  { prefix: 'ratio', label: 'Lock proportions', look: 'panel', document: createRatioDocument() }
 ]
 
 /**

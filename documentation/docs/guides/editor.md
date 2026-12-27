@@ -348,6 +348,9 @@ shadow.
   its size. A field applies when you press Enter or leave it; Escape leaves the field. Position and
   size come first, with the alignment buttons in two rows of four, then Fill and stroke and Appearance. The
   layer's **Name** and **Link** sit in a **Layer** section at the bottom, which starts closed.
+- **Lock proportions:** the toggle under Position and size makes a typed width set the height in
+  proportion, and a typed height set the width, so a layer keeps its shape. It is off by default,
+  holds for the layer until the page is reloaded, and does not change the file.
 - **Select same fill:** the button under a layer's Fill selects every shown layer on the page with
   the same plain colour, so one edit changes them all. A layer with a gradient or no fill has none.
 - **Text layout:** a text layer's properties also hold its **Line height**, a multiple of the font
