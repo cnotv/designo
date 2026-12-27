@@ -10,13 +10,29 @@ import {
   AlignVerticalSpaceBetween
 } from 'lucide-vue-next'
 import { computed, ref, type Component } from 'vue'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useEditorStore } from '../stores/editor.ts'
 import { canAlign, canDistribute } from '../editing/alignment.ts'
-import type { AlignKind, DistributeAxis } from '../editing/types.ts'
+import type { AlignKind, AlignTo, DistributeAxis } from '../editing/types.ts'
 
 const editor = useEditorStore()
+
+const ALIGN_TARGETS: readonly { value: AlignTo; label: string }[] = [
+  { value: 'frame', label: 'Frame' },
+  { value: 'selection', label: 'Selection' }
+]
+
+// Until a person picks, several layers align to each other and one aligns to its frame, which is
+// what align did before it could be chosen.
+const chosenTarget = ref<AlignTo>()
+const alignTo = computed<AlignTo>(
+  () => chosenTarget.value ?? (editor.selection.length >= 2 ? 'selection' : 'frame')
+)
+const chooseTarget = (value: unknown): void => {
+  if (value === 'frame' || value === 'selection') chosenTarget.value = value
+}
 
 const alignments: Record<AlignKind, { label: string; icon: Component }> = {
   left: { label: 'Align left', icon: AlignStartVertical },
@@ -37,7 +53,7 @@ const distributions: Record<DistributeAxis, { label: string; icon: Component }> 
 const controls: { label: string; icon: Component; run: () => void; needsTwo: boolean }[] = [
   ...(['left', 'centerX', 'right'] as const).map((kind) => ({
     ...alignments[kind],
-    run: () => editor.alignSelection(kind),
+    run: () => editor.alignSelection(kind, alignTo.value),
     needsTwo: false
   })),
   {
@@ -47,7 +63,7 @@ const controls: { label: string; icon: Component; run: () => void; needsTwo: boo
   },
   ...(['top', 'centerY', 'bottom'] as const).map((kind) => ({
     ...alignments[kind],
-    run: () => editor.alignSelection(kind),
+    run: () => editor.alignSelection(kind, alignTo.value),
     needsTwo: false
   })),
   { ...distributions.vertical, run: () => editor.distributeSelection('vertical'), needsTwo: true }
@@ -55,7 +71,7 @@ const controls: { label: string; icon: Component; run: () => void; needsTwo: boo
 
 const alignEnabled = computed(() => {
   const document = editor.document
-  return document ? canAlign(document, editor.selection) : false
+  return document ? canAlign(document, editor.selection, alignTo.value) : false
 })
 
 const distributeEnabled = computed(() => {
@@ -83,39 +99,63 @@ const showReasonOnTap = (entry: Control): void => {
   }, 0)
 }
 
-const reasonFor = (entry: Control): string =>
-  entry.needsTwo
-    ? 'Select 3 or more layers to distribute'
-    : 'Select 2 or more layers, or a layer inside a frame, to align'
+const reasonFor = (entry: Control): string => {
+  if (entry.needsTwo) return 'Select 3 or more layers to distribute'
+  return alignTo.value === 'selection'
+    ? 'Select 2 or more layers to align them to each other'
+    : 'Select a layer inside a frame to align it to the frame'
+}
 </script>
 
 <template>
-  <div class="grid w-fit grid-cols-4 gap-0.5" role="group" aria-label="Align and distribute">
-    <Tooltip
-      v-for="entry in controls"
-      :key="entry.label"
-      :open="shownReason === entry.label || undefined"
-      @update:open="(isOpen) => !isOpen && shownReason === entry.label && (shownReason = undefined)"
+  <div class="flex flex-col gap-2">
+    <ToggleGroup
+      :model-value="alignTo"
+      type="single"
+      size="sm"
+      variant="outline"
+      aria-label="Align to"
+      class="w-fit"
+      @update:model-value="chooseTarget"
     >
-      <!-- A disabled button gets no pointer events, so the wrapper is what the tooltip hangs on. -->
-      <TooltipTrigger as-child>
-        <span
-          class="inline-flex"
-          :tabindex="isDisabled(entry) ? 0 : undefined"
-          @click="showReasonOnTap(entry)"
-        >
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            :aria-label="entry.label"
-            :disabled="isDisabled(entry)"
-            @click="entry.run"
+      <ToggleGroupItem
+        v-for="target in ALIGN_TARGETS"
+        :key="target.value"
+        :value="target.value"
+        class="data-[state=on]:bg-accent data-[state=on]:text-accent-foreground h-8 px-3 text-xs"
+      >
+        {{ target.label }}
+      </ToggleGroupItem>
+    </ToggleGroup>
+    <div class="grid w-fit grid-cols-4 gap-0.5" role="group" aria-label="Align and distribute">
+      <Tooltip
+        v-for="entry in controls"
+        :key="entry.label"
+        :open="shownReason === entry.label || undefined"
+        @update:open="
+          (isOpen) => !isOpen && shownReason === entry.label && (shownReason = undefined)
+        "
+      >
+        <!-- A disabled button gets no pointer events, so the wrapper is what the tooltip hangs on. -->
+        <TooltipTrigger as-child>
+          <span
+            class="inline-flex"
+            :tabindex="isDisabled(entry) ? 0 : undefined"
+            @click="showReasonOnTap(entry)"
           >
-            <component :is="entry.icon" />
-          </Button>
-        </span>
-      </TooltipTrigger>
-      <TooltipContent>{{ isDisabled(entry) ? reasonFor(entry) : entry.label }}</TooltipContent>
-    </Tooltip>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              :aria-label="entry.label"
+              :disabled="isDisabled(entry)"
+              @click="entry.run"
+            >
+              <component :is="entry.icon" />
+            </Button>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>{{ isDisabled(entry) ? reasonFor(entry) : entry.label }}</TooltipContent>
+      </Tooltip>
+    </div>
   </div>
 </template>

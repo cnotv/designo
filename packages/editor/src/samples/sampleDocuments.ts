@@ -15,6 +15,7 @@ import { createStyleDocument } from './styleDocument.ts'
 import { createFlipDocument } from './flipDocument.ts'
 import { createIsolateDocument } from './isolateDocument.ts'
 import { createContrastDocument } from './contrastDocument.ts'
+import { createAlignToDocument } from './alignToDocument.ts'
 import { createPaletteDocument } from './paletteDocument.ts'
 import { createRatioDocument } from './ratioDocument.ts'
 import { createSameFillDocument } from './sameFillDocument.ts'
@@ -66,7 +67,8 @@ const featureSamples = (): SampleSource[] => [
   },
   { prefix: 'flip', label: 'Flip', look: 'panel', document: createFlipDocument() },
   { prefix: 'isolate', label: 'Isolate', look: 'panel', document: createIsolateDocument() },
-  { prefix: 'contrast', label: 'Contrast', look: 'panel', document: createContrastDocument() }
+  { prefix: 'contrast', label: 'Contrast', look: 'panel', document: createContrastDocument() },
+  { prefix: 'alignto', label: 'Align to', look: 'panel', document: createAlignToDocument() }
 ]
 
 /**
