@@ -3,6 +3,7 @@ import {
   hasUniformCorners,
   getFillGradient,
   getSizing,
+  hasTextDecoration,
   hasLayerEffects,
   hasShadow,
   type DesignNode,
@@ -160,6 +161,20 @@ const typography = (node: DesignNode): CssDeclaration[] =>
     ['font-size', pixels(node.fontSize)],
     ...when(node.fontWeight !== NORMAL_FONT_WEIGHT, [['font-weight', String(node.fontWeight)]]),
     ...when(node.fontStyle !== 'normal', [['font-style', node.fontStyle]]),
+    ...when(node.textCase !== undefined && node.textCase !== 'none', [
+      ['text-transform', node.textCase ?? 'none']
+    ]),
+    ...when(hasTextDecoration(node), [
+      [
+        'text-decoration',
+        [
+          node.underline === true ? 'underline' : '',
+          node.strikethrough === true ? 'line-through' : ''
+        ]
+          .filter(Boolean)
+          .join(' ')
+      ]
+    ]),
     ['line-height', formatCssNumber(node.lineHeight)],
     ...when(node.letterSpacing !== 0, [
       ['letter-spacing', `${formatCssNumber(node.letterSpacing)}em`]

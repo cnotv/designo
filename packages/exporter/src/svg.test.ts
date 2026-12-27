@@ -32,6 +32,27 @@ describe('exportNodeToSvg', () => {
     expect(shape([0, 10, 0, 0])).toContain('<path d="M0 0H40A10 10 0 0 1 50 10')
   })
 
+  it('writes underline and strikethrough as text-decoration, and the case into the drawn text', () => {
+    const text = (properties: object) =>
+      exportNodeToSvg(
+        build([
+          {
+            kind: 'create',
+            id: 'words',
+            type: 'text',
+            parentId: 'page',
+            properties: { x: 0, y: 0, width: 100, height: 20, text: 'Sale ends', ...properties }
+          }
+        ]),
+        'words'
+      )
+    expect(text({})).not.toContain('text-decoration')
+    expect(text({ underline: true, strikethrough: true })).toContain(
+      'text-decoration="underline line-through"'
+    )
+    expect(text({ textCase: 'uppercase' })).toContain('SALE ENDS')
+  })
+
   it('writes no clip for a frame that lets its content show', () => {
     const frame = (clipContent: boolean) =>
       exportNodeToSvg(

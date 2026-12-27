@@ -1,4 +1,4 @@
-import type { DesignNode } from '@designo/core'
+import { getDisplayText, type DesignNode } from '@designo/core'
 import type { TextLayoutRequest } from './types.ts'
 
 /**
@@ -8,7 +8,7 @@ import type { TextLayoutRequest } from './types.ts'
  * @returns The request.
  */
 export const toTextLayoutRequest = (node: DesignNode): TextLayoutRequest => ({
-  text: node.text,
+  text: getDisplayText(node),
   fontFamily: node.fontFamily,
   fontWeight: node.fontWeight,
   fontStyle: node.fontStyle,

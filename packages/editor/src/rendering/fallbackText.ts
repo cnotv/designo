@@ -1,4 +1,4 @@
-import type { DesignNode } from '@designo/core'
+import { getTextDecorationRects, type DesignNode } from '@designo/core'
 import { layoutFallbackText } from './text/fallbackTextLayout.ts'
 import { createBrowserFontStack } from './text/fontFamilyList.ts'
 import { getSharedTextRuntime } from './text/sharedTextEngine.ts'
@@ -98,6 +98,9 @@ export const paintText = (
     context.shadowColor = 'transparent'
   }
   layout.lines.forEach((line) => context.fillText(line.text, line.x, line.baselineY))
+  layout.lines
+    .flatMap((line) => getTextDecorationRects(node, line))
+    .forEach((rect) => context.fillRect(rect.x, rect.y, rect.width, rect.height))
   context.shadowColor = 'transparent'
 }
 
