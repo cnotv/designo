@@ -15,6 +15,7 @@ const line = (id: string, name: string, row: number, properties: DesignNodePatch
     width: 320,
     height: 36,
     fontSize: 24,
+    fill: '#111111',
     ...properties
   }
 })
