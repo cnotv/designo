@@ -17,6 +17,7 @@ import {
 import { computed, ref, toRef, watch, type Ref } from 'vue'
 import { createAlignOperations, createDistributeOperations } from '../editing/alignment.ts'
 import { createOpacityOperations } from '../editing/opacityKeys.ts'
+import { findSameFillIds } from '../editing/sameFill.ts'
 import { EMPTY_HISTORY, recordHistoryEntry, takeRedo, takeUndo } from '../editing/history.ts'
 import {
   copySubtrees,
@@ -274,7 +275,15 @@ type SelectionActions = Pick<
   | 'alignSelection'
   | 'distributeSelection'
   | 'setSelectionOpacity'
+  | 'selectSameFill'
 >
+
+// Replaces the selection with the layers that share the first selected layer's fill, if any do.
+const selectSameFillOf = (document: DesignDocument, selection: Ref<string[]>): void => {
+  const [first] = selection.value
+  const matches = first === undefined ? [] : findSameFillIds(document, first)
+  if (matches.length > 0) selection.value = matches
+}
 
 // What the editor does to the selected layers, each a batch committed as one undo step.
 const useSelectionActions = (
@@ -377,7 +386,8 @@ const useSelectionActions = (
     distributeSelection: (axis: DistributeAxis) =>
       withDocument((current) => commit(createDistributeOperations(current, selection.value, axis))),
     setSelectionOpacity: (percent: number) =>
-      withDocument((current) => commit(createOpacityOperations(current, selection.value, percent)))
+      withDocument((current) => commit(createOpacityOperations(current, selection.value, percent))),
+    selectSameFill: () => withDocument((current) => selectSameFillOf(current, selection))
   }
 }
 
