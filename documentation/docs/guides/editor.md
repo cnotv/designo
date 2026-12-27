@@ -337,7 +337,9 @@ shadow.
   more layers selected, align moves them to the left, horizontal centre, right, top, vertical
   centre or bottom of the selection's bounds. A single layer inside a frame aligns to that frame.
   With three or more, distribute leaves equal gaps horizontally or vertically, keeping the two
-  outermost in place. A frame carries what it holds. Each is one undo step.
+  outermost in place. A frame carries what it holds. Each is one undo step. A button that cannot act
+  is greyed out, and pointing at it or tabbing to it says why, for example "Select 3 or more layers
+  to distribute".
 - **Edit text:** double-click a text layer, or press Enter with one text layer selected, to type
   in place; a new text layer opens the same way. Enter adds a line, and the layer grows to fit
   its lines. Escape, Cmd/Ctrl+Enter or a click outside commits it as one undo step, and a new

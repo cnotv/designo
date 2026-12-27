@@ -62,23 +62,36 @@ const distributeEnabled = computed(() => {
   const document = editor.document
   return document ? canDistribute(document, editor.selection) : false
 })
+
+type Control = (typeof controls)[number]
+
+const isDisabled = (entry: Control): boolean =>
+  entry.needsTwo ? !distributeEnabled.value : !alignEnabled.value
+
+const reasonFor = (entry: Control): string =>
+  entry.needsTwo
+    ? 'Select 3 or more layers to distribute'
+    : 'Select 2 or more layers, or a layer inside a frame, to align'
 </script>
 
 <template>
   <div class="grid w-fit grid-cols-4 gap-0.5" role="group" aria-label="Align and distribute">
     <Tooltip v-for="entry in controls" :key="entry.label">
+      <!-- A disabled button gets no pointer events, so the wrapper is what the tooltip hangs on. -->
       <TooltipTrigger as-child>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          :aria-label="entry.label"
-          :disabled="entry.needsTwo ? !distributeEnabled : !alignEnabled"
-          @click="entry.run"
-        >
-          <component :is="entry.icon" />
-        </Button>
+        <span class="inline-flex" :tabindex="isDisabled(entry) ? 0 : undefined">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            :aria-label="entry.label"
+            :disabled="isDisabled(entry)"
+            @click="entry.run"
+          >
+            <component :is="entry.icon" />
+          </Button>
+        </span>
       </TooltipTrigger>
-      <TooltipContent>{{ entry.label }}</TooltipContent>
+      <TooltipContent>{{ isDisabled(entry) ? reasonFor(entry) : entry.label }}</TooltipContent>
     </Tooltip>
   </div>
 </template>
