@@ -109,14 +109,15 @@ const createServerFile = async (
     saveError: Ref<string | undefined>
     refusedAccess: (response: Response | undefined) => boolean
   },
-  requestedName: string | undefined
+  requestedName: string | undefined,
+  copyOf?: string
 ): Promise<string | undefined> => {
   const name =
     requestedName ?? nextUntitledFileName(handlers.documentSummaries.value.map((file) => file.name))
   const response = await fetch('/api/files', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name })
+    body: JSON.stringify({ name, copyOf })
   }).catch(() => undefined)
   if (handlers.refusedAccess(response)) return undefined
   if (!response?.ok) {
@@ -131,6 +132,24 @@ const createServerFile = async (
   ]
   handlers.saveError.value = undefined
   return fileId
+}
+
+type FileHandlers = Parameters<typeof renameFileIn>[0] & Parameters<typeof createServerFile>[0]
+
+const createFileIn = async (handlers: FileHandlers, name?: string): Promise<string | undefined> =>
+  handlers.isDemo.value ? handlers.demo.create(name) : createServerFile(handlers, name)
+
+// The copy is listed beside the original, which stays open.
+const duplicateFileIn = async (
+  handlers: FileHandlers,
+  fileId: string
+): Promise<string | undefined> => {
+  const original = handlers.documentSummaries.value.find((summary) => summary.id === fileId)
+  if (!original) return undefined
+  const name = `${original.name} copy`
+  return handlers.isDemo.value
+    ? handlers.demo.duplicate(fileId, name)
+    : createServerFile(handlers, name, fileId)
 }
 
 // The list shows the new name at once; the open file picks it up from the server.
@@ -403,8 +422,8 @@ export const useDesignoFiles = (): DesignoFiles => {
       saveError.value = message
     },
     selectFile: (fileId: string) => useRouteStore().openFile(fileId),
-    createFile: async (name?: string) =>
-      isDemo.value ? demo.create(name) : createServerFile(handlers, name),
+    createFile: (name?: string) => createFileIn(handlers, name),
+    duplicateFile: (fileId: string) => duplicateFileIn(handlers, fileId),
     renameFile: (fileId: string, typedName: string) => renameFileIn(handlers, fileId, typedName),
     deleteFile: (fileId: string) => deleteFileIn(deletion, fileId),
     ...browseFiles({ isDemo, documentSummaries, demo, refusedAccess }),

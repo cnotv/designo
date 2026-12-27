@@ -6,6 +6,7 @@ import {
   Check,
   Ellipsis,
   FileInput,
+  Copy,
   Github,
   Link,
   Pencil,
@@ -398,6 +399,10 @@ const chatIdOfFile = computed(
                 <DropdownMenuItem @select="startRename(summary)">
                   <Pencil />
                   Rename
+                </DropdownMenuItem>
+                <DropdownMenuItem @select="files.duplicateFile(summary.id)">
+                  <Copy />
+                  Duplicate
                 </DropdownMenuItem>
                 <DropdownMenuItem @select="copyLink(summary.id)">
                   <Link />

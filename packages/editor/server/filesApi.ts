@@ -33,7 +33,11 @@ const HTTP_CONFLICT = 409
 const OPERATIONS_SUFFIX = '/operations'
 
 const operationsBodySchema = z.object({ operations: fileOperationBatchSchema })
-const newFileBodySchema = z.object({ name: z.string().trim().min(1).max(200) })
+const newFileBodySchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  // A file to copy: the new file holds all of its pages, variables, styles and libraries.
+  copyOf: fileIdSchema.optional()
+})
 
 const handleCreate = async (
   dataDirectory: string,
@@ -43,8 +47,18 @@ const handleCreate = async (
   const body = await readValidatedBody(request, response, newFileBodySchema)
   if (!body) return
   const fileId = createShortId('file')
-  const pageId = createShortId('page')
-  await writeDocument(dataDirectory, createDocument(fileId, body.name, pageId))
+  const source = body.copyOf
+    ? await readDocument(dataDirectory, body.copyOf).catch(() => undefined)
+    : undefined
+  if (body.copyOf && !source) {
+    sendError(response, HTTP_NOT_FOUND, 'The file to copy does not exist')
+    return
+  }
+  const pageId = source?.rootId ?? createShortId('page')
+  await writeDocument(
+    dataDirectory,
+    source ? { ...source, id: fileId, name: body.name } : createDocument(fileId, body.name, pageId)
+  )
   sendJson(response, HTTP_CREATED, { fileId, pageId })
 }
 

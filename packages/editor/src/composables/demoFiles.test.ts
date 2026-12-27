@@ -40,6 +40,16 @@ describe('demo files', () => {
     expect(state.selectedFileId.value).toBe(PALETTE_ID)
   })
 
+  it('duplicates a file under a new id without touching the original', () => {
+    const { state, demo } = openPalette()
+    const copyId = demo.duplicate(PALETTE_ID, 'Palette copy')
+    expect(copyId).toBeDefined()
+    expect(copyId).not.toBe(PALETTE_ID)
+    expect(state.documentSummaries.value.map((file) => file.name)).toContain('Palette copy')
+    expect(state.selectedFileId.value).toBe(PALETTE_ID)
+    expect(demo.duplicate('file-nope', 'Nothing')).toBeUndefined()
+  })
+
   it('renames a file that is not open and keeps the open one', () => {
     const { state, demo } = openPalette()
     const other = demo.create('Other')
