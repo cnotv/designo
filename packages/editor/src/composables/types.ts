@@ -224,6 +224,12 @@ export interface Editor {
   copySelection: () => void
   cutSelection: () => void
   paste: () => void
+  /** Holds the fill, stroke, corners, opacity and effects of the first selected layer. */
+  copyStyle: () => void
+  /** Sets the held style on every selected layer, as one undo step. */
+  pasteStyle: () => void
+  /** Whether a style has been copied to paste. */
+  canPasteStyle: Readonly<Ref<boolean>>
   /** Whether anything has been copied or cut to paste. */
   canPaste: Readonly<Ref<boolean>>
   groupSelection: () => void

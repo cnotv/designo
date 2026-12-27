@@ -62,6 +62,15 @@ const COMMAND_ACTIONS: Record<string, (editor: EditorStore) => void> = {
   v: (editor) => editor.paste()
 }
 
+// Alt turns Copy and Paste into Copy style and Paste style.
+const handleStyleKey = (editor: EditorStore, event: KeyboardEvent): boolean => {
+  const key = event.key.toLowerCase()
+  if (!event.altKey || (key !== 'c' && key !== 'v')) return false
+  if (key === 'c') editor.copyStyle()
+  else editor.pasteStyle()
+  return true
+}
+
 const handleCommandKey = (
   editor: EditorStore,
   event: KeyboardEvent,
@@ -208,7 +217,7 @@ export const useEditorShortcuts = (
     }
     const commandHeld = event.metaKey || event.ctrlKey
     const handled = commandHeld
-      ? handleCommandKey(editor, event, exportSelection)
+      ? handleStyleKey(editor, event) || handleCommandKey(editor, event, exportSelection)
       : handlePlainKey(editor, event)
     if (handled) event.preventDefault()
   }

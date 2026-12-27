@@ -2,6 +2,7 @@ import type { CodeTarget, PdfColorSpace } from '@designo/exporter'
 import type {
   DesignComment,
   DesignNode,
+  DesignNodePatch,
   DesignOperation,
   FontStyle,
   ListStyle,
@@ -190,6 +191,9 @@ export interface ClipboardContent {
   rootIds: readonly string[]
   nodes: readonly DesignNode[]
 }
+
+/** The look of a layer held for pasting onto others: its colours, corners, opacity and effects. */
+export type StyleClipboard = DesignNodePatch
 
 /** A batch that adds copies, and the ids of the copies at the top of each subtree. */
 export interface CreatedNodes {
