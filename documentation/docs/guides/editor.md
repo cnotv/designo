@@ -440,6 +440,10 @@ shadow.
   ruler to take it away. Guides are kept in this browser for each page, not in the file, never
   appear in an export, and are not available in the all pages view. A guide only snaps while the
   rulers show and **Snap to layers** is on.
+- **Search:** the **Search** button in the top bar, or Ctrl/Cmd K, opens one list of the editor's
+  actions (each with its shortcut), the pages and the layers of the open file. Typing narrows it to
+  what contains every word you typed, in any order; the arrow keys move through it, Enter or a tap
+  runs the entry and Esc closes it. Pages show as **Page: name** and layers as **Layer: name**.
 - **Pin files:** **Pin** in a file's menu on the Files list moves it to a **Pinned** row above the
   rest, and **Unpin** returns it to its place. Pins are kept in this browser, not in the file, and a
   search narrows the Pinned row as it does the list.

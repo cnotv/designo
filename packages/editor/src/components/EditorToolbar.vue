@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { Redo2, Share2, Undo2 } from 'lucide-vue-next'
+import { Redo2, Search, Share2, Undo2 } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
@@ -8,6 +8,7 @@ import { Separator } from '@/components/ui/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useEditorStore } from '../stores/editor.ts'
 import { useFilesStore } from '../stores/files.ts'
+import { usePalette } from '../composables/usePalette.ts'
 import { useIsNarrow } from '../composables/useIsNarrow.ts'
 import type { SignedInAccount } from '../editing/types.ts'
 import AccountMenu from './AccountMenu.vue'
@@ -33,6 +34,7 @@ const isRightPanelOpen = defineModel<boolean>('rightPanelOpen', { required: true
 
 const editor = useEditorStore()
 const isNarrow = useIsNarrow()
+const palette = usePalette(editor)
 const files = useFilesStore()
 const { isDemo, saveError } = storeToRefs(files)
 
@@ -86,6 +88,11 @@ const canShare = computed(() => Boolean((props.account || isDemo.value) && files
       <span v-else-if="isDemo" class="text-muted-foreground max-md:hidden"
         >Demo: edits stay in this tab</span
       >
+      <Button variant="outline" size="sm" @click="palette.open">
+        <Search />
+        <span class="max-md:sr-only">Search</span>
+        <Kbd class="max-md:hidden">Ctrl K</Kbd>
+      </Button>
       <ExportButton />
       <AiChatButton variant="ghost" :file-id="route.fileId" />
       <ZoomMenu v-if="!isNarrow" />
