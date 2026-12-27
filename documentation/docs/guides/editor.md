@@ -340,6 +340,10 @@ shadow.
   and centres of nearby siblings and of the frame they sit in, within 6 screen pixels at any zoom.
   A red guide line shows what it caught. Hold Ctrl/Cmd while dragging to turn snapping off. A
   rotated layer does not snap while it is resized along its own axes.
+- **Several layers at once:** with more than one layer selected, the properties panel shows their
+  shared **Fill** and **Stroke** colours and **Opacity** presets. A colour field reads Mixed when the
+  layers differ; typing or picking a colour sets it on every layer, keeping a see-through fill
+  see-through. Each change is one undo step.
 - **Align and distribute:** the row of buttons at the top of the **Position and size** section of
   the properties panel. With two or
   more layers selected, align moves them to the left, horizontal centre, right, top, vertical

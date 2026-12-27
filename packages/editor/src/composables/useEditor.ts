@@ -1,3 +1,4 @@
+import { createSharedColourOperations } from '../editing/sharedStyle.ts'
 import { createClipboardText } from '../editing/clipboardText.ts'
 import {
   applyOperations,
@@ -76,6 +77,7 @@ import type {
   LayerOrderMode,
   NodeLocation,
   SelectionChange,
+  SharedStyleKey,
   TextBoxMeasurer,
   Tool,
   Viewport
@@ -278,6 +280,7 @@ type SelectionActions = Pick<
   | 'alignSelection'
   | 'distributeSelection'
   | 'setSelectionOpacity'
+  | 'setSelectionColour'
   | 'selectSameFill'
 >
 
@@ -287,6 +290,20 @@ const selectSameFillOf = (document: DesignDocument, selection: Ref<string[]>): v
   const matches = first === undefined ? [] : findSameFillIds(document, first)
   if (matches.length > 0) selection.value = matches
 }
+
+// Sets one style on every selected layer, as one undo step.
+const selectionStyleActions = (
+  withDocument: (action: (current: DesignDocument) => void) => void,
+  selection: Ref<string[]>,
+  commit: Editor['commit']
+): Pick<Editor, 'setSelectionOpacity' | 'setSelectionColour'> => ({
+  setSelectionOpacity: (percent: number) =>
+    withDocument((current) => commit(createOpacityOperations(current, selection.value, percent))),
+  setSelectionColour: (key: SharedStyleKey, colour: string) =>
+    withDocument((current) =>
+      commit(createSharedColourOperations(current, selection.value, key, colour))
+    )
+})
 
 // What the editor does to the selected layers, each a batch committed as one undo step.
 const useSelectionActions = (
@@ -390,8 +407,7 @@ const useSelectionActions = (
       ),
     distributeSelection: (axis: DistributeAxis) =>
       withDocument((current) => commit(createDistributeOperations(current, selection.value, axis))),
-    setSelectionOpacity: (percent: number) =>
-      withDocument((current) => commit(createOpacityOperations(current, selection.value, percent))),
+    ...selectionStyleActions(withDocument, selection, commit),
     selectSameFill: () => withDocument((current) => selectSameFillOf(current, selection))
   }
 }
