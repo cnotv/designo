@@ -42,6 +42,9 @@ export interface GridSetting {
   size: number
 }
 
+/** What Copy as writes a layer as. */
+export type CopyAsKind = 'css' | 'vue' | 'svg'
+
 export type DrawingTool = 'frame' | 'rectangle' | 'ellipse' | 'text' | 'line'
 
 /** Tools that build a path point by point, with clicks, rather than by dragging out a box. */
