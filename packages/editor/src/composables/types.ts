@@ -280,6 +280,8 @@ export interface Editor {
   /** Sets the fill or stroke colour of every selected layer, as one undo step. */
   setSelectionColour: (key: 'fill' | 'stroke', colour: string) => void
   undo: () => void
+  /** Undoes the latest steps together, as repeated Undo does. */
+  undoSteps: (count: number) => void
   redo: () => void
   zoomToFit: () => void
   zoomTo: (scale: number) => void

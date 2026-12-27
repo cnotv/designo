@@ -12,6 +12,7 @@ import { useIsNarrow } from '../composables/useIsNarrow.ts'
 import type { SignedInAccount } from '../editing/types.ts'
 import AccountMenu from './AccountMenu.vue'
 import AiChatButton from './AiChatButton.vue'
+import HistoryMenu from './HistoryMenu.vue'
 import ExportButton from './ExportButton.vue'
 import DrawingTools from './DrawingTools.vue'
 import FileNameField from './FileNameField.vue'
@@ -79,6 +80,7 @@ const canShare = computed(() => Boolean((props.account || isDemo.value) && files
       </TooltipTrigger>
       <TooltipContent>Redo <Kbd>Shift Ctrl Z</Kbd></TooltipContent>
     </Tooltip>
+    <HistoryMenu />
     <div class="ml-auto flex items-center gap-2 max-md:order-2 max-md:gap-0">
       <span v-if="saveError" class="text-destructive" role="alert">{{ saveError }}</span>
       <span v-else-if="isDemo" class="text-muted-foreground max-md:hidden"
