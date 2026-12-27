@@ -77,6 +77,7 @@ import {
 import EffectsSection from './EffectsSection.vue'
 import { sizePatchKeepingRatio } from '../editing/ratioLock.ts'
 import { useRatioLock } from '../composables/useRatioLock.ts'
+import EyedropperButton from './EyedropperButton.vue'
 import ExportSection from './ExportSection.vue'
 import FontPicker from './FontPicker.vue'
 import PageSetupSection from './PageSetupSection.vue'
@@ -436,6 +437,10 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                 class="h-7 font-mono text-xs"
                 @change="updateColor('fill', $event)"
               />
+              <EyedropperButton
+                label="Pick fill colour from the screen"
+                @pick="update({ fill: $event })"
+              />
             </div>
             <Button
               v-if="node.fill && !node.gradient"
@@ -499,6 +504,10 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                 :model-value="node.stroke"
                 class="h-7 font-mono text-xs"
                 @change="updateColor('stroke', $event)"
+              />
+              <EyedropperButton
+                label="Pick stroke colour from the screen"
+                @pick="update({ stroke: $event })"
               />
               <Input
                 type="number"
