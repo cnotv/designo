@@ -5,6 +5,7 @@ import {
   type DesignDocument,
   type DesignNode
 } from '@designo/core'
+import { createAutoLayoutOperations } from './addAutoLayout.ts'
 import { createDetachOperations } from './components.ts'
 import { createFlipOperations } from './flip.ts'
 import { createGroupOperations, createUngroupOperations } from './grouping.ts'
@@ -67,6 +68,10 @@ export const getMenuBlockers = (
     'Flip vertical': cannotFlip('vertical'),
     Group: when(
       createGroupOperations(document, selection, PROBE_ID).operations.length === 0,
+      'Pick layers in one frame'
+    ),
+    'Add auto layout': when(
+      createAutoLayoutOperations(document, selection, PROBE_ID).operations.length === 0,
       'Pick layers in one frame'
     ),
     Ungroup: when(createUngroupOperations(document, selection).operations.length === 0, 'No group'),

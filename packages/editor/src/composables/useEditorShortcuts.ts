@@ -185,6 +185,13 @@ const handleFlipKey = (editor: EditorStore, event: KeyboardEvent): boolean => {
   return true
 }
 
+// Shift A wraps the selection in an auto layout frame; Shift keeps it apart from the other keys.
+const handleAutoLayoutKey = (editor: EditorStore, event: KeyboardEvent): boolean => {
+  if (!event.shiftKey || event.altKey || event.key.toLowerCase() !== 'a') return false
+  editor.addAutoLayout()
+  return true
+}
+
 const handleToolKey = (editor: EditorStore, event: KeyboardEvent): boolean => {
   const tool = TOOL_BY_KEY[event.key.toLowerCase()]
   if (!tool || event.shiftKey) return false
@@ -221,6 +228,7 @@ const PLAIN_KEY_HANDLERS = [
   handleEditKey,
   handleZoomKey,
   handleFlipKey,
+  handleAutoLayoutKey,
   handleToolKey,
   handleOpacityKey
 ]
