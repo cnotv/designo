@@ -13,6 +13,7 @@ import type { SignedInAccount } from '../editing/types.ts'
 import AccountMenu from './AccountMenu.vue'
 import AiChatButton from './AiChatButton.vue'
 import DrawingTools from './DrawingTools.vue'
+import FileNameField from './FileNameField.vue'
 import PanelToggle from './PanelToggle.vue'
 import { useRouteStore } from '../stores/route.ts'
 import ShareDialog from './ShareDialog.vue'
@@ -41,6 +42,7 @@ const canShare = computed(() => Boolean((props.account || isDemo.value) && files
   >
     <PanelToggle v-if="!isNarrow" v-model:open="isLeftPanelOpen" side="left" />
     <span class="px-2 text-sm font-semibold max-md:hidden">Designo</span>
+    <FileNameField class="max-md:order-1" />
     <Separator orientation="vertical" class="h-6! max-md:hidden" />
     <template v-if="!isNarrow">
       <DrawingTools />
@@ -74,7 +76,7 @@ const canShare = computed(() => Boolean((props.account || isDemo.value) && files
       </TooltipTrigger>
       <TooltipContent>Redo <Kbd>Shift Ctrl Z</Kbd></TooltipContent>
     </Tooltip>
-    <div class="ml-auto flex items-center gap-2 max-md:gap-0">
+    <div class="ml-auto flex items-center gap-2 max-md:order-2 max-md:gap-0">
       <span v-if="saveError" class="text-destructive" role="alert">{{ saveError }}</span>
       <span v-else-if="isDemo" class="text-muted-foreground max-md:hidden"
         >Demo: edits stay in this tab</span
