@@ -14,7 +14,9 @@ import {
   LockOpen,
   Square,
   Search,
-  Type
+  Type,
+  ChevronsDownUp,
+  ChevronsUpDown
 } from 'lucide-vue-next'
 import { computed, nextTick, ref, useTemplateRef, watch, type Component } from 'vue'
 import { Button } from '@/components/ui/button'
@@ -24,7 +26,13 @@ import { cn } from '@/lib/utilities'
 import EditorContextMenu from './EditorContextMenu.vue'
 import NodeRoleIcon from './NodeRoleIcon.vue'
 import { useEditorStore } from '../stores/editor.ts'
-import { findLayerRows, getAncestorIds, getLayerRows, isLayerCollapsed } from '../editing/layers.ts'
+import {
+  createFoldAllToggles,
+  findLayerRows,
+  getAncestorIds,
+  getLayerRows,
+  isLayerCollapsed
+} from '../editing/layers.ts'
 import { toggleInSelection } from '../editing/selection.ts'
 import type { LayerDropPosition } from '../editing/types.ts'
 import SidebarSection from './SidebarSection.vue'
@@ -81,6 +89,12 @@ const rows = computed(() =>
     role: editor.nodeRole(row.node.id)
   }))
 )
+
+// One button folds everything while something is open, and opens everything once all is folded.
+const hasOpenLayers = computed(() => rows.value.some((row) => row.hasChildren && !row.collapsed))
+const foldAll = (): void => {
+  if (editor.document) toggledIds.value = createFoldAllToggles(editor.document, hasOpenLayers.value)
+}
 
 // Dragging a layer moves it, with the selection when it is part of it. The row's top quarter drops
 // in front of it, the bottom quarter behind it, and the middle of a frame or group drops inside.
@@ -154,15 +168,27 @@ const selectLayer = (nodeId: string, event: MouseEvent): void => {
     :count="rows.filter((row) => row.depth === 0).length"
     class="min-h-0 data-[state=open]:flex-1 [&>[data-slot=collapsible-content]]:flex-1"
   >
-    <div class="relative px-2 pb-1">
-      <Search class="text-muted-foreground pointer-events-none absolute top-2 left-4 size-4" />
-      <Input
-        v-model="searchText"
-        class="h-8 pl-8 text-sm"
-        placeholder="Search layers"
-        aria-label="Search layers"
-        @keydown.escape="searchText = ''"
-      />
+    <div class="flex items-center gap-1 px-2 pb-1">
+      <div class="relative min-w-0 flex-1">
+        <Search class="text-muted-foreground pointer-events-none absolute top-2 left-2 size-4" />
+        <Input
+          v-model="searchText"
+          class="h-8 pl-8 text-sm"
+          placeholder="Search layers"
+          aria-label="Search layers"
+          @keydown.escape="searchText = ''"
+        />
+      </div>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        :aria-label="hasOpenLayers ? 'Collapse all layers' : 'Expand all layers'"
+        :title="hasOpenLayers ? 'Collapse all layers' : 'Expand all layers'"
+        @click="foldAll"
+      >
+        <ChevronsDownUp v-if="hasOpenLayers" />
+        <ChevronsUpDown v-else />
+      </Button>
     </div>
     <ScrollArea class="min-h-0 flex-1">
       <p v-if="rows.length === 0" class="text-muted-foreground px-3 py-2">

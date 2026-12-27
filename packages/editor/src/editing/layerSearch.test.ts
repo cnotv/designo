@@ -1,6 +1,6 @@
 import { applyOperations, createDocument, type OperationResult } from '@designo/core'
 import { describe, expect, it } from 'vitest'
-import { findLayerRows } from './layers.ts'
+import { createFoldAllToggles, findLayerRows } from './layers.ts'
 
 const unwrap = (result: OperationResult) => {
   if (!result.ok) throw new Error(result.error)
@@ -41,5 +41,12 @@ describe('finding layers by name', () => {
   it('finds nothing for an empty or unmatched query', () => {
     expect(findLayerRows(document, '  ')).toEqual([])
     expect(findLayerRows(document, 'zzz')).toEqual([])
+  })
+})
+
+describe('folding every layer', () => {
+  it('lists the layers that hold others, to fold them, and none to open them', () => {
+    expect(createFoldAllToggles(document, true)).toEqual(['hero'])
+    expect(createFoldAllToggles(document, false)).toEqual([])
   })
 })
