@@ -8,6 +8,7 @@ import {
   ContextMenuShortcut,
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
+import { copySelectionAs } from '../composables/useCopyAs.ts'
 import { getMenuBlockers } from '../editing/menuBlockers.ts'
 import { useEditorStore } from '../stores/editor.ts'
 import type { EditorStore } from '../stores/types.ts'
@@ -56,6 +57,11 @@ const MENU_SECTIONS: readonly (readonly MenuEntry[])[] = [
       run: (target) => target.pasteStyle(),
       reason: (target) => (target.canPasteStyle ? undefined : 'No style copied')
     }
+  ],
+  [
+    { label: 'Copy as CSS', shortcut: '', run: (target) => void copySelectionAs(target, 'css') },
+    { label: 'Copy as Vue', shortcut: '', run: (target) => void copySelectionAs(target, 'vue') },
+    { label: 'Copy as SVG', shortcut: '', run: (target) => void copySelectionAs(target, 'svg') }
   ],
   [
     {

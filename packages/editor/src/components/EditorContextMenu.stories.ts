@@ -38,6 +38,9 @@ const ENTRIES = [
   'Paste',
   'Copy style',
   'Paste style',
+  'Copy as CSS',
+  'Copy as Vue',
+  'Copy as SVG',
   'Flip horizontal',
   'Flip vertical',
   'Select next layer',
@@ -76,7 +79,7 @@ const setUp = async () => {
 const menu = () => within(document.body)
 
 const item = (label: string): HTMLElement =>
-  menu().getByRole('menuitem', { name: new RegExp(`^${label}(?! style| link)`) })
+  menu().getByRole('menuitem', { name: new RegExp(`^${label}(?! style| link| as)`) })
 
 const openMenu = async (at: Point): Promise<void> => {
   await rightClickAt(at)
@@ -238,6 +241,26 @@ export const FlipShortcuts: Story = {
     await expect(nodeOf(back)).toMatchObject({ shadow: { x: -8, y: 6 } })
     await userEvent.keyboard('{Shift>}V{/Shift}')
     await expect(nodeOf(back)).toMatchObject({ shadow: { x: -8, y: -6 } })
+  }
+}
+
+// Copy as puts the layer on the clipboard as code and says what it copied.
+export const CopyAsCode: Story = {
+  play: async () => {
+    const { back } = await setUp()
+    const before = openDocument()
+    const write = spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    const written = (index: number): string | undefined => write.mock.calls[index]?.[0]
+    await choose(BACK.alone, 'Copy as CSS')
+    await expect(await within(document.body).findByText('Copied as CSS')).toBeVisible()
+    await expect(written(0)).toContain('width: 100px')
+    await choose(BACK.alone, 'Copy as SVG')
+    await expect(written(1)?.startsWith('<svg')).toBe(true)
+    await choose(BACK.alone, 'Copy as Vue')
+    await expect(written(2)).toContain('<template>')
+    await expect(selectedNode().id).toBe(back)
+    await expect(openDocument()).toEqual(before)
+    write.mockRestore()
   }
 }
 

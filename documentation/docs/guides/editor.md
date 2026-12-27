@@ -415,6 +415,10 @@ shadow.
   hidden under another layer show; text and pictures stay as they are. An **Outline: on** badge
   shows while it is on. It changes only the view: nothing in the file changes, and it is off again
   on the next visit.
+- **Copy as code:** **Copy as CSS**, **Copy as Vue** and **Copy as SVG** in the layer menu put the
+  first selected layer on the clipboard as code, and a toast says what was copied. CSS is the layer
+  and what it holds as a stylesheet, Vue is a component with its styles, and SVG is the layer
+  drawn as an SVG. They are the same code the Export panel writes for the whole layer.
 - **Select same fill:** the button under a layer's Fill selects every shown layer on the page with
   the same plain colour, so one edit changes them all. A layer with a gradient or no fill has none.
 - **Text layout:** a text layer's properties also hold its **Line height**, a multiple of the font
@@ -489,7 +493,7 @@ shadow.
 - **Group:** Ctrl/Cmd G wraps the selected layers, which must share a parent, in a group sized to
   them. Shift Ctrl/Cmd G ungroups, lifting the children out in place.
 - **Context menu:** right-click a layer in the layers panel, or the canvas, for Duplicate, Copy,
-  Cut, Paste, Copy style, Paste style, Isolate, Copy link to layer, Flip horizontal, Flip vertical, Group, Ungroup, the four layer-order commands and Delete, each with its shortcut.
+  Cut, Paste, Copy style, Paste style, Copy as CSS, Vue and SVG, Isolate, Copy link to layer, Flip horizontal, Flip vertical, Group, Ungroup, the four layer-order commands and Delete, each with its shortcut.
   A right-click on a layer selects it unless it is already selected. An entry that would change
   nothing is greyed, and says why in place of its shortcut, such as **No group** for Ungroup. The
   menu is shadcn-vue's ContextMenu.
