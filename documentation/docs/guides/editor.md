@@ -809,7 +809,8 @@ exports at once with the format and scale chosen there, so a design is one click
   wraps: a fixed-width layer is drawn line by line as written.
 - **PNG:** pick 1x, 2x or 3x; the file is `<layer name>@<scale>x.png`. The browser draws the SVG
   onto a canvas, so nothing is uploaded. A very large layer is shrunk to fit the browser's canvas
-  limit of 8192 pixels on the long side.
+  limit of 8192 pixels on the long side. Tick the other sizes under **Also at** to export several
+  at once: the button then reads **Export N files** and one `export.zip` holds each layer at each size.
 - **PDF:** the whole document as one file named `<document name>.pdf`, whatever is selected. Give
   a frame a number in the **PDF page** field of the properties panel and it becomes a page of the
   PDF, at the frame's own size, in that order; frames without a number, and anything else on the

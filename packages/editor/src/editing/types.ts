@@ -280,6 +280,8 @@ export interface ExportSettings {
   format: ExportFormat
   /** Pixel density of a PNG; an SVG or a PDF is vector and ignores it. */
   scale: number
+  /** PNG only: more densities to export beside `scale`, so one run gives several sizes. */
+  extraScales: number[]
   /** PDF only: crop marks at the corners of each page's trim box. */
   trimMarks: boolean
   /** PDF only: vector colour as designed (`rgb`) or converted to print inks (`cmyk`). */

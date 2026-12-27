@@ -2,6 +2,7 @@ import { applyOperations, createDocument, type OperationResult } from '@designo/
 import { describe, expect, it } from 'vitest'
 import {
   clampExportScale,
+  getExportScales,
   getCodeMediaType,
   getExportTargetIds,
   getFramePageIds,
@@ -121,5 +122,15 @@ describe('every frame', () => {
   it('takes the page on show, or the pages of the all pages view', () => {
     expect(getFramePageIds(document, false)).toEqual(['page'])
     expect(getFramePageIds({ ...document, rootId: 'page' }, true)).toEqual(['a', 'b', 'c', 'd'])
+  })
+})
+
+describe('getExportScales', () => {
+  it('lists the chosen scale with the extra ones, smallest first and each once', () => {
+    expect(getExportScales({ format: 'png', scale: 2, extraScales: [3, 1, 2] })).toEqual([1, 2, 3])
+  })
+
+  it('gives one scale for a format that is not a PNG', () => {
+    expect(getExportScales({ format: 'svg', scale: 2, extraScales: [1, 3] })).toEqual([2])
   })
 })

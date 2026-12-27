@@ -1,6 +1,6 @@
 import { getChildren, type DesignDocument } from '@designo/core'
 import { CODE_TARGETS, type CodeTarget } from '@designo/exporter'
-import type { ExportFormat, PixelSize } from './types.ts'
+import type { ExportFormat, ExportSettings, PixelSize } from './types.ts'
 
 /**
  * Whether a format is code, which downloads the files of a component rather than one image.
@@ -137,3 +137,18 @@ export const getFrameExportTargets = (
  */
 export const getFramePageIds = (document: DesignDocument, isAllPages: boolean): string[] =>
   isAllPages ? getChildren(document, document.rootId).map((page) => page.id) : [document.rootId]
+
+/**
+ * Lists the densities an export makes: the chosen one and any extra sizes for a PNG, smallest
+ * first, each once; a single density for every other format.
+ * @param settings - The export settings.
+ * @returns The densities, never empty.
+ */
+export const getExportScales = (
+  settings: Pick<ExportSettings, 'format' | 'scale' | 'extraScales'>
+): number[] =>
+  settings.format === 'png'
+    ? [...new Set([settings.scale, ...settings.extraScales].map(clampExportScale))].toSorted(
+        (first, second) => first - second
+      )
+    : [clampExportScale(settings.scale)]
