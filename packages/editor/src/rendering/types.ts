@@ -46,6 +46,16 @@ export interface SceneBatch {
   blended: boolean
 }
 
+/** What changes how a scene is drawn, none of it in the document. */
+export interface SceneOptions {
+  /** A node to leave out, because an overlay is editing it. */
+  hiddenNodeId?: string
+  /** A layer to show alone: every layer outside it is drawn faintly. */
+  isolatedId?: string
+  /** Draws every shape as a thin line with no fill. */
+  outline?: boolean
+}
+
 export interface CanvasSize {
   width: number
   height: number

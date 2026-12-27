@@ -12,10 +12,12 @@ import { createCanvas2dRenderer } from '../rendering/canvas2dRenderer.ts'
 import { getGridLines } from '../editing/gridLines.ts'
 import { useGrid } from '../composables/useGrid.ts'
 import { drawGrid } from '../rendering/drawGrid.ts'
+import { useOutlineView } from '../composables/useOutlineView.ts'
 import { drawOverlay } from '../rendering/drawOverlay.ts'
 import { drawPresence } from '../rendering/drawPresence.ts'
 import { toRemoteMarks } from '../editing/presence.ts'
 import { usePresenceSharing } from '../composables/usePresenceSharing.ts'
+import { Badge } from '@/components/ui/badge'
 import IsolationBanner from './IsolationBanner.vue'
 import CommentPins from './CommentPins.vue'
 import { onImageLoaded } from '../rendering/imageCache.ts'
@@ -81,6 +83,8 @@ const sceneSource = computed(() => {
 const readCssColor = (canvas: HTMLCanvasElement, name: string, fallback: string): string =>
   getComputedStyle(canvas).getPropertyValue(name).trim() || fallback
 
+const outlineView = useOutlineView()
+
 const drawScene = (): void => {
   void fontsLoaded.value
   void imageLoads.value
@@ -89,7 +93,11 @@ const drawScene = (): void => {
   if (!renderer.value || !source || size.width === 0) return
   const viewport = editor.viewport
   renderer.value.render({
-    items: buildScene(source, viewport, size, editor.editingText?.nodeId, editor.isolatedId),
+    items: buildScene(source, viewport, size, {
+      hiddenNodeId: editor.editingText?.nodeId,
+      isolatedId: editor.isolatedId,
+      outline: outlineView.value
+    }),
     viewport,
     size,
     pixelRatio: window.devicePixelRatio
@@ -236,6 +244,13 @@ watchEffect(drawMarks)
         @pointerleave="onPointerLeave"
         @dblclick="interaction.onDoubleClick"
       />
+      <Badge
+        v-if="outlineView"
+        variant="secondary"
+        class="absolute top-2 right-2 z-10"
+        role="status"
+        >Outline: on</Badge
+      >
       <IsolationBanner />
       <CommentPins />
     </div>

@@ -22,6 +22,7 @@ import { createAltDragDocument } from './altDragDocument.ts'
 import { createContrastDocument } from './contrastDocument.ts'
 import { createAlignToDocument } from './alignToDocument.ts'
 import { createGridDocument } from './gridDocument.ts'
+import { createOutlineDocument } from './outlineDocument.ts'
 import { createPaletteDocument } from './paletteDocument.ts'
 import { createRatioDocument } from './ratioDocument.ts'
 import { createSameFillDocument } from './sameFillDocument.ts'
@@ -90,7 +91,8 @@ const featureSamples = (): SampleSource[] => [
     label: 'Fill opacity',
     look: 'panel',
     document: createFillOpacityDocument()
-  }
+  },
+  { prefix: 'outline', label: 'Outline', look: 'panel', document: createOutlineDocument() }
 ]
 
 /**

@@ -9,12 +9,20 @@ import {
   type DesignNode,
   type Gradient
 } from '@designo/core'
+import { outlineNode } from '../editing/outlineView.ts'
 import { createIsolationOpacity } from '../editing/isolation.ts'
 import { getClippingFrames } from '../editing/selection.ts'
 import { searchSpatialIndex } from '../editing/spatialIndex.ts'
 import type { SpatialIndex, Viewport } from '../editing/types.ts'
 import { getPageGuideItems } from './pageGuideItems.ts'
-import type { CanvasSize, RgbaColor, SceneBatch, SceneItem, SceneSource } from './types.ts'
+import type {
+  CanvasSize,
+  RgbaColor,
+  SceneBatch,
+  SceneItem,
+  SceneOptions,
+  SceneSource
+} from './types.ts'
 
 const HALF_TURN_DEGREES = 180
 const CHANNEL_MAX = 255
@@ -52,17 +60,17 @@ export const createSceneSource = (document: DesignDocument, index: SpatialIndex)
  * @param source - The document's scene source.
  * @param viewport - Pan and zoom.
  * @param size - The canvas size in CSS pixels.
- * @param hiddenNodeId - A node to leave out, because an overlay is editing it.
- * @param isolatedId - A layer to show alone: every layer outside it is drawn faintly.
+ * @param options - A node to leave out because an overlay is editing it, a layer to show alone
+ * with the rest drawn faintly, and whether to draw every shape as an outline.
  * @returns The items to draw, back to front.
  */
 export const buildScene = (
   source: SceneSource,
   viewport: Viewport,
   size: CanvasSize,
-  hiddenNodeId?: string,
-  isolatedId?: string
+  options: SceneOptions = {}
 ): SceneItem[] => {
+  const { hiddenNodeId, isolatedId, outline = false } = options
   const margin = CULL_MARGIN_PIXELS / viewport.scale + source.maxEffectReach
   const area = {
     x: -viewport.offsetX / viewport.scale - margin,
@@ -75,11 +83,12 @@ export const buildScene = (
   return searchSpatialIndex(source.index, area)
     .filter((nodeId) => nodeId !== hiddenNodeId)
     .toSorted((first, second) => paintPositionOf(first) - paintPositionOf(second))
-    .flatMap((nodeId) => {
+    .flatMap((nodeId, position) => {
       const node = source.document.nodes[nodeId]
       if (!node) return []
-      const drawn =
+      const faint =
         opacityOf(nodeId) === node.opacity ? node : { ...node, opacity: opacityOf(nodeId) }
+      const drawn = outline ? outlineNode(faint, viewport.scale, position) : faint
       const item = { node: drawn, clipFrames: getClippingFrames(source.document, nodeId) }
       return [item, ...getPageGuideItems(item, viewport.scale)]
     })

@@ -406,6 +406,11 @@ shadow.
 - **Pin files:** **Pin** in a file's menu on the Files list moves it to a **Pinned** row above the
   rest, and **Unpin** returns it to its place. Pins are kept in this browser, not in the file, and a
   search narrows the Pinned row as it does the list.
+- **Outline:** the **Outline** item in the zoom menu (the settings menu on a phone) draws every
+  shape as a thin coloured line with no fill, shadow, blur or blend mode, so overlaps and edges
+  hidden under another layer show; text and pictures stay as they are. An **Outline: on** badge
+  shows while it is on. It changes only the view: nothing in the file changes, and it is off again
+  on the next visit.
 - **Select same fill:** the button under a layer's Fill selects every shown layer on the page with
   the same plain colour, so one edit changes them all. A layer with a gradient or no fill has none.
 - **Text layout:** a text layer's properties also hold its **Line height**, a multiple of the font
