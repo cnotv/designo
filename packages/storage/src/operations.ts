@@ -1,6 +1,7 @@
 import { applyOperations } from '@designo/core'
 import { prepareOperations } from './prepareOperations.ts'
 import { readDocument, writeDocument } from './store.ts'
+import { recordVersion } from './versions.ts'
 import type { AppliedBatch, GenerateId, OperationInput } from './types.ts'
 
 /**
@@ -23,5 +24,7 @@ export const applyOperationsToFile = async (
   const result = applyOperations(document, prepared.operations)
   if (!result.ok) throw new Error(result.error)
   await writeDocument(dataDirectory, result.document)
+  // A batch applied through here comes from an agent or another program, not the open editor.
+  await recordVersion(dataDirectory, result.document, 'agent', Date.now())
   return { document: result.document, createdNodeIds: prepared.createdNodeIds }
 }

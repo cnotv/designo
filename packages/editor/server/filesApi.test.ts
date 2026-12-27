@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { createDocument } from '@designo/core'
-import { applyOperationsToFile, readDocument, writeDocument } from '@designo/storage'
+import { applyOperationsToFile, readDocument, recordVersion, writeDocument } from '@designo/storage'
 import { readFile } from 'node:fs/promises'
 import { renameFontFamily } from '@designo/fonts'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -63,6 +63,25 @@ describe('files API', () => {
     expect(thumbnail.headers.get('content-type')).toBe('image/png')
     expect(Buffer.from(await thumbnail.arrayBuffer()).toString('hex', 0, 4)).toBe('89504e47')
     expect((await fetch(`${baseUrl}/file-9/thumbnail`)).status).toBe(404)
+  })
+
+  it('lists the saved points of a file and copies one as a new file', async () => {
+    await recordVersion(dataDirectory, createDocument('file-1', 'Old name', 'page'), 'you', 5_000)
+    const versions = await (await fetch(`${baseUrl}/file-1/versions`)).json()
+    expect(versions).toEqual([{ id: '5000-you', savedAt: 5_000, author: 'you' }])
+    const created = await fetch(baseUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Restored', copyOf: 'file-1', version: '5000-you' })
+    })
+    const { fileId } = await created.json()
+    expect((await readDocument(dataDirectory, fileId)).name).toBe('Restored')
+    const missing = await fetch(baseUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'X', copyOf: 'file-1', version: '1-you' })
+    })
+    expect(missing.status).toBe(404)
   })
 
   it('deletes a file, and answers 404 for one that is gone', async () => {

@@ -110,6 +110,11 @@ export interface DesignoFiles {
   createFile: (name?: string) => Promise<string | undefined>
   /** Copies a file, with everything in it, as "<name> copy" and lists it; the copy is not opened. */
   duplicateFile: (fileId: string) => Promise<string | undefined>
+  /**
+   * Opens a saved point of a file as a new file, "<name> (earlier version)", and lists it; the file
+   * itself is not changed. Only a server keeps saved points.
+   */
+  restoreVersion: (fileId: string, versionId: string) => Promise<string | undefined>
   /** Renames a file from what was typed; a blank or unchanged name saves nothing. */
   renameFile: (fileId: string, typedName: string) => void
   /** Removes a file from the server; in the demo, from the list in this tab. */

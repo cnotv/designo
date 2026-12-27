@@ -108,3 +108,13 @@ export interface LibraryStatus {
 }
 
 export type LibraryLinks = Readonly<Record<string, LibraryLink>>
+
+/** Who made a saved point of a file: the person editing it, or an agent through the API. */
+export type VersionAuthor = 'you' | 'agent'
+
+/** A saved point of a file. */
+export interface FileVersion {
+  id: string
+  savedAt: number
+  author: VersionAuthor
+}

@@ -1,4 +1,4 @@
-import { readDocument, readDocumentStamp, writeDocument } from '@designo/storage'
+import { readDocument, readDocumentStamp, recordVersion, writeDocument } from '@designo/storage'
 import type { DesignDocument } from '@designo/core'
 import { Awareness, removeAwarenessStates } from 'y-protocols/awareness'
 import * as Y from 'yjs'
@@ -69,6 +69,7 @@ export const openRoom = async (
     }
     if (isJsonEqual(repaired, lastSaved)) return
     await writeDocument(dataDirectory, repaired)
+    await recordVersion(dataDirectory, repaired, 'you', Date.now())
     lastSaved = repaired
     lastStamp = await readDocumentStamp(dataDirectory, fileId)
   }
