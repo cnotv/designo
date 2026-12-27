@@ -17,6 +17,7 @@ import { createFillOpacityDocument } from './fillOpacityDocument.ts'
 import { createFlipDocument } from './flipDocument.ts'
 import { createIsolateDocument } from './isolateDocument.ts'
 import { createLayerLinkDocument } from './layerLinkDocument.ts'
+import { createAltDragDocument } from './altDragDocument.ts'
 import { createContrastDocument } from './contrastDocument.ts'
 import { createAlignToDocument } from './alignToDocument.ts'
 import { createGridDocument } from './gridDocument.ts'
@@ -69,6 +70,7 @@ const featureSamples = (): SampleSource[] => [
     look: 'panel',
     document: createLockedLayersDocument()
   },
+  { prefix: 'altdrag', label: 'Alt-drag', look: 'panel', document: createAltDragDocument() },
   { prefix: 'flip', label: 'Flip', look: 'panel', document: createFlipDocument() },
   { prefix: 'layerlink', label: 'Layer link', look: 'panel', document: createLayerLinkDocument() },
   { prefix: 'isolate', label: 'Isolate', look: 'panel', document: createIsolateDocument() },

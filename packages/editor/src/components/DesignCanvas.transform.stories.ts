@@ -63,6 +63,24 @@ export const Move: Story = {
   }
 }
 
+export const AltDragCopiesTheLayer: Story = {
+  play: async () => {
+    const { editor, nodeId } = await setUp()
+    const before = openDocument()
+    await drag(MIDDLE, moved(MIDDLE, DELTA), { altKey: true })
+    // The original stays, and the copy lands where the drag ended and is the one selected.
+    await expect(nodeOf(nodeId)).toMatchObject(BOX)
+    const [copyId] = editor.selection
+    await expect(copyId).not.toBe(nodeId)
+    await expect(nodeOf(copyId ?? '')).toMatchObject({
+      ...BOX,
+      x: BOX.x + DELTA.x,
+      y: BOX.y + DELTA.y
+    })
+    await expectUndoRedo(before)
+  }
+}
+
 const RESIZES: Record<ResizeHandle, { column: number; row: number; box: Bounds }> = {
   nw: { column: 0, row: 0, box: { x: 125, y: 315, width: 95, height: 65 } },
   n: { column: 0.5, row: 0, box: { x: 100, y: 315, width: 120, height: 65 } },

@@ -109,7 +109,14 @@ export type Interaction =
       startFingers: readonly [Point, Point]
       startViewport: Viewport
     }
-  | { kind: 'moving'; nodeIds: readonly string[]; startWorld: Point; currentWorld: Point }
+  | {
+      kind: 'moving'
+      nodeIds: readonly string[]
+      startWorld: Point
+      currentWorld: Point
+      /** Alt is held, so the drag moves a copy and leaves the layers where they were. */
+      copying: boolean
+    }
   | ({ kind: 'resizing'; startWorld: Point; currentWorld: Point } & ResizeGrip)
   | {
       kind: 'rotating'
