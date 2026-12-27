@@ -16,13 +16,12 @@ const { settings, isExporting } = storeToRefs(exporter)
     <TooltipTrigger as-child>
       <Button
         variant="ghost"
-        size="sm"
+        size="icon-sm"
         aria-label="Export"
         :disabled="isExporting || !editor.document"
         @click="exporter.run"
       >
         <Download />
-        <span class="max-md:hidden">Export</span>
       </Button>
     </TooltipTrigger>
     <TooltipContent>
