@@ -8,7 +8,7 @@ const editor = useEditorStore()
 
 const announce = (count: number): void => {
   toast(count === 1 ? 'Layer deleted' : `${count} layers deleted`, {
-    action: { label: 'Undo', onClick: () => editor.undo() }
+    action: { label: 'Restore', onClick: () => editor.undo() }
   })
 }
 

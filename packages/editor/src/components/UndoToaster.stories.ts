@@ -32,7 +32,7 @@ export const DeleteOffersUndo: Story = {
     // The toast slides in, so it counts as shown once it is no longer transparent.
     await waitFor(async () => expect(await screen().findByText('Layer deleted')).toBeVisible())
     const toast = within(screen().getByText('Layer deleted').closest('li') ?? document.body)
-    await userEvent.click(await toast.findByRole('button', { name: 'Undo' }))
+    await userEvent.click(await toast.findByRole('button', { name: 'Restore' }))
     await waitFor(() => expect(nodeOf(id)).toBeDefined())
   }
 }
