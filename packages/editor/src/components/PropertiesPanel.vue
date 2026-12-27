@@ -30,6 +30,7 @@ import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
 import { Toggle } from '@/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { SEGMENTED_ITEM_CLASSES, SEGMENTED_TRACK_CLASSES } from '@/lib/segmentedControl.ts'
 import AlignmentControls from './AlignmentControls.vue'
 import ContrastBadge from './ContrastBadge.vue'
 import NodeRoleNotice from './NodeRoleNotice.vue'
@@ -438,7 +439,7 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                 type="color"
                 aria-label="Fill colour"
                 :model-value="node.fill.slice(0, 7)"
-                class="h-7 w-9 shrink-0 p-0.5"
+                class="size-7 shrink-0"
                 @change="updateColor('fill', $event)"
               />
               <Input
@@ -508,7 +509,7 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                 type="color"
                 aria-label="Stroke colour"
                 :model-value="node.stroke.slice(0, 7)"
-                class="h-7 w-9 shrink-0 p-0.5"
+                class="size-7 shrink-0"
                 @change="updateColor('stroke', $event)"
               />
               <Input
@@ -629,10 +630,13 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                   type="single"
                   size="sm"
                   aria-label="Layout direction"
+                  :spacing="0.5"
+                  :class="SEGMENTED_TRACK_CLASSES"
                   :model-value="node.layoutMode"
                   @update:model-value="updateLayoutMode"
                 >
                   <ToggleGroupItem
+                    :class="SEGMENTED_ITEM_CLASSES"
                     v-for="option in LAYOUT_MODE_OPTIONS"
                     :key="option.value"
                     :value="option.value"
@@ -899,11 +903,14 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                 type="single"
                 size="sm"
                 aria-label="Text alignment"
+                :spacing="0.5"
+                :class="SEGMENTED_TRACK_CLASSES"
                 :model-value="node.textAlign"
                 @update:model-value="updateTextAlign"
               >
                 <!-- No Tooltip around an item: its trigger would overwrite the item's pressed state. -->
                 <ToggleGroupItem
+                  :class="SEGMENTED_ITEM_CLASSES"
                   v-for="option in TEXT_ALIGN_OPTIONS"
                   :key="option.value"
                   :value="option.value"
@@ -917,10 +924,13 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                 type="single"
                 size="sm"
                 aria-label="Text width"
+                :spacing="0.5"
+                :class="SEGMENTED_TRACK_CLASSES"
                 :model-value="textWidthModeOf(node)"
                 @update:model-value="updateTextWidthMode"
               >
                 <ToggleGroupItem
+                  :class="SEGMENTED_ITEM_CLASSES"
                   v-for="option in TEXT_WIDTH_MODE_OPTIONS"
                   :key="option.value"
                   :value="option.value"
@@ -934,10 +944,13 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                 type="single"
                 size="sm"
                 aria-label="List style"
+                :spacing="0.5"
+                :class="SEGMENTED_TRACK_CLASSES"
                 :model-value="node.listStyle"
                 @update:model-value="updateListStyle"
               >
                 <ToggleGroupItem
+                  :class="SEGMENTED_ITEM_CLASSES"
                   v-for="option in LIST_STYLE_OPTIONS"
                   :key="option.value"
                   :value="option.value"

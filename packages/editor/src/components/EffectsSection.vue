@@ -134,7 +134,7 @@ const updateShadowColor = (event: Event): void => {
             type="color"
             :aria-label="`Gradient stop ${index + 1} colour`"
             :model-value="stop.color.slice(0, 7)"
-            class="h-7 min-w-0 flex-1 p-0.5"
+            class="h-7 min-w-0 flex-1"
             @change="updateStopColor(index, $event)"
           />
         </div>
@@ -200,7 +200,7 @@ const updateShadowColor = (event: Event): void => {
             type="color"
             aria-label="Shadow colour"
             :model-value="node.shadow.color.slice(0, 7)"
-            class="h-7 w-9 shrink-0 p-0.5"
+            class="size-7 shrink-0"
             @change="updateShadowColor"
           />
           <Input
