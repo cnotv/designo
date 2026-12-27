@@ -376,6 +376,11 @@ shadow.
   moves layers to: each layer to the frame that holds it, or the selected layers to each other.
   With one layer it starts on Frame and with several on Selection; once you pick, it stays.
   A layer outside any frame has no frame to align to, and one layer has no selection to align to.
+- **Grid:** the zoom menu, and the settings menu on a phone, has a **Grid** item that draws a square
+  grid over the canvas, on the page origin so it stays with the design as the view pans and zooms,
+  and a **Grid size** of 8, 16, 24 or 48 px. It is a view aid: it is remembered in the browser, is
+  not in the file, never appears in an export, and is left out when the lines would be closer than
+  4 px on screen.
 - **Select same fill:** the button under a layer's Fill selects every shown layer on the page with
   the same plain colour, so one edit changes them all. A layer with a gradient or no fill has none.
 - **Text layout:** a text layer's properties also hold its **Line height**, a multiple of the font

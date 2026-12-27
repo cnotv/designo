@@ -110,6 +110,40 @@ export const ZoomToActualSize: Story = {
   }
 }
 
+// Painted pixels on the overlay canvas: with nothing selected, only the grid can have drawn any.
+const overlayInk = (): number => {
+  const canvas = screen().getByTestId<HTMLCanvasElement>('design-canvas')
+  const context = canvas.getContext('2d')
+  const pixels = context?.getImageData(0, 0, canvas.width, canvas.height).data ?? []
+  return pixels.filter((value, index) => index % 4 === 3 && value > 0).length
+}
+
+export const GridDrawsLinesOverTheCanvasAndRemembersItsSize: Story = {
+  play: async () => {
+    localStorage.removeItem('designo.grid')
+    await waitForCanvas(SAMPLES.scratch)
+    await expect(overlayInk()).toBe(0)
+    await userEvent.click(button(/^Zoom/))
+    await userEvent.click(await screen().findByRole('menuitemcheckbox', { name: 'Grid' }))
+    await gone('menu')
+    await waitFor(() => expect(overlayInk()).toBeGreaterThan(0))
+    const coarse = overlayInk()
+    await userEvent.click(button(/^Zoom/))
+    await userEvent.click(await screen().findByRole('menuitem', { name: 'Grid size' }))
+    await userEvent.click(await screen().findByRole('menuitemradio', { name: '8 px' }))
+    await gone('menu')
+    await waitFor(() => expect(overlayInk()).toBeGreaterThan(coarse))
+    await expect(JSON.parse(localStorage.getItem('designo.grid') ?? '{}')).toEqual({
+      visible: true,
+      size: 8
+    })
+    await userEvent.click(button(/^Zoom/))
+    await userEvent.click(await screen().findByRole('menuitemcheckbox', { name: 'Grid' }))
+    await waitFor(() => expect(overlayInk()).toBe(0))
+    localStorage.removeItem('designo.grid')
+  }
+}
+
 export const ZoomToSelection: Story = {
   play: async () => {
     await waitForCanvas(SAMPLES.scratch)

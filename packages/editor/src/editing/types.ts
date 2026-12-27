@@ -30,6 +30,18 @@ export interface Viewport {
   scale: number
 }
 
+/** Where a grid's lines fall on the canvas, in CSS pixels: the x of each vertical, the y of each horizontal. */
+export interface GridLines {
+  vertical: number[]
+  horizontal: number[]
+}
+
+/** Whether the canvas grid shows, and the distance between its lines on the page. */
+export interface GridSetting {
+  visible: boolean
+  size: number
+}
+
 export type DrawingTool = 'frame' | 'rectangle' | 'ellipse' | 'text' | 'line'
 
 /** Tools that build a path point by point, with clicks, rather than by dragging out a box. */
