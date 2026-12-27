@@ -22,6 +22,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   flip: ['wedge', 'pair', 'tilted-card', 'title'],
   tabstep: ['card', 'badge', 'lone', 'title'],
   addautolayout: ['one', 'two', 'three', 'title'],
+  layergap: ['one', 'two', 'three', 'four', 'title'],
   layerlink: ['first', 'second', 'title'],
   isolate: ['backdrop', 'photo', 'circle', 'title'],
   contrast: ['quiet', 'large', 'clear', 'title'],

@@ -18,6 +18,7 @@ import { createFlipDocument } from './flipDocument.ts'
 import { createIsolateDocument } from './isolateDocument.ts'
 import { createTabStepDocument } from './tabStepDocument.ts'
 import { createAddAutoLayoutDocument } from './addAutoLayoutDocument.ts'
+import { createLayerGapDocument } from './layerGapDocument.ts'
 import { createLayerLinkDocument } from './layerLinkDocument.ts'
 import { createAltDragDocument } from './altDragDocument.ts'
 import { createContrastDocument } from './contrastDocument.ts'
@@ -91,6 +92,7 @@ const featureSamples = (): SampleSource[] => [
     look: 'panel',
     document: createAddAutoLayoutDocument()
   },
+  { prefix: 'layergap', label: 'Layer gap', look: 'panel', document: createLayerGapDocument() },
   { prefix: 'layerlink', label: 'Layer link', look: 'panel', document: createLayerLinkDocument() },
   { prefix: 'isolate', label: 'Isolate', look: 'panel', document: createIsolateDocument() },
   { prefix: 'contrast', label: 'Contrast', look: 'panel', document: createContrastDocument() },

@@ -410,8 +410,10 @@ const useSelectionActions = (
       withDocument((current) =>
         commit(createAlignOperations(current, selection.value, kind, relativeTo))
       ),
-    distributeSelection: (axis: DistributeAxis) =>
-      withDocument((current) => commit(createDistributeOperations(current, selection.value, axis))),
+    distributeSelection: (axis: DistributeAxis, gap?: number) =>
+      withDocument((current) =>
+        commit(createDistributeOperations(current, selection.value, axis, gap))
+      ),
     ...selectionStyleActions(withDocument, selection, commit),
     selectSameFill: () => withDocument((current) => selectSameFillOf(current, selection))
   }

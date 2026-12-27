@@ -120,12 +120,14 @@ const sizeOf = (bounds: Bounds, axis: DistributeAxis): number =>
  * @param document - The document.
  * @param nodeIds - The selected nodes.
  * @param axis - Along which direction to spread them.
+ * @param chosenGap - A gap to set between neighbours instead, with only the first staying put.
  * @returns The moves; none for fewer than three nodes.
  */
 export const createDistributeOperations = (
   document: DesignDocument,
   nodeIds: readonly string[],
-  axis: DistributeAxis
+  axis: DistributeAxis,
+  chosenGap?: number
 ): DesignOperation[] => {
   const nodes: BoxedNode[] = getTopmostIds(document, nodeIds)
     .flatMap((nodeId) => document.nodes[nodeId] ?? [])
@@ -136,7 +138,7 @@ export const createDistributeOperations = (
   if (!first || !last || nodes.length < MINIMUM_FOR_DISTRIBUTING) return []
   const span = startOf(last.bounds, axis) + sizeOf(last.bounds, axis) - startOf(first.bounds, axis)
   const occupied = nodes.reduce((sum, node) => sum + sizeOf(node.bounds, axis), 0)
-  const gap = (span - occupied) / (nodes.length - 1)
+  const gap = chosenGap ?? (span - occupied) / (nodes.length - 1)
   const precedingSize = (index: number): number =>
     nodes.slice(0, index).reduce((sum, node) => sum + sizeOf(node.bounds, axis), 0)
   return nodes.flatMap((node, index) => {

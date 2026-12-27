@@ -5,7 +5,7 @@ import { expect, waitFor, within } from 'storybook/test'
 import { nextTick } from 'vue'
 import { drag } from '../testing/canvasGestures.ts'
 import { userEvent } from '../testing/userEvent.ts'
-import { pressInPanel, properties } from '../testing/panelFields.ts'
+import { commitField, pressInPanel, properties } from '../testing/panelFields.ts'
 import {
   drawRectangle,
   expectUndoRedo,
@@ -189,5 +189,19 @@ export const AFrameCarriesWhatItHolds: Story = {
     await expect(nodeOf(frame)?.x).toBe(40)
     await expect(nodeOf(inside)?.x).toBe(60)
     await expectUndoRedo(before)
+  }
+}
+
+export const SetTheGapBetweenLayers: Story = {
+  play: async () => {
+    const ids = await draw()
+    const before = openDocument()
+    await commitField('Gap between layers', '10')
+    // The first keeps its place; the rest follow, 10 apart edge to edge.
+    await expect(rounded(boxes(ids).map((box) => box.x))).toEqual([40, 110, 220])
+    await userEvent.click(properties().getByRole('button', { name: 'Down' }))
+    await commitField('Gap between layers', '5')
+    await expect(rounded(boxes(ids).map((box) => box.y))).toEqual([290, 335, 410])
+    await expectUndoRedo(before, 2)
   }
 }
