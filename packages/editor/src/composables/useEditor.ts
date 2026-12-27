@@ -236,7 +236,12 @@ const useHistory = (
     applyAndSave(taken.entry.forward)
   }
 
-  return { history, commit, undo, redo }
+  // Undoing several steps at once is the same as undoing each in turn, so the redo stack stays whole.
+  const undoSteps = (count: number): void => {
+    Array.from({ length: count }).forEach(undo)
+  }
+
+  return { history, commit, undo, redo, undoSteps }
 }
 
 interface ClipboardState {
@@ -682,7 +687,7 @@ export const useEditor = (files: FilesStore, measureTextBox: TextBoxMeasurer): E
   const selection = ref<string[]>([])
   const tool = ref<Tool>('hand')
   const { viewport, canvasSize, zoomToFit, ...zoom } = useViewport(document, isAllPages, selection)
-  const { history, commit: commitToDocument, undo, redo } = useHistory(wholeDocument, files)
+  const { history, commit: commitToDocument, ...undoRedo } = useHistory(wholeDocument, files)
   const commit: Editor['commit'] = (operations) => !isAllPages.value && commitToDocument(operations)
   const { editingText, startTextEdit, commitTextEdit } = useTextEditing(
     document,
@@ -741,8 +746,7 @@ export const useEditor = (files: FilesStore, measureTextBox: TextBoxMeasurer): E
     editingText,
     startTextEdit,
     commitTextEdit,
-    undo,
-    redo,
+    ...undoRedo,
     zoomToFit,
     ...zoom,
     select: (nodeIds: readonly string[]) => {

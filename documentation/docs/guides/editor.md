@@ -129,7 +129,9 @@ the screen. One sheet shows at a time. The canvas above a sheet still answers: t
 it and the properties sheet shows it. Close a sheet with its close button, by swiping it down, or
 with the button that opened it.
 
-- **Top bar:** **Undo** and **Redo**, the AI chat and the settings button.
+- **Top bar:** **Undo** and **Redo**, **History** (a list of the latest twelve steps, newest first,
+  such as Moved 2 layers or Deleted a layer; choosing one goes back to before it, and Redo brings the
+  steps back), the AI chat and the settings button.
 - **Settings:** the zoom items (**Zoom in**, **Zoom out**, **Zoom to fit**, **Zoom to 100%** and
   **Zoom to selection**), **Share**, the theme choice and the link to Designo on GitHub sit under
   the settings button. The account button shows only its icon; your name and email are inside its menu.
