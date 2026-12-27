@@ -13,6 +13,7 @@ import { mergeDocumentsAsPages, type SampleSource } from './mergeSamples.ts'
 import { createOpacityDocument } from './opacityDocument.ts'
 import { createSnappingDocument } from './snappingDocument.ts'
 import { createStyleDocument } from './styleDocument.ts'
+import { createFillOpacityDocument } from './fillOpacityDocument.ts'
 import { createFlipDocument } from './flipDocument.ts'
 import { createIsolateDocument } from './isolateDocument.ts'
 import { createContrastDocument } from './contrastDocument.ts'
@@ -72,7 +73,13 @@ const featureSamples = (): SampleSource[] => [
   { prefix: 'contrast', label: 'Contrast', look: 'panel', document: createContrastDocument() },
   { prefix: 'alignto', label: 'Align to', look: 'panel', document: createAlignToDocument() },
   { prefix: 'grid', label: 'Grid', look: 'panel', document: createGridDocument() },
-  { prefix: 'snapping', label: 'Snapping', look: 'panel', document: createSnappingDocument() }
+  { prefix: 'snapping', label: 'Snapping', look: 'panel', document: createSnappingDocument() },
+  {
+    prefix: 'fillopacity',
+    label: 'Fill opacity',
+    look: 'panel',
+    document: createFillOpacityDocument()
+  }
 ]
 
 /**

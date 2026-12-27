@@ -34,6 +34,7 @@ import { SEGMENTED_ITEM_CLASSES, SEGMENTED_TRACK_CLASSES } from '@/lib/segmented
 import AlignmentControls from './AlignmentControls.vue'
 import ContrastBadge from './ContrastBadge.vue'
 import NodeRoleNotice from './NodeRoleNotice.vue'
+import { readFillAlpha, withFillAlpha } from '../editing/fillAlpha.ts'
 import { useEditorStore } from '../stores/editor.ts'
 import { useFilesStore } from '../stores/files.ts'
 import { useFontFamilyListStore } from '../stores/fontFamilyList.ts'
@@ -83,6 +84,7 @@ import { useRecentColours } from '../composables/useRecentColours.ts'
 import ColourSwatches from './ColourSwatches.vue'
 import EyedropperButton from './EyedropperButton.vue'
 import FramePresetSelect from './FramePresetSelect.vue'
+import FillOpacityField from './FillOpacityField.vue'
 import ExportSection from './ExportSection.vue'
 import FontPicker from './FontPicker.vue'
 import PageSetupSection from './PageSetupSection.vue'
@@ -358,7 +360,9 @@ const updateOpacity = (event: Event): void => {
 const { remember: rememberColour } = useRecentColours()
 
 const applyColour = (key: 'fill' | 'stroke', colour: string): void => {
-  update({ [key]: colour })
+  // Choosing a colour is not choosing an opacity, so a see-through fill stays so.
+  const kept = key === 'fill' && node.value?.fill ? readFillAlpha(node.value.fill) : undefined
+  update({ [key]: kept === undefined ? colour : withFillAlpha(colour, kept) })
   rememberColour(colour)
 }
 
@@ -451,10 +455,11 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
               />
               <Input
                 id="property-fill"
-                :model-value="node.fill"
-                class="h-7 font-mono text-xs"
+                :model-value="node.fill.slice(0, 7)"
+                class="h-7 min-w-0 font-mono text-xs"
                 @change="updateColor('fill', $event)"
               />
+              <FillOpacityField :fill="node.fill" @change="update({ fill: $event })" />
               <EyedropperButton
                 label="Pick fill colour from the screen"
                 @pick="applyColour('fill', $event)"
