@@ -378,7 +378,9 @@ export const AnEmptyListSaysWhatToDo: Story = {
 }
 
 const tick = (file: string): Promise<void> =>
-  userEvent.click(list().getByRole('checkbox', { name: `Select ${file}` }))
+  list()
+    .findByRole('checkbox', { name: `Select ${file}` })
+    .then((box) => userEvent.click(box))
 
 export const DuplicateSeveralFilesAtOnce: Story = {
   play: async () => {
