@@ -738,3 +738,11 @@ export const fontsourceFamilyListSchema = z.array(
     styles: z.array(z.string()).default([])
   })
 )
+
+export const fileVersionsSchema = z.array(
+  z.object({
+    id: z.string(),
+    savedAt: z.number(),
+    author: z.enum(['you', 'agent'])
+  })
+)

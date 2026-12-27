@@ -8,6 +8,7 @@ import {
   FileInput,
   Copy,
   Github,
+  History,
   Link,
   Pencil,
   Pin,
@@ -58,6 +59,7 @@ import { checkPdfFileAts, loadAts } from '../composables/atsCheck.ts'
 import { useFileActions } from '../composables/useFileActions.ts'
 import { useFileSelection } from '../composables/useFileSelection.ts'
 import { Checkbox } from '@/components/ui/checkbox'
+import FileVersionsDialog from './FileVersionsDialog.vue'
 import { fileNameOfPdf } from '../editing/fileNames.ts'
 import type { SignedInAccount } from '../editing/types.ts'
 import { useFilesStore } from '../stores/files.ts'
@@ -135,6 +137,7 @@ const {
   isDeleteOpen,
   confirmDelete
 } = useFileActions()
+const versionsOf = ref<{ id: string; name: string }>()
 const selection = useFileSelection()
 const renameField = useTemplateRef<{ $el: HTMLInputElement }[]>('renameField')
 
@@ -487,6 +490,13 @@ const chatIdOfFile = computed(
                     <Copy />
                     Duplicate
                   </DropdownMenuItem>
+                  <DropdownMenuItem
+                    v-if="!isDemo"
+                    @select="versionsOf = { id: summary.id, name: summary.name }"
+                  >
+                    <History />
+                    Versions
+                  </DropdownMenuItem>
                   <DropdownMenuItem @select="copyLink(summary.id)">
                     <Link />
                     Copy link
@@ -557,6 +567,8 @@ const chatIdOfFile = computed(
         </DialogFooter>
       </DialogContent>
     </Dialog>
+
+    <FileVersionsDialog :file="versionsOf" @close="versionsOf = undefined" />
 
     <Dialog v-model:open="isDeleteOpen">
       <DialogContent>

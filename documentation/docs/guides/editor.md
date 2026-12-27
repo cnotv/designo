@@ -254,6 +254,18 @@ Choose **Duplicate** in the **…** menu on a file's card. The copy is named "na
 beside the original; it holds every page, variable, style and library link of the original, and it
 is not opened. The demo without a server copies in the same way, in this tab only.
 
+## Versions of a file
+
+Choose **Versions** in the **…** menu on a file's card (with a server; the demo keeps none). The
+dialog lists saved points, newest first, with the time and who made them: **You** for the editor,
+**Agent edit** for the MCP server or the API. **Restore as a copy** opens that point as a new file
+named "name (earlier version)", so nothing is overwritten.
+
+A point is kept on a save when the file has none yet, when the newest is more than ten minutes old,
+or when someone else made it; the newest fifty are kept, in `.versions/<file id>/` in the data
+directory. An agent's edit made while the file is open in the editor is saved by the editor, so it
+is labelled **You**.
+
 ## Deleting files
 
 Choose **Delete** in the **…** menu on a file's card. It asks for confirmation, then

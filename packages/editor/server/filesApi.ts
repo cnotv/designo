@@ -7,6 +7,8 @@ import {
   fileIdSchema,
   filesPageRequestSchema,
   listDocuments,
+  listVersions,
+  readVersion,
   pageDocumentSummaries,
   type LibraryAccess,
   fileOperationBatchSchema,
@@ -31,12 +33,15 @@ const HTTP_METHOD_NOT_ALLOWED = 405
 const HTTP_CONFLICT = 409
 
 const OPERATIONS_SUFFIX = '/operations'
+const VERSIONS_SUFFIX = '/versions'
 
 const operationsBodySchema = z.object({ operations: fileOperationBatchSchema })
 const newFileBodySchema = z.object({
   name: z.string().trim().min(1).max(200),
   // A file to copy: the new file holds all of its pages, variables, styles and libraries.
-  copyOf: fileIdSchema.optional()
+  copyOf: fileIdSchema.optional(),
+  // With `copyOf`: copy that saved point of the file, as `GET <file id>/versions` lists it.
+  version: z.string().max(40).optional()
 })
 
 const handleCreate = async (
@@ -48,7 +53,11 @@ const handleCreate = async (
   if (!body) return
   const fileId = createShortId('file')
   const source = body.copyOf
-    ? await readDocument(dataDirectory, body.copyOf).catch(() => undefined)
+    ? await (
+        body.version
+          ? readVersion(dataDirectory, body.copyOf, body.version)
+          : readDocument(dataDirectory, body.copyOf)
+      ).catch(() => undefined)
     : undefined
   if (body.copyOf && !source) {
     sendError(response, HTTP_NOT_FOUND, 'The file to copy does not exist')
@@ -142,7 +151,7 @@ const handleRead = async (
 
 type FileRequestTarget = {
   fileId: string
-  subpath: 'operations' | 'thumbnail' | undefined
+  subpath: 'operations' | 'thumbnail' | 'versions' | undefined
   search: URLSearchParams
   applyBatch: ApplyBatch
 }
@@ -159,7 +168,7 @@ const readFile: FileRequestHandler = (dataDirectory, target, _request, response)
 
 // Keyed by what the path names, then the method; anything else is refused with 405.
 const fileRequestHandlers: Record<
-  'list' | 'file' | 'operations' | 'thumbnail',
+  'list' | 'file' | 'operations' | 'thumbnail' | 'versions',
   Record<string, FileRequestHandler>
 > = {
   list: {
@@ -176,6 +185,10 @@ const fileRequestHandlers: Record<
   thumbnail: {
     GET: (dataDirectory, target, _request, response) =>
       handleThumbnailRequest(dataDirectory, target.fileId, response)
+  },
+  versions: {
+    GET: async (dataDirectory, target, _request, response) =>
+      sendJson(response, HTTP_OK, await listVersions(dataDirectory, target.fileId))
   }
 }
 
@@ -196,7 +209,8 @@ const routeFileRequest = async (
  * Answers a request under the files route. GET lists files or reads one; POST to the route itself
  * creates an empty file with one page; DELETE removes one; GET with `page`, `pageSize`, `sort` or
  * `query` answers one page of the list; GET `<file id>/thumbnail` a PNG of its first page; POST to
- * `<file id>/operations` applies a batch of operations to that file; `assets` stores and serves
+ * `<file id>/operations` applies a batch of operations to that file; GET `<file id>/versions` lists its
+ * saved points; `assets` stores and serves
  * pictures, `fonts` the account's uploaded fonts, and `libraries` the components of other files.
  * @param dataDirectory - Where Designo files live.
  * @param request - The incoming request.
@@ -234,8 +248,12 @@ export const handleFilesRequest = async (
     await handleLibrariesRequest({ dataDirectory, listOwners }, request, response, path)
     return
   }
-  const subpaths = { operations: OPERATIONS_SUFFIX, thumbnail: THUMBNAIL_SUFFIX } as const
-  const subpath = (['operations', 'thumbnail'] as const).find((kind) =>
+  const subpaths = {
+    operations: OPERATIONS_SUFFIX,
+    thumbnail: THUMBNAIL_SUFFIX,
+    versions: VERSIONS_SUFFIX
+  } as const
+  const subpath = (['operations', 'thumbnail', 'versions'] as const).find((kind) =>
     path.endsWith(subpaths[kind])
   )
   const fileId = subpath ? path.slice(0, -subpaths[subpath].length) : path

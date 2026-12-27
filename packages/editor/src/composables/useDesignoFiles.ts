@@ -110,14 +110,15 @@ const createServerFile = async (
     refusedAccess: (response: Response | undefined) => boolean
   },
   requestedName: string | undefined,
-  copyOf?: string
+  copyOf?: string,
+  version?: string
 ): Promise<string | undefined> => {
   const name =
     requestedName ?? nextUntitledFileName(handlers.documentSummaries.value.map((file) => file.name))
   const response = await fetch('/api/files', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, copyOf })
+    body: JSON.stringify({ name, copyOf, version })
   }).catch(() => undefined)
   if (handlers.refusedAccess(response)) return undefined
   if (!response?.ok) {
@@ -151,6 +152,25 @@ const duplicateFileIn = async (
     ? handlers.demo.duplicate(fileId, name)
     : createServerFile(handlers, name, fileId)
 }
+
+// An earlier version opens as a new file beside the original, which keeps what it holds.
+const restoreVersionIn = async (
+  handlers: FileHandlers,
+  fileId: string,
+  versionId: string
+): Promise<string | undefined> => {
+  const original = handlers.documentSummaries.value.find((summary) => summary.id === fileId)
+  return original
+    ? createServerFile(handlers, `${original.name} (earlier version)`, fileId, versionId)
+    : undefined
+}
+
+const copyActions = (
+  handlers: FileHandlers
+): Pick<DesignoFiles, 'duplicateFile' | 'restoreVersion'> => ({
+  duplicateFile: (fileId) => duplicateFileIn(handlers, fileId),
+  restoreVersion: (fileId, versionId) => restoreVersionIn(handlers, fileId, versionId)
+})
 
 // The list shows the new name at once; the open file picks it up from the server.
 const renameFileIn = (
@@ -423,7 +443,7 @@ export const useDesignoFiles = (): DesignoFiles => {
     },
     selectFile: (fileId: string) => useRouteStore().openFile(fileId),
     createFile: (name?: string) => createFileIn(handlers, name),
-    duplicateFile: (fileId: string) => duplicateFileIn(handlers, fileId),
+    ...copyActions(handlers),
     renameFile: (fileId: string, typedName: string) => renameFileIn(handlers, fileId, typedName),
     deleteFile: (fileId: string) => deleteFileIn(deletion, fileId),
     ...browseFiles({ isDemo, documentSummaries, demo, refusedAccess }),
