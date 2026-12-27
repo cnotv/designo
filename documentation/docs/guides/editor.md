@@ -356,6 +356,9 @@ shadow.
   its size. A field applies when you press Enter or leave it; Escape leaves the field. Position and
   size come first, with the alignment buttons in two rows of four, then Fill and stroke and Appearance. The
   layer's **Name** and **Link** sit in a **Layer** section at the bottom, which starts closed.
+- **Fill opacity:** the percent field beside the Fill colour fades the fill alone. The stroke and the
+  rest of the layer stay solid, and the colour is stored with an alpha (`#rrggbbaa`). Choosing
+  another colour keeps the opacity. The layer's own **Opacity %** under Appearance fades everything.
 - **Eyedropper:** the pipette button beside a Fill or Stroke colour opens the browser's picker, and the
   colour clicked anywhere on screen becomes the fill or stroke. It shows only in browsers that have an
   eyedropper, which today means Chromium ones such as Chrome and Edge.
