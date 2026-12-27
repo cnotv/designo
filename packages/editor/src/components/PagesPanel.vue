@@ -56,6 +56,9 @@ const designPages = computed(() => editor.pages.filter((page) => !page.isCompone
         </Button>
       </div>
     </template>
-    <PageList class="min-h-0 overflow-y-auto px-1 pb-2" :pages="designPages" />
+    <PageList
+      class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-1 pb-2"
+      :pages="designPages"
+    />
   </SidebarSection>
 </template>
