@@ -1,4 +1,4 @@
-import { getPaintOrder, type DesignDocument, type DesignNode } from '@designo/core'
+import { getPaintOrder, getStrokeReach, type DesignDocument, type DesignNode } from '@designo/core'
 import { boundsIntersect, getNodeBounds, unionBounds } from './geometry.ts'
 import { getRotatedCorners } from './rotation.ts'
 import type { Bounds, SpatialEntry, SpatialIndex, SpatialTreeNode } from './types.ts'
@@ -97,7 +97,7 @@ export const searchSpatialIndex = (index: SpatialIndex, area: Bounds): string[] 
  */
 export const getDrawnBounds = (node: DesignNode): Bounds => {
   const corners = getRotatedCorners(getNodeBounds(node), node.rotation)
-  const halfStroke = node.stroke && node.strokeWidth > 0 ? node.strokeWidth / 2 : 0
+  const halfStroke = getStrokeReach(node)
   const left = Math.min(...corners.map((corner) => corner.x)) - halfStroke
   const top = Math.min(...corners.map((corner) => corner.y)) - halfStroke
   const right = Math.max(...corners.map((corner) => corner.x)) + halfStroke

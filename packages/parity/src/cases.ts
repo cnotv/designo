@@ -73,6 +73,55 @@ const blendCase = (mode: Exclude<BlendMode, 'normal'>): ParityCase =>
     })
   ])
 
+const createStrokeCases = (): ParityCase[] => [
+  buildCase('stroke-position', 'Strokes inside, centred and outside the edge', [
+    shape('inside', 'rectangle', {
+      x: 20,
+      y: 40,
+      width: 70,
+      height: 70,
+      fill: '#ffffff',
+      stroke: '#264653',
+      strokeWidth: 10,
+      strokePosition: 'inside',
+      cornerRadius: 12
+    }),
+    shape('centre', 'rectangle', {
+      x: 120,
+      y: 40,
+      width: 70,
+      height: 70,
+      fill: '#ffffff',
+      stroke: '#264653',
+      strokeWidth: 10,
+      cornerRadius: 12
+    }),
+    shape('outside', 'ellipse', {
+      x: 220,
+      y: 40,
+      width: 70,
+      height: 70,
+      fill: '#ffffff',
+      stroke: '#264653',
+      strokeWidth: 10,
+      strokePosition: 'outside'
+    })
+  ]),
+  buildCase('stroke-dash', 'A dashed stroke on a rounded box', [
+    shape('dashed', 'rectangle', {
+      x: 30,
+      y: 30,
+      width: 140,
+      height: 90,
+      fill: '#e9c46a',
+      stroke: '#264653',
+      strokeWidth: 6,
+      strokeDash: [12, 8],
+      cornerRadius: 20
+    })
+  ])
+]
+
 /**
  * One case for every effect a renderer draws: plain shapes as a baseline, both gradient kinds,
  * blur, a shadow, opacity and each blend mode.
@@ -103,6 +152,7 @@ export const createParityCases = (): ParityCase[] => [
       cornerRadii: [0, 40, 12, 24]
     })
   ]),
+  ...createStrokeCases(),
   buildCase('gradient-linear', 'A linear gradient at 30 degrees', [
     shape('linear', 'rectangle', {
       x: 20,

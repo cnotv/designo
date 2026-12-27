@@ -1,5 +1,8 @@
 import {
   getCornerRadii,
+  getStrokeDashPattern,
+  getStrokeOutlinePath,
+  hasSeparateStrokeOutline,
   getFillGradient,
   getGradientLine,
   getImagePlacement,
@@ -91,8 +94,13 @@ const strokeOutline = (context: CanvasRenderingContext2D, node: DesignNode): voi
   if (!node.stroke || node.strokeWidth <= 0) return
   context.strokeStyle = node.stroke
   context.lineWidth = node.strokeWidth
+  context.setLineDash(getStrokeDashPattern(node))
   if (node.type === 'path') context.stroke(new Path2D(node.pathData))
+  else if (hasSeparateStrokeOutline(node))
+    // The context is already at the node's corner, so its own outline is traced from there.
+    context.stroke(new Path2D(getStrokeOutlinePath({ ...node, x: 0, y: 0 })))
   else context.stroke()
+  context.setLineDash([])
 }
 
 const paintShape = (

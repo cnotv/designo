@@ -21,6 +21,7 @@ import { createAddAutoLayoutDocument } from './addAutoLayoutDocument.ts'
 import { createClipContentDocument } from './clipContentDocument.ts'
 import { createMissingFontDocument } from './missingFontDocument.ts'
 import { createTextDecorationDocument } from './textDecorationDocument.ts'
+import { createStrokeStyleDocument } from './strokeStyleDocument.ts'
 import { createCornerRadiiDocument } from './cornerRadiiDocument.ts'
 import { createLayerGapDocument } from './layerGapDocument.ts'
 import { createLayerLinkDocument } from './layerLinkDocument.ts'
@@ -50,7 +51,7 @@ import { createViewLinkDocument } from './viewLinkDocument.ts'
 /** The palette's id, kept for the merged file because its link is shared in the sample's own text. */
 export const SAMPLE_FILE_ID = 'file-3f9a1c2e'
 
-const featureSamples = (): SampleSource[] => [
+const earlierFeatureSamples = (): SampleSource[] => [
   { prefix: 'palette', label: 'Palette', look: 'own', document: createPaletteDocument() },
   { prefix: 'pdf', label: 'PDF print', look: 'own', document: createPdfDocument() },
   { prefix: 'code', label: 'Code export', look: 'panel', document: createCodeExportDocument() },
@@ -119,8 +120,17 @@ const featureSamples = (): SampleSource[] => [
     document: createTextDecorationDocument()
   },
   { prefix: 'corners', label: 'Each corner', look: 'panel', document: createCornerRadiiDocument() },
+  {
+    prefix: 'strokestyle',
+    label: 'Stroke style',
+    look: 'panel',
+    document: createStrokeStyleDocument()
+  },
   { prefix: 'layergap', label: 'Layer gap', look: 'panel', document: createLayerGapDocument() },
-  { prefix: 'layerlink', label: 'Layer link', look: 'panel', document: createLayerLinkDocument() },
+  { prefix: 'layerlink', label: 'Layer link', look: 'panel', document: createLayerLinkDocument() }
+]
+
+const laterFeatureSamples = (): SampleSource[] => [
   { prefix: 'isolate', label: 'Isolate', look: 'panel', document: createIsolateDocument() },
   { prefix: 'contrast', label: 'Contrast', look: 'panel', document: createContrastDocument() },
   { prefix: 'alignto', label: 'Align to', look: 'panel', document: createAlignToDocument() },
@@ -152,6 +162,8 @@ const featureSamples = (): SampleSource[] => [
     document: createPageThumbnailsDocument()
   }
 ]
+
+const featureSamples = (): SampleSource[] => [...earlierFeatureSamples(), ...laterFeatureSamples()]
 
 /**
  * Builds the bundled sample file: every feature's sample is merged into it as its own pages, so one

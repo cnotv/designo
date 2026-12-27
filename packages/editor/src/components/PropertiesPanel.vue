@@ -81,6 +81,7 @@ import {
 } from '../editing/textProperties.ts'
 import CornerRadiiFields from './CornerRadiiFields.vue'
 import TextDecorationFields from './TextDecorationFields.vue'
+import StrokeStyleFields from './StrokeStyleFields.vue'
 import EffectsSection from './EffectsSection.vue'
 import GradientFill from './GradientFill.vue'
 import { sizePatchKeepingRatio } from '../editing/ratioLock.ts'
@@ -553,6 +554,7 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                 @change="updateNumber('strokeWidth', $event, 0)"
               />
             </div>
+            <StrokeStyleFields v-if="node.stroke" :node="node" @update="update" />
             <ColourSwatches v-if="node.stroke" @pick="applyColour('stroke', $event)" />
             <Select
               v-if="node.stroke && colourVariables.length > 0"

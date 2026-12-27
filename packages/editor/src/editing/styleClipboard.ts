@@ -7,6 +7,8 @@ const STYLE_PROPERTIES = [
   'gradient',
   'stroke',
   'strokeWidth',
+  'strokePosition',
+  'strokeDash',
   'cornerRadius',
   'cornerRadii',
   'opacity',

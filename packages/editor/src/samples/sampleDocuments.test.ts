@@ -26,6 +26,15 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   missingfont: ['missing', 'present', 'title'],
   textlines: ['underlined', 'struck', 'upper', 'lower', 'capitalised', 'title'],
   corners: ['one-corner', 'two-corners', 'four-corners', 'title'],
+  strokestyle: [
+    'inside',
+    'centre',
+    'outside',
+    'dashed',
+    'dashed-outside',
+    'dashed-circle',
+    'title'
+  ],
   layergap: ['one', 'two', 'three', 'four', 'title'],
   layerlink: ['first', 'second', 'title'],
   isolate: ['backdrop', 'photo', 'circle', 'title'],

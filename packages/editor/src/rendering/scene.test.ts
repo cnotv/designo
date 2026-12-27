@@ -181,6 +181,14 @@ describe('parseHexColor', () => {
 })
 
 describe('packShapeInstances', () => {
+  it('writes where the stroke is centred: out for outside, in for inside, none when centred', () => {
+    const offsetOf = (strokePosition: 'inside' | 'centre' | 'outside') => {
+      const node = { ...nodeById('inside'), stroke: '#000000', strokeWidth: 6, strokePosition }
+      return packShapeInstances([node])[5]
+    }
+    expect([offsetOf('inside'), offsetOf('centre'), offsetOf('outside')]).toEqual([-3, 0, 3])
+  })
+
   it('writes each corner its own radius', () => {
     const node = { ...nodeById('inside'), cornerRadii: [1, 2, 3, 4] as const }
     expect([...packShapeInstances([node]).slice(-4)]).toEqual([1, 2, 3, 4])

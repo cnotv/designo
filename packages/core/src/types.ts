@@ -27,6 +27,8 @@ export interface TextSpan {
 }
 /** How a text's letters are cased when drawn; the stored text is left as it was typed. */
 export type TextCase = 'none' | 'uppercase' | 'lowercase' | 'capitalize'
+/** Where a stroke sits on the edge of a shape: wholly inside, centred on it, or wholly outside. */
+export type StrokePosition = 'inside' | 'centre' | 'outside'
 
 export type DesignNodeType =
   'page' | 'frame' | 'group' | 'rectangle' | 'ellipse' | 'path' | 'text' | 'image'
@@ -192,6 +194,10 @@ export interface DesignNodeProperties {
   shadow: Shadow | null
   stroke: string | null
   strokeWidth: number
+  /** Rectangles, frames and ellipses: where the stroke sits on the edge. Absent reads as centre. */
+  strokePosition?: StrokePosition
+  /** The length of a dash and of the gap after it, which turns the stroke into a dashed line. Null or absent is solid. */
+  strokeDash?: readonly [number, number] | null
   cornerRadius: number
   /**
    * Rectangles and frames: one radius per corner, top left, top right, bottom right, bottom left,

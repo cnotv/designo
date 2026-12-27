@@ -15,6 +15,7 @@ const COVERED_BY: Readonly<Record<string, string>> = {
   PageActionsMenu: 'PagesPanel.stories.ts',
   PageList: 'PagesPanel.stories.ts',
   PanelToggle: 'EditorToolbar.stories.ts',
+  StrokeStyleFields: 'PropertiesPanel.stories.ts',
   SidebarSection: 'LayersPanel.stories.ts',
   SignedInWorkspace: 'FilesView.stories.ts',
   TextDecorationFields: 'PropertiesPanel.text.stories.ts',

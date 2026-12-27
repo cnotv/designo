@@ -1,6 +1,6 @@
 // The properties of one or several layers: name, place, size, fill, stroke and deleting.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, fireEvent } from 'storybook/test'
+import { expect, fireEvent, waitFor, within } from 'storybook/test'
 import { userEvent } from '../testing/userEvent.ts'
 import { commitField, openLayerSection, pressInPanel, properties } from '../testing/panelFields.ts'
 import { drawRectangle, expectUndoRedo, nodeOf, openDocument } from '../testing/storyDocument.ts'
@@ -140,6 +140,27 @@ export const StrokeColourAndWidth: Story = {
     await fireEvent.input(picker, { target: { value: '#ff0000' } })
     await fireEvent.change(picker)
     await expect(nodeOf(id)?.stroke).toBe('#ff0000')
+  }
+}
+
+// The line sits inside, on or outside the edge, and a dash and a gap make it a dashed line.
+export const StrokePositionAndDash: Story = {
+  play: async () => {
+    const id = await addStroke()
+    const before = openDocument()
+    await pressInPanel('Outside stroke')
+    await expect(nodeOf(id)).toMatchObject({ strokePosition: 'outside' })
+    await userEvent.click(properties().getByRole('combobox', { name: 'Stroke line style' }))
+    await userEvent.click(await within(document.body).findByRole('option', { name: 'Dashed' }))
+    await waitFor(() => expect(within(document.body).queryByRole('listbox')).toBeNull())
+    await expect(nodeOf(id)).toMatchObject({ strokeDash: [8, 4] })
+    await commitField('Stroke gap length', '6')
+    await expect(nodeOf(id)).toMatchObject({ strokeDash: [8, 6] })
+    await expectUndoRedo(before, 3)
+    await userEvent.click(properties().getByRole('combobox', { name: 'Stroke line style' }))
+    await userEvent.click(await within(document.body).findByRole('option', { name: 'Solid' }))
+    await waitFor(() => expect(within(document.body).queryByRole('listbox')).toBeNull())
+    await expect(nodeOf(id)?.strokeDash ?? null).toBeNull()
   }
 }
 

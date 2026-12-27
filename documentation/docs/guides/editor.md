@@ -442,6 +442,12 @@ shadow.
   decorated text is drawn by the browser's text engine, not the glyph atlas. An SVG export keeps a
   decorated text as text, since outlined glyphs carry no line position. Agents set `underline`,
   `strikethrough` and `textCase` through `update_node`.
+- **Stroke position and dash:** under the Stroke colour, **Inside**, **Centre** and **Outside**
+  choose where the line sits on the edge of a rectangle, frame, image or ellipse (a path stays
+  centred), and **Dashed** with a dash and a gap length turns it into a dashed line. A dashed or
+  off-centre stroke is its own outline in the SVG and PDF exports; the CSS export keeps the position
+  and a dashed outline, though CSS cannot size the dash. Agents set `strokePosition` and `strokeDash`
+  through `update_node`.
 - **Grid:** the zoom menu, and the settings menu on a phone, has a **Grid** item that draws a square
   grid over the canvas, on the page origin so it stays with the design as the view pans and zooms,
   and a **Grid size** of 8, 16, 24 or 48 px. It is a view aid: it is remembered in the browser, is

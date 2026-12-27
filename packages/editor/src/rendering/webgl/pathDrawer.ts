@@ -1,4 +1,4 @@
-import type { DesignNode } from '@designo/core'
+import { getStrokeDashPattern, type DesignNode } from '@designo/core'
 import type { Scene, ViewUniformTarget } from '../types.ts'
 import { linkProgram, readUniforms } from './glPrograms.ts'
 import { QUAD_VERTEX_COUNT, bindQuadCorners } from './glQuad.ts'
@@ -53,6 +53,7 @@ const rasterisePath = (node: DesignNode, scale: number, padding: number): Offscr
   if (node.stroke && node.strokeWidth > 0) {
     context.strokeStyle = node.stroke
     context.lineWidth = node.strokeWidth
+    context.setLineDash(getStrokeDashPattern(node))
     context.stroke(outline)
   }
   return raster

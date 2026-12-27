@@ -27,5 +27,6 @@ export const pathRasterKey = (node: DesignNode, rasterScale: number): string =>
     node.fill,
     node.stroke,
     node.strokeWidth,
+    node.strokeDash,
     rasterScale
   ])

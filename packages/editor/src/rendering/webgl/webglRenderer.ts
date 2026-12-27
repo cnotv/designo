@@ -12,6 +12,7 @@ import { RAMP_ROWS, createGradientRamps } from './gradientRamps.ts'
 import { SHAPE_UNIFORMS, createShapeDrawer } from './shapeDrawer.ts'
 import { createImageDrawer, type ImageDrawer } from './imageDrawer.ts'
 import { createPathDrawer } from './pathDrawer.ts'
+import { splitDashedStroke } from './dashedStroke.ts'
 import { createTextureTextDrawer } from './textureTextDrawer.ts'
 
 const FLOAT_BYTES = 4
@@ -219,7 +220,7 @@ export const createWebglRenderer = (
     clearFrame(gl)
     setViewUniforms(gl, scene, viewTargets)
     setShapeFrameUniforms(gl, shapeProgram, shapeUniforms, device)
-    batchScene(scene.items).forEach((batch) => {
+    batchScene(scene.items.flatMap(splitDashedStroke)).forEach((batch) => {
       applyClip(batch.items[0]?.clipFrames ?? [])
       const [blendedItem] = batch.items
       if (batch.kind === 'text') drawTexts(batch.items, scene)

@@ -53,6 +53,38 @@ describe('exportNodeToSvg', () => {
     expect(text({ textCase: 'uppercase' })).toContain('SALE ENDS')
   })
 
+  it('draws an outside or dashed stroke as a path over the fill, and a plain one on the shape', () => {
+    const shape = (properties: object) =>
+      exportNodeToSvg(
+        build([
+          {
+            kind: 'create',
+            id: 'box',
+            type: 'rectangle',
+            parentId: 'page',
+            properties: {
+              x: 10,
+              y: 10,
+              width: 50,
+              height: 30,
+              cornerRadius: 0,
+              stroke: '#000000',
+              strokeWidth: 4,
+              ...properties
+            }
+          }
+        ]),
+        'box'
+      )
+    expect(shape({})).toContain('stroke-width="4"')
+    expect(shape({})).not.toContain('stroke-dasharray')
+    const dashed = shape({ strokePosition: 'outside', strokeDash: [6, 3] })
+    expect(dashed).toContain('<path d="M8 8H62V42H8V8Z" fill="none" stroke="#000000"')
+    expect(dashed).toContain('stroke-dasharray="6 3"')
+    expect(dashed).toContain('<rect ')
+    expect(dashed.match(/<rect [^>]*stroke=/)).toBeNull()
+  })
+
   it('writes no clip for a frame that lets its content show', () => {
     const frame = (clipContent: boolean) =>
       exportNodeToSvg(
