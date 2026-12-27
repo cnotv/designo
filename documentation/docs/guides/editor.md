@@ -362,6 +362,9 @@ shadow.
 - **Colour swatches:** under Fill and Stroke, a row of **Recent colours** (the last six applied, kept per
   browser) and a row of **Colours in this file** (the plain colours already used, most used first).
   Click a swatch to apply it; hover for its value.
+- **Size presets:** a selected frame has a **Size preset** select under its width and height, with
+  Phone (390 x 844), Tablet (768 x 1024) and Desktop (1440 x 900). Picking one sets both numbers in one
+  undo step, and the select shows the preset a frame already has the size of.
 - **Lock proportions:** the toggle under Position and size makes a typed width set the height in
   proportion, and a typed height set the width, so a layer keeps its shape. It is off by default,
   holds for the layer until the page is reloaded, and does not change the file.
