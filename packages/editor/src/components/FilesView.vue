@@ -338,11 +338,36 @@ const chatIdOfFile = computed(
     </div>
 
     <p
-      v-if="filesPage && filesPage.items.length === 0"
+      v-if="filesPage && filesPage.items.length === 0 && debouncedQuery"
       class="text-muted-foreground px-4 py-12 text-center text-sm"
     >
-      {{ debouncedQuery ? 'No file matches.' : 'No files yet.' }}
+      No file matches.
     </p>
+    <section
+      v-else-if="filesPage && filesPage.items.length === 0"
+      aria-label="No files yet"
+      class="flex flex-col items-center gap-3 px-4 py-16 text-center"
+    >
+      <h2 class="text-base font-medium">No files yet</h2>
+      <p class="text-muted-foreground max-w-sm text-sm">
+        Start a blank file, or bring in a PDF to edit its text.
+      </p>
+      <div class="flex flex-wrap justify-center gap-2">
+        <Button size="sm" @click="createFile()">
+          <Plus />
+          Create your first file
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          :disabled="pendingPdfImport.file !== undefined"
+          @click="pdfImportInput?.click()"
+        >
+          <FileInput />
+          Import a PDF
+        </Button>
+      </div>
+    </section>
 
     <template v-for="group in groups" :key="group.label">
       <h2 v-if="groups.length > 1" class="text-muted-foreground px-4 pt-3 text-xs font-medium">
