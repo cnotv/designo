@@ -220,7 +220,9 @@ export const withOverridesAfterPatch = (
         JSON.stringify(mirroredValue(source, key, offsetWithin(document, node)))
   )
   const untouched = (node.overrides ?? []).filter((key) => !(key in patch))
-  return { ...node, overrides: [...new Set([...untouched, ...differing])] }
+  const overrides = [...new Set([...untouched, ...differing])]
+  // A node that kept nothing for itself stays as it was, so undoing an edit restores it exactly.
+  return node.overrides === undefined && overrides.length === 0 ? node : { ...node, overrides }
 }
 
 const mirroredProperties = (

@@ -34,6 +34,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { SEGMENTED_ITEM_CLASSES, SEGMENTED_TRACK_CLASSES } from '@/lib/segmentedControl.ts'
 import AlignmentControls from './AlignmentControls.vue'
 import ContrastBadge from './ContrastBadge.vue'
+import InstanceStatePicker from './InstanceStatePicker.vue'
 import NodeRoleNotice from './NodeRoleNotice.vue'
 import { readFillAlpha, withFillAlpha } from '../editing/fillAlpha.ts'
 import { useEditorStore } from '../stores/editor.ts'
@@ -386,6 +387,7 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
   <section class="flex flex-col gap-2 p-2" aria-label="Properties">
     <template v-if="node">
       <NodeRoleNotice :node-id="node.id" />
+      <InstanceStatePicker :node-id="node.id" />
       <SidebarSection is-inset title="Position and size">
         <div class="flex flex-col gap-3 pb-1">
           <AlignmentControls />
