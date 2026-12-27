@@ -139,6 +139,7 @@ export const GridDrawsLinesOverTheCanvasAndRemembersItsSize: Story = {
     })
     await userEvent.click(button(/^Zoom/))
     await userEvent.click(await screen().findByRole('menuitemcheckbox', { name: 'Grid' }))
+    await gone('menu')
     await waitFor(() => expect(overlayInk()).toBe(0))
     localStorage.removeItem('designo.grid')
   }
