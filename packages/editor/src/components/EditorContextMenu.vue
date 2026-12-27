@@ -28,6 +28,7 @@ interface MenuEntry {
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
 const commandKey = isMac ? '⌘' : 'Ctrl+'
 const shiftKey = isMac ? '⇧' : 'Shift+'
+const altKey = isMac ? '⌥' : 'Alt+'
 
 const MENU_SECTIONS: readonly (readonly MenuEntry[])[] = [
   [
@@ -43,6 +44,17 @@ const MENU_SECTIONS: readonly (readonly MenuEntry[])[] = [
       shortcut: `${commandKey}V`,
       run: (target) => target.paste(),
       reason: (target) => (target.canPaste ? undefined : 'Nothing copied')
+    },
+    {
+      label: 'Copy style',
+      shortcut: `${commandKey}${altKey}C`,
+      run: (target) => target.copyStyle()
+    },
+    {
+      label: 'Paste style',
+      shortcut: `${commandKey}${altKey}V`,
+      run: (target) => target.pasteStyle(),
+      reason: (target) => (target.canPasteStyle ? undefined : 'No style copied')
     }
   ],
   [

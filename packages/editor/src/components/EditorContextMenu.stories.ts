@@ -36,6 +36,8 @@ const ENTRIES = [
   'Copy',
   'Cut',
   'Paste',
+  'Copy style',
+  'Paste style',
   'Group',
   'Ungroup',
   'Union',
@@ -67,7 +69,7 @@ const setUp = async () => {
 const menu = () => within(document.body)
 
 const item = (label: string): HTMLElement =>
-  menu().getByRole('menuitem', { name: new RegExp(`^${label}`) })
+  menu().getByRole('menuitem', { name: new RegExp(`^${label}(?! style)`) })
 
 const openMenu = async (at: Point): Promise<void> => {
   await rightClickAt(at)
@@ -111,6 +113,7 @@ export const WhatOneShapeCannotDo: Story = {
     await expect(editor.selection).toEqual([back])
     const reasons: Record<string, string> = {
       Paste: 'Nothing copied',
+      'Paste style': 'No style copied',
       Ungroup: 'No group',
       Union: 'Needs two shapes',
       Subtract: 'Needs two shapes',
@@ -154,6 +157,43 @@ export const CopyAndPaste: Story = {
     await expect(selectedNode()).toMatchObject({ width: 100, height: 70 })
     await expect(selectedNode().id).not.toBe(back)
     await expectUndoRedo(before)
+  }
+}
+
+// Copy style and Paste style carry a look between layers and leave their size alone.
+export const CopyAndPasteStyle: Story = {
+  play: async () => {
+    const { back, front } = await setUp()
+    await clickAt(BACK.alone)
+    storyStores().editor.updateNode(back, { fill: '#2d6a4f', cornerRadius: 12, opacity: 0.5 })
+    const before = openDocument()
+    await choose(BACK.alone, 'Copy style')
+    await expect(openDocument()).toEqual(before)
+    await choose(FRONT.alone, 'Paste style')
+    await expect(nodeOf(front)).toMatchObject({
+      fill: '#2d6a4f',
+      cornerRadius: 12,
+      opacity: 0.5,
+      width: 100,
+      height: 70
+    })
+    await expectUndoRedo(before)
+  }
+}
+
+export const StyleShortcuts: Story = {
+  play: async () => {
+    const { editor, back, front } = await setUp()
+    editor.updateNode(back, { fill: '#f4a261', strokeWidth: 4, stroke: '#111111' })
+    editor.select([back])
+    await userEvent.keyboard('{Control>}{Alt>}c{/Alt}{/Control}')
+    editor.select([front])
+    await userEvent.keyboard('{Control>}{Alt>}v{/Alt}{/Control}')
+    await expect(nodeOf(front)).toMatchObject({
+      fill: '#f4a261',
+      strokeWidth: 4,
+      stroke: '#111111'
+    })
   }
 }
 

@@ -412,11 +412,14 @@ shadow.
 - **Copy, cut, paste:** Ctrl/Cmd C, X and V. A paste goes into the layer's original parent, or the
   page if that is gone, and each further paste sits another 10 px along. The clipboard is kept
   inside the editor; copying also writes the layers as JSON to the system clipboard.
+- **Copy and paste style:** Copy style (Ctrl/Cmd Alt C) holds the first selected layer's fill,
+  gradient, stroke, corners, opacity, blur, blend mode and shadow. Paste style (Ctrl/Cmd Alt V)
+  sets them on every selected layer as one undo step, leaving size, place and text alone.
 - **Components:** parts designed once and used anywhere. See [Components](#components).
 - **Group:** Ctrl/Cmd G wraps the selected layers, which must share a parent, in a group sized to
   them. Shift Ctrl/Cmd G ungroups, lifting the children out in place.
 - **Context menu:** right-click a layer in the layers panel, or the canvas, for Duplicate, Copy,
-  Cut, Paste, Group, Ungroup, the four layer-order commands and Delete, each with its shortcut.
+  Cut, Paste, Copy style, Paste style, Group, Ungroup, the four layer-order commands and Delete, each with its shortcut.
   A right-click on a layer selects it unless it is already selected. An entry that would change
   nothing is greyed, and says why in place of its shortcut, such as **No group** for Ungroup. The
   menu is shadcn-vue's ContextMenu.
