@@ -9,7 +9,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { describeHistoryEntry } from '../editing/historyLabels.ts'
 import { useEditorStore } from '../stores/editor.ts'
 
@@ -31,16 +30,17 @@ const steps = computed(() =>
 
 <template>
   <DropdownMenu>
-    <Tooltip>
-      <TooltipTrigger as-child>
-        <DropdownMenuTrigger as-child>
-          <Button variant="ghost" size="icon-sm" aria-label="History" :disabled="!editor.canUndo">
-            <History />
-          </Button>
-        </DropdownMenuTrigger>
-      </TooltipTrigger>
-      <TooltipContent>History: go back to an earlier step</TooltipContent>
-    </Tooltip>
+    <DropdownMenuTrigger as-child>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="History"
+        title="History: go back to an earlier step"
+        :disabled="!editor.canUndo"
+      >
+        <History />
+      </Button>
+    </DropdownMenuTrigger>
     <DropdownMenuContent align="start" class="w-56">
       <DropdownMenuLabel>Undo back to before</DropdownMenuLabel>
       <DropdownMenuItem

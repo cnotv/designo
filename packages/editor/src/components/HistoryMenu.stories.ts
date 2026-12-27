@@ -28,6 +28,8 @@ export const GoBackSeveralSteps: Story = {
     )
     const steps = await screen.findAllByRole('menuitem', { name: 'Added a layer' })
     await expect(steps).toHaveLength(2)
+    // The list opens under its button, not off the screen.
+    await expect(screen.getByRole('menu').getBoundingClientRect().top).toBeGreaterThanOrEqual(0)
     await userEvent.click(steps[1] as HTMLElement)
     await waitFor(() => expect(nodeIds()).toHaveLength(start))
   }
