@@ -136,6 +136,8 @@ with the button that opened it.
   **Zoom to selection**), **Share**, the theme choice and the link to Designo on GitHub sit under
   the settings button. The account button shows only its icon; your name and email are inside its menu.
 - **Select, move, draw:** one finger, as the mouse does. With **Hand**, one finger pans.
+- **Zoom buttons:** a plus and a minus at the bottom right of the canvas zoom in and out by the
+  same step as the settings items, so zooming needs neither the menu nor a pinch.
 - **Pan and zoom:** two fingers. Drag them to pan, spread or pinch them to zoom. A view link
   zooms the same way.
 - **Resize and rotate:** the handles take a larger touch than a mouse click.
