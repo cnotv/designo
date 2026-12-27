@@ -64,4 +64,11 @@ const grid = useGrid()
       </DropdownMenuRadioGroup>
     </DropdownMenuSubContent>
   </DropdownMenuSub>
+  <DropdownMenuSeparator />
+  <DropdownMenuCheckboxItem
+    :model-value="editor.snapEnabled"
+    @update:model-value="editor.toggleSnapping"
+  >
+    Snap to layers
+  </DropdownMenuCheckboxItem>
 </template>

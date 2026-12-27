@@ -11,6 +11,7 @@ import { createGameOverlayDocument } from './gameOverlayDocument.ts'
 import { createLockedLayersDocument } from './lockedLayersDocument.ts'
 import { mergeDocumentsAsPages, type SampleSource } from './mergeSamples.ts'
 import { createOpacityDocument } from './opacityDocument.ts'
+import { createSnappingDocument } from './snappingDocument.ts'
 import { createStyleDocument } from './styleDocument.ts'
 import { createFlipDocument } from './flipDocument.ts'
 import { createIsolateDocument } from './isolateDocument.ts'
@@ -70,7 +71,8 @@ const featureSamples = (): SampleSource[] => [
   { prefix: 'isolate', label: 'Isolate', look: 'panel', document: createIsolateDocument() },
   { prefix: 'contrast', label: 'Contrast', look: 'panel', document: createContrastDocument() },
   { prefix: 'alignto', label: 'Align to', look: 'panel', document: createAlignToDocument() },
-  { prefix: 'grid', label: 'Grid', look: 'panel', document: createGridDocument() }
+  { prefix: 'grid', label: 'Grid', look: 'panel', document: createGridDocument() },
+  { prefix: 'snapping', label: 'Snapping', look: 'panel', document: createSnappingDocument() }
 ]
 
 /**

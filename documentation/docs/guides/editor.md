@@ -279,7 +279,9 @@ card goes as soon as the page has a layer.
 
 The zoom button on the right of the toolbar shows the current zoom and opens a menu: **Zoom in**,
 **Zoom out** (steps of 25%), **Zoom to fit**, **Zoom to 100%** and **Zoom to selection**, which
-fills the canvas with the selected layers and is off while nothing is selected.
+fills the canvas with the selected layers and is off while nothing is selected. Below them,
+**Snap to layers** is ticked by default: a dragged or resized layer is pulled into line with its
+neighbours. Untick it to stop that for the session; holding Ctrl or Cmd skips it for one drag.
 
 The toolbar groups its tools by job, with a divider between groups: **Move** and **Hand** change how
 the pointer acts on the canvas; **Frame**, the shapes, **Text** and **Add image** add something to
