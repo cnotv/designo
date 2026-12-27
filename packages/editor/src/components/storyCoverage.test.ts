@@ -12,6 +12,7 @@ const COVERED_BY: Readonly<Record<string, string>> = {
   LibraryDialog: 'ComponentsPanel.stories.ts',
   MissingFontNotice: 'PropertiesPanel.text.stories.ts',
   NodeRoleIcon: 'NodeRoleNotice.stories.ts',
+  PageActionsMenu: 'PagesPanel.stories.ts',
   PageList: 'PagesPanel.stories.ts',
   PanelToggle: 'EditorToolbar.stories.ts',
   SidebarSection: 'LayersPanel.stories.ts',

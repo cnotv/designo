@@ -31,6 +31,7 @@ import { createRulersDocument } from './rulersDocument.ts'
 import { createSearchDocument } from './searchDocument.ts'
 import { createComponentStatesDocument } from './componentStatesDocument.ts'
 import { createGapsDocument } from './gapsDocument.ts'
+import { createPageThumbnailsDocument } from './pageThumbnailsDocument.ts'
 import { createGridDocument } from './gridDocument.ts'
 import { createOutlineDocument } from './outlineDocument.ts'
 import { createCopyAsDocument } from './copyAsDocument.ts'
@@ -136,6 +137,12 @@ const featureSamples = (): SampleSource[] => [
     label: 'Component states',
     look: 'panel',
     document: createComponentStatesDocument()
+  },
+  {
+    prefix: 'pictures',
+    label: 'Page pictures',
+    look: 'panel',
+    document: createPageThumbnailsDocument()
   }
 ]
 

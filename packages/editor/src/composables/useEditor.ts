@@ -50,6 +50,7 @@ import {
   createDeletePageOperations,
   createDuplicatePageOperations,
   createMovePageOperations,
+  createMovePageToOperations,
   createRenamePageOperations,
   getPageToShowAfterDelete,
   initialPageView,
@@ -438,6 +439,7 @@ type PageActions = RepeatActions &
     | 'addPageFromTemplate'
     | 'renamePage'
     | 'movePage'
+    | 'movePageTo'
     | 'duplicatePage'
     | 'deletePage'
   >
@@ -474,6 +476,17 @@ const useRepeatActions = (state: PageActionState): RepeatActions => {
     repeatFocusRequest
   }
 }
+
+// Moving a page: a step earlier or later from its menu, or to the place of another by dragging.
+const pageOrdering = (
+  commit: (operations: DesignOperation[]) => boolean,
+  withWholeDocument: (action: (current: DesignDocument) => void) => void
+): Pick<Editor, 'movePage' | 'movePageTo'> => ({
+  movePage: (pageId, direction) =>
+    withWholeDocument((current) => commit(createMovePageOperations(current, pageId, direction))),
+  movePageTo: (pageId, targetId) =>
+    withWholeDocument((current) => commit(createMovePageToOperations(current, pageId, targetId)))
+})
 
 // What the pages and components sections do: manage pages, and use what is designed on them.
 const usePageActions = (state: PageActionState): PageActions => {
@@ -560,10 +573,7 @@ const usePageActions = (state: PageActionState): PageActions => {
       withWholeDocument((current) =>
         state.commit(createRenamePageOperations(current, pageId, name))
       ),
-    movePage: (pageId: string, direction: -1 | 1) =>
-      withWholeDocument((current) =>
-        state.commit(createMovePageOperations(current, pageId, direction))
-      ),
+    ...pageOrdering(state.commit, withWholeDocument),
     duplicatePage: (pageId: string) =>
       withWholeDocument((current) =>
         state.addPageAndShow(createDuplicatePageOperations(current, pageId, createNodeId))

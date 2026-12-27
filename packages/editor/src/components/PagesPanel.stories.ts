@@ -2,7 +2,7 @@
 import { STATIONERY_TEMPLATES } from '@designo/core'
 import { getChildren, getDesignPages } from '@designo/core'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, fireEvent, waitFor, within } from 'storybook/test'
 import { showLeftTab } from '../testing/leftTabs.ts'
 import { userEvent } from '../testing/userEvent.ts'
 import { expectUndoRedo, openDocument } from '../testing/storyDocument.ts'
@@ -353,5 +353,51 @@ export const AllPagesLeaveComponentPagesOut: Story = {
     const shown = getChildren(document, document.rootId).map((page) => page.id)
     await expect(shown).toEqual(getDesignPages(stored).map((page) => page.id))
     await expect(shown.length).toBeLessThan(getChildren(stored, stored.rootId).length)
+  }
+}
+
+const showPictures = async (): Promise<void> => {
+  await userEvent.click(pages().getByRole('button', { name: 'Show pages as pictures' }))
+  await waitFor(() =>
+    expect(pages().getAllByRole('button', { name: /^Show (?!all pages)/ }).length).toBeGreaterThan(
+      1
+    )
+  )
+}
+
+const dragPicture = async (source: string, target: string): Promise<void> => {
+  const dataTransfer = new DataTransfer()
+  const picture = (name: string) => pageButton(`Show ${name}`).closest('li') as HTMLElement
+  await fireEvent.dragStart(picture(source), { dataTransfer })
+  await fireEvent.dragOver(picture(target), { dataTransfer })
+  await fireEvent.drop(picture(target), { dataTransfer })
+  await fireEvent.dragEnd(picture(source), { dataTransfer })
+}
+
+export const PagesAsPicturesCanBeDraggedIntoAnotherOrder: Story = {
+  play: async () => {
+    await addSecondPage()
+    await userEvent.click(pages().getByRole('button', { name: 'Add page' }))
+    await showPictures()
+    const before = openDocument()
+    const [first = '', second = '', third = ''] = pageNames()
+    await dragPicture(first, third)
+    await waitFor(() => expect(pageNames()).toEqual([second, third, first]))
+    await expect(listedNames()).toEqual([second, third, first])
+    await expectUndoRedo(before)
+    // Back to the list, which a person leaves on: the toggle is a view setting.
+    await userEvent.click(pages().getByRole('button', { name: 'Show pages as pictures' }))
+  }
+}
+
+export const PicturesKeepTheMenuToMoveAPage: Story = {
+  play: async () => {
+    const { first, second } = await addSecondPage()
+    await showPictures()
+    await userEvent.click(pages().getByRole('button', { name: `Actions for ${first}` }))
+    await userEvent.click(await screen().findByRole('menuitem', { name: 'Move later' }))
+    await waitFor(() => expect(pageNames()).toEqual([second, first]))
+    await waitFor(() => expect(screen().queryByRole('menu')).toBeNull())
+    await userEvent.click(pages().getByRole('button', { name: 'Show pages as pictures' }))
   }
 }

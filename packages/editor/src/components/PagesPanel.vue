@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { STATIONERY_TEMPLATES } from '@designo/core'
-import { Columns3, FilePlus, LayoutTemplate } from 'lucide-vue-next'
+import { Columns3, FilePlus, LayoutGrid, LayoutTemplate } from 'lucide-vue-next'
+import { useLocalStorage } from '@vueuse/core'
 import { computed, inject } from 'vue'
 import { Button } from '@/components/ui/button'
 import { TOGGLED_ON } from '@/lib/utilities'
@@ -16,6 +17,7 @@ import { isInSidebarTabsKey } from '../lib/sidebarTabs.ts'
 import SidebarSection from './SidebarSection.vue'
 
 const editor = useEditorStore()
+const showPictures = useLocalStorage('designo.page-pictures', false)
 const isTabbed = inject(isInSidebarTabsKey, false)
 const designPages = computed(() => editor.pages.filter((page) => !page.isComponentPage))
 </script>
@@ -34,6 +36,17 @@ const designPages = computed(() => editor.pages.filter((page) => !page.isCompone
           @click="editor.showAllPages()"
         >
           <Columns3 />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label="Show pages as pictures"
+          title="Show each page as a small picture you can drag to reorder"
+          :class="TOGGLED_ON"
+          :aria-pressed="showPictures"
+          @click="showPictures = !showPictures"
+        >
+          <LayoutGrid />
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
@@ -59,6 +72,7 @@ const designPages = computed(() => editor.pages.filter((page) => !page.isCompone
     <PageList
       class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-1 pb-2"
       :pages="designPages"
+      :layout="showPictures ? 'pictures' : 'list'"
     />
   </SidebarSection>
 </template>

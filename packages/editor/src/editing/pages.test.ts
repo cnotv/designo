@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 import {
   createAddComponentPageOperations,
   createDuplicatePageOperations,
+  createMovePageToOperations,
   initialPageView,
   pageOfNode,
   resolveActivePageId,
@@ -108,5 +109,25 @@ describe('the page of a layer', () => {
       ])
     )
     expect(pageOfNode(withBox, 'box')).toBe('c')
+  })
+})
+
+describe('createMovePageToOperations', () => {
+  const names = (document: DesignDocument): string[] =>
+    getPageNodes(document).map((page) => page.id)
+  const move = (pageId: string, targetId: string): string[] =>
+    names(unwrap(applyOperations(three, createMovePageToOperations(three, pageId, targetId))))
+
+  it('puts a page dragged forward in the place of the one it lands on', () => {
+    expect(move('a', 'c')).toEqual(['b', 'c', 'a'])
+  })
+
+  it('puts a page dragged back in the place of the one it lands on', () => {
+    expect(move('c', 'a')).toEqual(['c', 'a', 'b'])
+  })
+
+  it('does nothing when it lands on itself or on a page of the other section', () => {
+    expect(createMovePageToOperations(three, 'b', 'b')).toEqual([])
+    expect(createMovePageToOperations(three, 'b', 'missing')).toEqual([])
   })
 })

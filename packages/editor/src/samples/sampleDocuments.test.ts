@@ -36,6 +36,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   rulers: ['card', 'photo', 'title'],
   search: ['rotated-label', 'plain-label', 'title'],
   states: ['state-default', 'state-disabled', 'state-selected', 'order', 'title'],
+  pictures: ['colour-swatch', 'print-swatch', 'export-swatch', 'combine-swatch'],
   grid: ['card-wide', 'card-narrow', 'card-low', 'title'],
   snapping: ['anchor', 'mover', 'tall', 'title'],
   fillopacity: ['circle', 'box', 'title'],
