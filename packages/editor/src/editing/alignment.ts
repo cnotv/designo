@@ -1,8 +1,8 @@
-import type { DesignDocument, DesignOperation } from '@designo/core'
+import type { DesignDocument, DesignNode, DesignOperation } from '@designo/core'
 import { getNodeBounds, unionBounds } from './geometry.ts'
 import { createMoveOperations } from './operations.ts'
 import { getTopmostIds } from './selection.ts'
-import type { AlignKind, Bounds, DistributeAxis, Point } from './types.ts'
+import type { AlignKind, AlignTo, Bounds, DistributeAxis, Point } from './types.ts'
 
 const MINIMUM_FOR_ALIGNING = 2
 const MINIMUM_FOR_DISTRIBUTING = 3
@@ -32,31 +32,48 @@ export const getAlignDelta = (bounds: Bounds, target: Bounds, kind: AlignKind): 
 }
 
 /**
- * Finds the box a selection aligns to: its own bounds when it holds several nodes, or the frame
- * holding it when it is a single node.
+ * Finds the box one layer aligns to.
  * @param document - The document.
- * @param nodeIds - The outermost selected nodes.
- * @returns The box, or undefined when a lone node has no frame around it.
+ * @param node - The layer.
+ * @param topmostIds - The outermost selected layers.
+ * @param relativeTo - The frame holding the layer, or the selection as a whole.
+ * @returns The box, or undefined when the layer has no frame, or the selection is a single layer.
  */
-export const getAlignTarget = (
+const getAlignTarget = (
   document: DesignDocument,
-  nodeIds: readonly string[]
+  node: DesignNode,
+  topmostIds: readonly string[],
+  relativeTo: AlignTo
 ): Bounds | undefined => {
-  const nodes = nodeIds.flatMap((nodeId) => document.nodes[nodeId] ?? [])
-  if (nodes.length >= MINIMUM_FOR_ALIGNING) return unionBounds(nodes.map(getNodeBounds))
-  const parentId = nodes[0]?.parentId
-  const parent = parentId ? document.nodes[parentId] : undefined
+  if (relativeTo === 'selection') {
+    const nodes = topmostIds.flatMap((nodeId) => document.nodes[nodeId] ?? [])
+    return nodes.length >= MINIMUM_FOR_ALIGNING ? unionBounds(nodes.map(getNodeBounds)) : undefined
+  }
+  const parent = node.parentId ? document.nodes[node.parentId] : undefined
   return parent?.type === 'frame' ? getNodeBounds(parent) : undefined
 }
 
 /**
- * Tells whether the selection can be aligned: two or more nodes, or one inside a frame.
+ * Tells whether the selection can be aligned to a reference: a frame around a layer, or two or
+ * more layers to each other.
  * @param document - The document.
  * @param nodeIds - The selected nodes.
+ * @param relativeTo - What the layers align to.
  * @returns True when align has something to align to.
  */
-export const canAlign = (document: DesignDocument, nodeIds: readonly string[]): boolean =>
-  getAlignTarget(document, getTopmostIds(document, nodeIds)) !== undefined
+export const canAlign = (
+  document: DesignDocument,
+  nodeIds: readonly string[],
+  relativeTo: AlignTo
+): boolean => {
+  const topmostIds = getTopmostIds(document, nodeIds)
+  return topmostIds.some((nodeId) => {
+    const node = document.nodes[nodeId]
+    return (
+      node !== undefined && getAlignTarget(document, node, topmostIds, relativeTo) !== undefined
+    )
+  })
+}
 
 /**
  * Tells whether the selection can be distributed.
@@ -72,19 +89,20 @@ export const canDistribute = (document: DesignDocument, nodeIds: readonly string
  * @param document - The document.
  * @param nodeIds - The selected nodes.
  * @param kind - Which edge or centre to align.
+ * @param relativeTo - Whether each layer aligns to its frame, or the layers to each other.
  * @returns The moves; none when there is nothing to align to or nothing to move.
  */
 export const createAlignOperations = (
   document: DesignDocument,
   nodeIds: readonly string[],
-  kind: AlignKind
+  kind: AlignKind,
+  relativeTo: AlignTo
 ): DesignOperation[] => {
   const topmostIds = getTopmostIds(document, nodeIds)
-  const target = getAlignTarget(document, topmostIds)
-  if (!target) return []
   return topmostIds.flatMap((nodeId) => {
     const node = document.nodes[nodeId]
-    if (!node) return []
+    const target = node && getAlignTarget(document, node, topmostIds, relativeTo)
+    if (!node || !target) return []
     const delta = getAlignDelta(getNodeBounds(node), target, kind)
     return createMoveOperations(document, [nodeId], delta.x, delta.y)
   })

@@ -151,6 +151,9 @@ export interface LayerRow {
   collapsed: boolean
 }
 
+/** What align moves layers to: the frame that holds each, or the selected layers as a group. */
+export type AlignTo = 'frame' | 'selection'
+
 export type AlignKind = 'left' | 'centerX' | 'right' | 'top' | 'centerY' | 'bottom'
 
 export type DistributeAxis = 'horizontal' | 'vertical'

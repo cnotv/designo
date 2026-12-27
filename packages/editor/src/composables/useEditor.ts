@@ -66,6 +66,7 @@ import {
 } from '../editing/operations.ts'
 import type {
   AlignKind,
+  AlignTo,
   ClipboardContent,
   CreatedNodes,
   DeletedLayers,
@@ -382,8 +383,10 @@ const useSelectionActions = (
       ),
     reorderSelection: (mode: LayerOrderMode) =>
       withDocument((current) => commit(createLayerOrderOperations(current, selection.value, mode))),
-    alignSelection: (kind: AlignKind) =>
-      withDocument((current) => commit(createAlignOperations(current, selection.value, kind))),
+    alignSelection: (kind: AlignKind, relativeTo: AlignTo) =>
+      withDocument((current) =>
+        commit(createAlignOperations(current, selection.value, kind, relativeTo))
+      ),
     distributeSelection: (axis: DistributeAxis) =>
       withDocument((current) => commit(createDistributeOperations(current, selection.value, axis))),
     setSelectionOpacity: (percent: number) =>

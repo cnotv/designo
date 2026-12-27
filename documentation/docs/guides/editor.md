@@ -372,6 +372,10 @@ shadow.
   it (white when there is none) and whether it passes WCAG AA, 4.5 for normal text and 3 for large
   text (24px, or 18.66px and bold). A failing colour offers the nearest colour that passes, which
   one click applies. Transparency in a colour is ignored.
+- **Align to:** the **Frame** and **Selection** switch above the align buttons says what align
+  moves layers to: each layer to the frame that holds it, or the selected layers to each other.
+  With one layer it starts on Frame and with several on Selection; once you pick, it stays.
+  A layer outside any frame has no frame to align to, and one layer has no selection to align to.
 - **Select same fill:** the button under a layer's Fill selects every shown layer on the page with
   the same plain colour, so one edit changes them all. A layer with a gradient or no fill has none.
 - **Text layout:** a text layer's properties also hold its **Line height**, a multiple of the font

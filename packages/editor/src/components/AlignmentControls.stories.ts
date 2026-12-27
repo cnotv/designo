@@ -143,6 +143,41 @@ export const OneLayerAlignsToItsFrame: Story = {
   }
 }
 
+const alignToSwitch = () => properties().getByRole('group', { name: 'Align to' })
+
+export const TheSwitchSaysWhatAlignIsRelativeTo: Story = {
+  play: async () => {
+    const { inside } = await drawInFrame()
+    const second = await drawRectangle({ x: 250, y: 400 }, { x: 300, y: 450 })
+    // Both sit in the frame; two layers start out aligning to each other.
+    storyStores().editor.select([inside, second])
+    await nextTick()
+    await expect(
+      within(alignToSwitch()).getByRole('button', { name: 'Selection' })
+    ).toHaveAttribute('data-state', 'on')
+    await pressInPanel('Align left')
+    await expect(nodeOf(inside)?.x).toBe(120)
+    await expect(nodeOf(second)?.x).toBe(120)
+    await userEvent.click(within(alignToSwitch()).getByRole('button', { name: 'Frame' }))
+    await pressInPanel('Align right')
+    await expect(nodeOf(inside)?.x).toBe(360)
+    await expect(nodeOf(second)?.x).toBe(350)
+  }
+}
+
+export const OneLayerCannotAlignToASelection: Story = {
+  play: async () => {
+    const { inside } = await drawInFrame()
+    await expect(within(alignToSwitch()).getByRole('button', { name: 'Frame' })).toHaveAttribute(
+      'data-state',
+      'on'
+    )
+    await userEvent.click(within(alignToSwitch()).getByRole('button', { name: 'Selection' }))
+    await expect(properties().getByRole('button', { name: 'Align left' })).toBeDisabled()
+    await expect(nodeOf(inside)?.x).toBe(120)
+  }
+}
+
 export const AFrameCarriesWhatItHolds: Story = {
   play: async () => {
     const { frame, inside } = await drawInFrame()
