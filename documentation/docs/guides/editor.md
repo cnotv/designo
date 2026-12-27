@@ -355,6 +355,9 @@ shadow.
   outermost in place. A frame carries what it holds. Each is one undo step. A button that cannot act
   is greyed out, and pointing at it, tabbing to it or tapping it says why, for example "Select 3 or more layers
   to distribute".
+- **Gap between layers:** below the align buttons, **Across** or **Down** and a **Gap** field set the
+  space between three or more selected layers, edge to edge, in order along that direction. The first
+  layer stays where it is; it is one undo step.
 - **Edit text:** double-click a text layer, or press Enter with one text layer selected, to type
   in place; a new text layer opens the same way. Enter adds a line, and the layer grows to fit
   its lines. Escape, Cmd/Ctrl+Enter or a click outside commits it as one undo step, and a new

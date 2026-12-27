@@ -276,7 +276,8 @@ export interface Editor {
   resetOverrides: () => void
   reorderSelection: (mode: LayerOrderMode) => void
   alignSelection: (kind: AlignKind, relativeTo: AlignTo) => void
-  distributeSelection: (axis: DistributeAxis) => void
+  /** Spreads three or more layers evenly, or with `gap` between each, the first staying put. */
+  distributeSelection: (axis: DistributeAxis, gap?: number) => void
   /** Sets the opacity of every selected layer, as one undo step. */
   setSelectionOpacity: (percent: number) => void
   /** Sets the fill or stroke colour of every selected layer, as one undo step. */

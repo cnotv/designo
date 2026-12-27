@@ -1,6 +1,6 @@
 import { applyOperations, createDocument, type DesignOperation } from '@designo/core'
 import { describe, expect, it } from 'vitest'
-import { canAlign, createAlignOperations } from './alignment.ts'
+import { canAlign, createAlignOperations, createDistributeOperations } from './alignment.ts'
 
 const create = (
   id: string,
@@ -50,5 +50,29 @@ describe('align relative to the selection', () => {
     expect(createAlignOperations(document, ['small'], 'left', 'selection')).toEqual([])
     expect(canAlign(document, ['small'], 'selection')).toBe(false)
     expect(canAlign(document, ['small', 'loose'], 'selection')).toBe(true)
+  })
+})
+
+describe('set the gap between layers', () => {
+  const row = applyOperations(createDocument('file', 'Test', 'page'), [
+    create('a', 'page', 'rectangle', { x: 0, y: 0, width: 20, height: 20 }),
+    create('b', 'page', 'rectangle', { x: 30, y: 0, width: 20, height: 20 }),
+    create('c', 'page', 'rectangle', { x: 200, y: 0, width: 20, height: 20 })
+  ])
+  if (!row.ok) throw new Error(row.error)
+
+  it('keeps the first layer and leaves exactly that gap before each next one', () => {
+    const operations = createDistributeOperations(row.document, ['a', 'b', 'c'], 'horizontal', 8)
+    const result = applyOperations(row.document, operations)
+    if (!result.ok) throw new Error(result.error)
+    expect([
+      result.document.nodes.a?.x,
+      result.document.nodes.b?.x,
+      result.document.nodes.c?.x
+    ]).toEqual([0, 28, 56])
+  })
+
+  it('does nothing for fewer than three layers', () => {
+    expect(createDistributeOperations(row.document, ['a', 'b'], 'horizontal', 8)).toEqual([])
   })
 })

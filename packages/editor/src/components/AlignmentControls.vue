@@ -12,6 +12,7 @@ import {
 import { computed, ref, type Component } from 'vue'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useEditorStore } from '../stores/editor.ts'
 import { canAlign, canDistribute } from '../editing/alignment.ts'
@@ -68,6 +69,17 @@ const controls: { label: string; icon: Component; run: () => void; needsTwo: boo
   })),
   { ...distributions.vertical, run: () => editor.distributeSelection('vertical'), needsTwo: true }
 ]
+
+// The gap between three or more layers, along the chosen direction; empty until one is typed.
+const gapAxis = ref<DistributeAxis>('horizontal')
+const chooseGapAxis = (value: unknown): void => {
+  if (value === 'horizontal' || value === 'vertical') gapAxis.value = value
+}
+const setGap = (event: Event): void => {
+  const typed = (event.target as HTMLInputElement).value
+  const gap = Number(typed)
+  if (typed.trim() !== '' && Number.isFinite(gap)) editor.distributeSelection(gapAxis.value, gap)
+}
 
 const alignEnabled = computed(() => {
   const document = editor.document
@@ -156,6 +168,37 @@ const reasonFor = (entry: Control): string => {
         </TooltipTrigger>
         <TooltipContent>{{ isDisabled(entry) ? reasonFor(entry) : entry.label }}</TooltipContent>
       </Tooltip>
+    </div>
+    <div class="flex items-center gap-2" role="group" aria-label="Gap between layers">
+      <ToggleGroup
+        :model-value="gapAxis"
+        type="single"
+        size="sm"
+        variant="outline"
+        aria-label="Gap direction"
+        @update:model-value="chooseGapAxis"
+      >
+        <ToggleGroupItem
+          value="horizontal"
+          class="data-[state=on]:bg-accent data-[state=on]:text-accent-foreground h-8 px-3 text-xs"
+        >
+          Across
+        </ToggleGroupItem>
+        <ToggleGroupItem
+          value="vertical"
+          class="data-[state=on]:bg-accent data-[state=on]:text-accent-foreground h-8 px-3 text-xs"
+        >
+          Down
+        </ToggleGroupItem>
+      </ToggleGroup>
+      <Input
+        type="number"
+        class="h-8 w-20 text-xs"
+        placeholder="Gap"
+        aria-label="Gap between layers"
+        :disabled="!distributeEnabled"
+        @change="setGap"
+      />
     </div>
   </div>
 </template>
