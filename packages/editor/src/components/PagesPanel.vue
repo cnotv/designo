@@ -23,7 +23,11 @@ const designPages = computed(() => editor.pages.filter((page) => !page.isCompone
 </script>
 
 <template>
-  <SidebarSection title="Pages" :class="!isTabbed && 'max-h-48'" :count="designPages.length">
+  <SidebarSection
+    title="Pages"
+    :class="!isTabbed && 'max-h-48'"
+    :count="editor.document ? designPages.length : undefined"
+  >
     <template #actions>
       <div class="flex items-center">
         <Button

@@ -122,8 +122,8 @@ describe('files store', () => {
     )
     vi.stubGlobal('fetch', fetchMock)
     const files = useFilesStore()
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/files/file-b'))
-    expect(files.selectedFileId).toBe('file-b')
+    await vi.waitFor(() => expect(files.selectedFileId).toBe('file-b'))
+    expect(fetchMock).toHaveBeenCalledWith('/api/files/file-b')
     expect(fetchMock).not.toHaveBeenCalledWith('/api/files/file-a')
   })
 

@@ -267,6 +267,25 @@ const closeFileIn = (state: {
   state.localEditGeneration.value += 1
 }
 
+const requestFile = (fileId: string): Promise<Response | undefined> =>
+  fetch(`/api/files/${encodeURIComponent(fileId)}`).catch(() => undefined)
+
+// A link names its file, so it is asked for at once, beside the list rather than after it: the list
+// reads every file in the data directory and can take seconds on a cold server. Opening a file
+// then reads only the file, since the poll keeps the list fresh. A response body can
+// be read once, so the first open of that file takes it and later opens ask again.
+const requestLinkedFileOnce = (): ((
+  fileId: string
+) => Promise<Response | undefined> | undefined) => {
+  const linkedFileId = useRouteStore().fileId
+  const early = ref(linkedFileId ? requestFile(linkedFileId) : undefined)
+  return (fileId) => {
+    const taken = fileId === linkedFileId ? early.value : undefined
+    early.value = undefined
+    return taken
+  }
+}
+
 // Shows the open file as the server has it, unless a local edit came after the request began.
 const refreshOpenFile = async (
   fileId: string,
@@ -276,10 +295,11 @@ const refreshOpenFile = async (
     lastDocumentJson: Ref<string>
     localEditGeneration: Ref<number>
     activeDocument: Ref<DesignDocument | undefined>
-  }
+  },
+  earlyResponse?: Promise<Response | undefined>
 ): Promise<void> => {
-  const response = await fetch(`/api/files/${encodeURIComponent(fileId)}`)
-  if (state.refusedAccess(response) || !response.ok) return
+  const response = await (earlyResponse ?? requestFile(fileId))
+  if (!response || state.refusedAccess(response) || !response.ok) return
   const documentJson = await response.text()
   if (documentJson === state.lastDocumentJson.value) return
   if (generationAtStart !== state.localEditGeneration.value) return
@@ -355,7 +375,6 @@ export const useDesignoFiles = (): DesignoFiles => {
   const localEditGeneration = ref(0)
   const pendingSave = ref<Promise<void>>(Promise.resolve())
   const hasList = ref(false)
-
   const demo = createDemoFiles({ documentSummaries, selectedFileId, activeDocument })
   const isServerReachable = computed(() => !isDemo.value)
   const live = useLiveFile(selectedFileId, isServerReachable, (document) =>
@@ -363,7 +382,6 @@ export const useDesignoFiles = (): DesignoFiles => {
   )
   const refusedAccess = flagRefusal(accessRefused)
   const openFileState = { refusedAccess, lastDocumentJson, localEditGeneration, activeDocument }
-
   // False when this round has no open file to load: a refusal, the sample, or the files list.
   const refreshList = async (): Promise<boolean> => {
     const listResponse = await fetch('/api/files').catch(() => undefined)
@@ -377,6 +395,7 @@ export const useDesignoFiles = (): DesignoFiles => {
     return !isDemo.value && selectedFileId.value !== undefined
   }
 
+  const takeLinkedFile = requestLinkedFileOnce()
   const refresh = async (): Promise<void> => {
     if (isDemo.value) return
     const generationAtStart = localEditGeneration.value
@@ -390,8 +409,8 @@ export const useDesignoFiles = (): DesignoFiles => {
   const queueSave = (fileId: string | undefined, operations: readonly DesignOperation[]): void => {
     localEditGeneration.value += 1
     if (isDemo.value || !fileId) return
-    const isOpenFile = fileId === selectedFileId.value
-    if (isOpenFile && saveThroughLiveFile(live, operations, { saveError, activeDocument })) return
+    const savedLive = { saveError, activeDocument }
+    if (fileId === selectedFileId.value && saveThroughLiveFile(live, operations, savedLive)) return
     pendingSave.value = pendingSave.value.then(() =>
       postOperations(fileId, operations, { lastDocumentJson, saveError, refusedAccess })
     )
@@ -402,19 +421,11 @@ export const useDesignoFiles = (): DesignoFiles => {
     else {
       selectedFileId.value = fileId
       lastDocumentJson.value = ''
-      void refresh()
+      void refreshOpenFile(fileId, localEditGeneration.value, openFileState, takeLinkedFile(fileId))
     }
   }
 
-  const closeFile = (): void =>
-    closeFileIn({
-      isDemo,
-      demo,
-      selectedFileId,
-      activeDocument,
-      lastDocumentJson,
-      localEditGeneration
-    })
+  const closeFile = (): void => closeFileIn({ ...openFileState, isDemo, demo, selectedFileId })
 
   const followAddress = followRoute({
     hasList,
