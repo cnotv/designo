@@ -14,20 +14,15 @@ import {
 } from '@/components/ui/select'
 import {
   BLEND_MODE_OPTIONS,
-  createDefaultGradient,
   createDefaultShadow,
   keepAlpha,
-  readBlendMode,
-  withStopColor
+  readBlendMode
 } from '../editing/effectProperties.ts'
 
 const props = defineProps<{ node: DesignNode }>()
 const emit = defineEmits<{ update: [patch: DesignNodePatch] }>()
 
 const HEX_COLOR = /^#[\da-f]{6}$/i
-const GRADIENT_KINDS = ['linear', 'radial'] as const
-
-const takesGradient = computed(() => props.node.type !== 'text' && props.node.type !== 'group')
 const takesLayerEffects = computed(() => hasLayerEffects(props.node))
 const takesShadow = computed(() => hasShadow(props.node))
 
@@ -47,23 +42,6 @@ const updateBlur = (event: Event): void => {
 const updateBlendMode = (raw: unknown): void => {
   const blendMode = readBlendMode(raw)
   if (blendMode) emit('update', { blendMode })
-}
-
-const updateGradientKind = (raw: unknown): void => {
-  const kind = GRADIENT_KINDS.find((candidate) => candidate === raw)
-  if (kind && props.node.gradient) emit('update', { gradient: { ...props.node.gradient, kind } })
-}
-
-const updateGradientAngle = (event: Event): void => {
-  const angle = readNumber(event, Number.NEGATIVE_INFINITY)
-  if (angle !== undefined && props.node.gradient)
-    emit('update', { gradient: { ...props.node.gradient, angle } })
-}
-
-const updateStopColor = (index: number, event: Event): void => {
-  const color = inputValue(event).trim()
-  if (HEX_COLOR.test(color) && props.node.gradient)
-    emit('update', { gradient: withStopColor(props.node.gradient, index, color.toLowerCase()) })
 }
 
 const updateShadowNumber = (key: 'x' | 'y' | 'blur', event: Event): void => {
@@ -86,61 +64,6 @@ const updateShadowColor = (event: Event): void => {
 
 <template>
   <div class="flex flex-col gap-3" role="group" aria-label="Effects">
-    <div v-if="takesGradient" class="flex flex-col gap-1.5">
-      <div class="flex items-center justify-between">
-        <Label>Gradient</Label>
-        <Button
-          v-if="node.gradient"
-          variant="ghost"
-          size="icon-xs"
-          aria-label="Remove gradient"
-          @click="emit('update', { gradient: null })"
-          ><Minus
-        /></Button>
-        <Button
-          v-else
-          variant="ghost"
-          size="icon-xs"
-          aria-label="Add gradient"
-          @click="emit('update', { gradient: createDefaultGradient(node) })"
-          ><Plus
-        /></Button>
-      </div>
-      <template v-if="node.gradient">
-        <div class="flex gap-2">
-          <Select :model-value="node.gradient.kind" @update:model-value="updateGradientKind">
-            <SelectTrigger class="h-7 flex-1 text-xs" aria-label="Gradient type">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="kind in GRADIENT_KINDS" :key="kind" :value="kind">
-                {{ kind }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <Input
-            v-if="node.gradient.kind === 'linear'"
-            type="number"
-            aria-label="Gradient angle"
-            :model-value="node.gradient.angle"
-            class="h-7 w-16 shrink-0 text-xs tabular-nums"
-            @change="updateGradientAngle"
-          />
-        </div>
-        <div class="flex gap-2">
-          <Input
-            v-for="(stop, index) in node.gradient.stops"
-            :key="index"
-            type="color"
-            :aria-label="`Gradient stop ${index + 1} colour`"
-            :model-value="stop.color.slice(0, 7)"
-            class="h-7 min-w-0 flex-1"
-            @change="updateStopColor(index, $event)"
-          />
-        </div>
-      </template>
-    </div>
-
     <template v-if="takesLayerEffects">
       <div class="grid grid-cols-2 gap-2">
         <div class="flex flex-col gap-1.5">

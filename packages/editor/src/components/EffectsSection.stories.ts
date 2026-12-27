@@ -1,4 +1,4 @@
-// Gradient, blur, blend mode and shadow.
+// Blur, blend mode and shadow.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, fireEvent } from 'storybook/test'
 import { chooseOption, commitField, pressInPanel, properties } from '../testing/panelFields.ts'
@@ -37,29 +37,6 @@ const pickColour = async (label: string): Promise<void> => {
   await fireEvent.change(picker)
 }
 
-export const AddGradient = change(() => pressInPanel('Add gradient'), {
-  gradient: { kind: 'linear', angle: 0 }
-})
-export const RemoveGradient = change(
-  () => pressInPanel('Remove gradient'),
-  { gradient: null },
-  'Add gradient'
-)
-export const GradientType = change(
-  () => chooseOption('Gradient type', 'radial'),
-  { gradient: { kind: 'radial' } },
-  'Add gradient'
-)
-export const GradientAngle = change(
-  () => commitField('Gradient angle', '90'),
-  { gradient: { angle: 90 } },
-  'Add gradient'
-)
-export const GradientStop = change(
-  () => pickColour('Gradient stop 2 colour'),
-  { gradient: { stops: [{ offset: 0 }, { offset: 1, color: '#ff0000' }] } },
-  'Add gradient'
-)
 export const Blur = change(() => commitField('Blur', '8'), { blur: 8 })
 export const BlendMode = change(() => chooseOption('Blend mode', 'Multiply'), {
   blendMode: 'multiply'
