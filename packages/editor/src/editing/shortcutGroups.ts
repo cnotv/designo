@@ -34,7 +34,9 @@ export const shortcutGroups = (isMac: boolean): readonly ShortcutGroup[] => {
         { label: 'Paste', keys: `${command}V` },
         { label: 'Duplicate', keys: `${command}D` },
         { label: 'Select all', keys: `${command}A` },
-        { label: 'Delete', keys: '⌫' }
+        { label: 'Delete', keys: '⌫' },
+        { label: 'Opacity 10% to 90%', keys: '1 to 9' },
+        { label: 'Opacity 100%', keys: '0' }
       ]
     },
     {

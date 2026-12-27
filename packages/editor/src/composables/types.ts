@@ -243,6 +243,8 @@ export interface Editor {
   reorderSelection: (mode: LayerOrderMode) => void
   alignSelection: (kind: AlignKind) => void
   distributeSelection: (axis: DistributeAxis) => void
+  /** Sets the opacity of every selected layer, as one undo step. */
+  setSelectionOpacity: (percent: number) => void
   undo: () => void
   redo: () => void
   zoomToFit: () => void

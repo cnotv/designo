@@ -54,6 +54,7 @@ import {
 } from '../editing/styleLibrary.ts'
 import { IMAGE_FIT_OPTIONS, readImageFit } from '../editing/images.ts'
 import { canHaveLink, readLinkInput } from '../editing/links.ts'
+import { OPACITY_PRESETS } from '../editing/opacityKeys.ts'
 import { getMasterChoices, NO_MASTER, readMasterChoice } from '../editing/masters.ts'
 import { NO_PDF_TAG, readPdfTag } from '../editing/pdfMetadata.ts'
 import { readPdfPageInput } from '../editing/pdfPage.ts'
@@ -526,6 +527,18 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
               class="h-7 text-xs tabular-nums"
               @change="updateNumber('cornerRadius', $event, 0)"
             />
+          </div>
+          <div class="col-span-2 flex gap-1.5" role="group" aria-label="Opacity presets">
+            <Button
+              v-for="preset in OPACITY_PRESETS"
+              :key="preset"
+              :variant="opacityPercent === preset ? 'default' : 'outline'"
+              size="sm"
+              class="h-8 min-w-8 flex-1 px-2 text-xs tabular-nums"
+              @click="editor.setSelectionOpacity(preset)"
+            >
+              {{ preset }}
+            </Button>
           </div>
         </div>
       </SidebarSection>
