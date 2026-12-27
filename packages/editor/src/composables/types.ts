@@ -186,6 +186,8 @@ export interface Editor {
   /** Ends the edit with the typed text: one update, or a delete for a new node left empty. */
   commitTextEdit: (draftText: string, draftSpans: readonly TextSpan[]) => void
   select: (nodeIds: readonly string[]) => void
+  /** Selects every shown layer on the page that has the same plain fill as the first selected one. */
+  selectSameFill: () => void
   /** The path the pen or polygon tool is drawing, before it is committed. */
   pathDraft: Ref<PathDraft | undefined>
   /** Places the next point of the path, starting one on the first click; a click on the first point closes it. */

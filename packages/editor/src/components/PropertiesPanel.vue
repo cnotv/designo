@@ -417,6 +417,15 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                 @change="updateColor('fill', $event)"
               />
             </div>
+            <Button
+              v-if="node.fill && !node.gradient"
+              variant="outline"
+              size="sm"
+              class="h-8 text-xs"
+              @click="editor.selectSameFill()"
+            >
+              Select same fill
+            </Button>
             <Select
               v-if="node.fill && colourVariables.length > 0"
               :model-value="node.bindings?.fill ?? NO_STYLE"

@@ -11,6 +11,7 @@ import { createGameOverlayDocument } from './gameOverlayDocument.ts'
 import { mergeDocumentsAsPages, type SampleSource } from './mergeSamples.ts'
 import { createOpacityDocument } from './opacityDocument.ts'
 import { createPaletteDocument } from './paletteDocument.ts'
+import { createSameFillDocument } from './sameFillDocument.ts'
 import { createPdfDocument } from './pdfDocument.ts'
 import { createScratchDocument } from './scratchDocument.ts'
 import { createShapesDocument } from './shapesDocument.ts'
@@ -47,7 +48,8 @@ const featureSamples = (): SampleSource[] => [
   { prefix: 'brand', label: 'Brand', look: 'own', document: createBrandDocument() },
   { prefix: 'themes', label: 'Themes', look: 'own', document: createThemesDocument() },
   { prefix: 'overlay', label: 'Game overlay', look: 'own', document: createGameOverlayDocument() },
-  { prefix: 'opacity', label: 'Opacity', look: 'panel', document: createOpacityDocument() }
+  { prefix: 'opacity', label: 'Opacity', look: 'panel', document: createOpacityDocument() },
+  { prefix: 'samefill', label: 'Same fill', look: 'panel', document: createSameFillDocument() }
 ]
 
 /**
