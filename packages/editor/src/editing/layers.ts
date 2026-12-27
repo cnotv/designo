@@ -137,3 +137,15 @@ export const createLayerDropOperations = (
     order: low + ((high - low) * (index + 1)) / (moved.length + 1)
   }))
 }
+
+/**
+ * The folds that leave every layer holding others folded away, or every one open.
+ * @param document - The document.
+ * @param folded - True to fold every layer that holds others, false to open them all.
+ * @returns The ids of the layers whose fold differs from the one they start with.
+ */
+export const createFoldAllToggles = (document: DesignDocument, folded: boolean): string[] =>
+  Object.values(document.nodes)
+    .filter((node) => node.type !== 'page' && getChildren(document, node.id).length > 0)
+    .filter((node) => isFoldedByDefault(document, node) !== folded)
+    .map((node) => node.id)
