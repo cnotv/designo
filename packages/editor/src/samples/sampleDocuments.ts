@@ -9,6 +9,7 @@ import { createCvDocument } from './cvDocument.ts'
 import { createFilesListDocument } from './filesListDocument.ts'
 import { createGameOverlayDocument } from './gameOverlayDocument.ts'
 import { mergeDocumentsAsPages, type SampleSource } from './mergeSamples.ts'
+import { createOpacityDocument } from './opacityDocument.ts'
 import { createPaletteDocument } from './paletteDocument.ts'
 import { createPdfDocument } from './pdfDocument.ts'
 import { createScratchDocument } from './scratchDocument.ts'
@@ -45,7 +46,8 @@ const featureSamples = (): SampleSource[] => [
   { prefix: 'fileslist', label: 'Files list', look: 'panel', document: createFilesListDocument() },
   { prefix: 'brand', label: 'Brand', look: 'own', document: createBrandDocument() },
   { prefix: 'themes', label: 'Themes', look: 'own', document: createThemesDocument() },
-  { prefix: 'overlay', label: 'Game overlay', look: 'own', document: createGameOverlayDocument() }
+  { prefix: 'overlay', label: 'Game overlay', look: 'own', document: createGameOverlayDocument() },
+  { prefix: 'opacity', label: 'Opacity', look: 'panel', document: createOpacityDocument() }
 ]
 
 /**

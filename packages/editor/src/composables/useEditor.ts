@@ -16,6 +16,7 @@ import {
 } from '@designo/core'
 import { computed, ref, toRef, watch, type Ref } from 'vue'
 import { createAlignOperations, createDistributeOperations } from '../editing/alignment.ts'
+import { createOpacityOperations } from '../editing/opacityKeys.ts'
 import { EMPTY_HISTORY, recordHistoryEntry, takeRedo, takeUndo } from '../editing/history.ts'
 import {
   copySubtrees,
@@ -272,6 +273,7 @@ type SelectionActions = Pick<
   | 'reorderSelection'
   | 'alignSelection'
   | 'distributeSelection'
+  | 'setSelectionOpacity'
 >
 
 // What the editor does to the selected layers, each a batch committed as one undo step.
@@ -373,7 +375,9 @@ const useSelectionActions = (
     alignSelection: (kind: AlignKind) =>
       withDocument((current) => commit(createAlignOperations(current, selection.value, kind))),
     distributeSelection: (axis: DistributeAxis) =>
-      withDocument((current) => commit(createDistributeOperations(current, selection.value, axis)))
+      withDocument((current) => commit(createDistributeOperations(current, selection.value, axis))),
+    setSelectionOpacity: (percent: number) =>
+      withDocument((current) => commit(createOpacityOperations(current, selection.value, percent)))
   }
 }
 

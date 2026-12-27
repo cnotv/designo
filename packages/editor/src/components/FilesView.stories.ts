@@ -1,6 +1,7 @@
 // The files list: opening, making, renaming, deleting, finding and importing files.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, spyOn, waitFor, within } from 'storybook/test'
+import { createFeatureSampleDocuments } from '../samples/sampleDocuments.ts'
 import { userEvent } from '../testing/userEvent.ts'
 import { storyStores } from '../testing/storyHarness.ts'
 import { pdfFile } from '../testing/storyPdf.ts'
@@ -42,7 +43,9 @@ const dialogGone = (): Promise<void> =>
 export const OpenAFile: Story = {
   play: async () => {
     await loaded()
-    await expect(storyStores().files.documentSummaries).toHaveLength(15)
+    await expect(storyStores().files.documentSummaries).toHaveLength(
+      createFeatureSampleDocuments().length
+    )
     await expect(storyStores().files.activeDocument).toBeUndefined()
     await userEvent.click(list().getByRole('button', { name: `Open ${SCRATCH}` }))
     await expect(storyStores().route.fileId).toBe('file-c52e96f4')

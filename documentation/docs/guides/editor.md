@@ -760,27 +760,28 @@ same PDF through `export_pdf`, and the same code through `export_code`.
 
 Press `?`, or choose **Keyboard shortcuts** in Settings, to see every shortcut in a sheet.
 
-| Keys                     | Does                                               |
-| ------------------------ | -------------------------------------------------- |
-| Ctrl/Cmd Z               | Undo                                               |
-| Shift Ctrl/Cmd Z, Ctrl Y | Redo                                               |
-| Ctrl/Cmd A               | Select all                                         |
-| Ctrl/Cmd D               | Duplicate                                          |
-| Ctrl/Cmd C, X, V         | Copy, cut, paste                                   |
-| Ctrl/Cmd G               | Group                                              |
-| Shift Ctrl/Cmd G         | Ungroup                                            |
-| Ctrl/Cmd ], [            | Forward, backward                                  |
-| Shift Ctrl/Cmd ], [      | To front, to back                                  |
-| Enter                    | Finish a path, or edit the selected path's anchors |
-| Escape                   | Deselect                                           |
-| Scroll                   | Pan                                                |
-| Space-drag, middle-drag  | Pan                                                |
-| Ctrl/Cmd scroll, pinch   | Zoom at the pointer                                |
-| Scroll with the Hand     | Zoom at the pointer                                |
-| Shift 1                  | Zoom to fit                                        |
-| Shift 0                  | Zoom to 100%                                       |
-| Shift 2                  | Zoom to the selection, up to 400%                  |
-| Shift Ctrl/Cmd E         | Export again                                       |
+| Keys                     | Does                                                |
+| ------------------------ | --------------------------------------------------- |
+| Ctrl/Cmd Z               | Undo                                                |
+| Shift Ctrl/Cmd Z, Ctrl Y | Redo                                                |
+| Ctrl/Cmd A               | Select all                                          |
+| Ctrl/Cmd D               | Duplicate                                           |
+| Ctrl/Cmd C, X, V         | Copy, cut, paste                                    |
+| Ctrl/Cmd G               | Group                                               |
+| Shift Ctrl/Cmd G         | Ungroup                                             |
+| Ctrl/Cmd ], [            | Forward, backward                                   |
+| Shift Ctrl/Cmd ], [      | To front, to back                                   |
+| Enter                    | Finish a path, or edit the selected path's anchors  |
+| Escape                   | Deselect                                            |
+| Scroll                   | Pan                                                 |
+| Space-drag, middle-drag  | Pan                                                 |
+| Ctrl/Cmd scroll, pinch   | Zoom at the pointer                                 |
+| Scroll with the Hand     | Zoom at the pointer                                 |
+| Shift 1                  | Zoom to fit                                         |
+| Shift 0                  | Zoom to 100%                                        |
+| Shift 2                  | Zoom to the selection, up to 400%                   |
+| Shift Ctrl/Cmd E         | Export again                                        |
+| 1 to 9, 0                | Opacity of the selection: 10 to 90%, and 0 for 100% |
 
 Undo covers your own edits only, never another person's or an agent's. If someone changed a layer
 since, a step that no longer applies is skipped rather than half-applied.

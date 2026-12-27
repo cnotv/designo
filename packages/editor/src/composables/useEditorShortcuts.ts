@@ -1,7 +1,9 @@
 import { onBeforeUnmount, onMounted, type Ref } from 'vue'
 import type { LayerOrderMode, Tool } from '../editing/types.ts'
+import { opacityForKey } from '../editing/opacityKeys.ts'
 import type { EditorStore } from '../stores/types.ts'
 
+const PERCENT = 100
 const NUDGE_DISTANCE = 1
 const LARGE_NUDGE_DISTANCE = 10
 
@@ -158,13 +160,23 @@ const handleToolKey = (editor: EditorStore, event: KeyboardEvent): boolean => {
   return true
 }
 
+// A number key sets the opacity of the selection; with nothing selected it does nothing.
+const handleOpacityKey = (editor: EditorStore, event: KeyboardEvent): boolean => {
+  const opacity = opacityForKey(event.key)
+  if (opacity === undefined || event.shiftKey || event.altKey || editor.selection.length === 0)
+    return false
+  editor.setSelectionOpacity(opacity * PERCENT)
+  return true
+}
+
 const PLAIN_KEY_HANDLERS = [
   handlePathKey,
   handlePathEditKey,
   handleArrowKey,
   handleEditKey,
   handleZoomKey,
-  handleToolKey
+  handleToolKey,
+  handleOpacityKey
 ]
 
 const handlePlainKey = (editor: EditorStore, event: KeyboardEvent): boolean =>
