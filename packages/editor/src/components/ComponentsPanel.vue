@@ -52,7 +52,7 @@ const onDesignPages = computed(() =>
         <FilePlus />
       </Button>
     </template>
-    <div class="min-h-0 overflow-y-auto px-1 pb-2">
+    <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-1 pb-2">
       <PageList :pages="componentPages">
         <template #default="{ page }">
           <ComponentList :components="componentsOn(page.id)" />

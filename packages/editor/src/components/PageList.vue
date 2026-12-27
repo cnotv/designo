@@ -56,7 +56,7 @@ const finishRename = (): void => {
           size="xs"
           :class="
             cn(
-              'h-7 flex-1 justify-start font-normal',
+              'h-7 min-w-0 flex-1 justify-start font-normal',
               page.id === editor.activePageId &&
                 !editor.isAllPages &&
                 'bg-primary/15 hover:bg-primary/20'
