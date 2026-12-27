@@ -12,6 +12,7 @@ import { useIsNarrow } from '../composables/useIsNarrow.ts'
 import type { SignedInAccount } from '../editing/types.ts'
 import AccountMenu from './AccountMenu.vue'
 import AiChatButton from './AiChatButton.vue'
+import ExportButton from './ExportButton.vue'
 import DrawingTools from './DrawingTools.vue'
 import FileNameField from './FileNameField.vue'
 import PanelToggle from './PanelToggle.vue'
@@ -83,6 +84,7 @@ const canShare = computed(() => Boolean((props.account || isDemo.value) && files
       <span v-else-if="isDemo" class="text-muted-foreground max-md:hidden"
         >Demo: edits stay in this tab</span
       >
+      <ExportButton />
       <AiChatButton variant="ghost" :file-id="route.fileId" />
       <ZoomMenu v-if="!isNarrow" />
       <Button

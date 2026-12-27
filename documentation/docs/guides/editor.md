@@ -746,7 +746,8 @@ layer is the same in both.
 
 ![The Export section of the properties panel](/img/export.png)
 
-The Export section sits at the bottom of the properties panel.
+The Export section sits at the bottom of the properties panel. The **Export** button in the top bar
+exports at once with the format and scale chosen there, so a design is one click from a file.
 
 - **What it exports:** each selected layer, one file apiece, or the whole page when nothing is
   selected. A layer is drawn with everything inside it.
