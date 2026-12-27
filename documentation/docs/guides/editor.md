@@ -467,7 +467,9 @@ A component is a part designed once and used on any page; each use is an instanc
 Components, repeats and instances are folded in **Layers** until opened, so the copies and mirrored
 layers inside them do not bury the layers drawn by hand. Opening one is kept per browser. Drag a
 layer in **Layers** to reorder it: the top quarter of a row drops in front of that layer, the bottom
-quarter behind it, and the middle of a frame or group drops inside it.
+quarter behind it, and the middle of a frame or group drops inside it. Double-click a layer's name,
+or choose **Rename** in its right-click or tap-and-hold menu, to rename it in place: Enter keeps the
+name, Escape leaves it and a blank name is refused.
 
 Component pages are never printed to PDF or read by the ATS check. A file always keeps one design
 page.

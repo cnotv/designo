@@ -13,8 +13,9 @@ import {
   Square,
   Type
 } from 'lucide-vue-next'
-import { computed, ref, watch, type Component } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch, type Component } from 'vue'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utilities'
 import EditorContextMenu from './EditorContextMenu.vue'
@@ -111,6 +112,26 @@ const selectForMenu = (nodeId: string): void => {
   if (!editor.selection.includes(nodeId)) editor.select([nodeId])
 }
 
+const renamingId = ref<string>()
+const draftName = ref('')
+const renameField = useTemplateRef<{ $el: HTMLInputElement }[]>('renameField')
+
+const startRename = async (nodeId: string, name: string): Promise<void> => {
+  renamingId.value = nodeId
+  draftName.value = name
+  await nextTick()
+  renameField.value?.[0]?.$el.select()
+}
+
+// A blank name is refused, so the layer keeps the one it had.
+const finishRename = (): void => {
+  const nodeId = renamingId.value
+  renamingId.value = undefined
+  const name = draftName.value.trim()
+  if (nodeId && name && name !== editor.document?.nodes[nodeId]?.name)
+    editor.updateNode(nodeId, { name })
+}
+
 const selectLayer = (nodeId: string, event: MouseEvent): void => {
   editor.select(event.shiftKey ? toggleInSelection(editor.selection, nodeId) : [nodeId])
 }
@@ -130,6 +151,8 @@ const selectLayer = (nodeId: string, event: MouseEvent): void => {
         <EditorContextMenu
           v-for="{ node, depth, role, hasChildren, collapsed } in rows"
           :key="node.id"
+          can-rename
+          @rename="startRename(node.id, node.name)"
         >
           <li
             class="group flex items-center"
@@ -161,7 +184,18 @@ const selectLayer = (nodeId: string, event: MouseEvent): void => {
               <ChevronRight class="transition-transform" :class="!collapsed && 'rotate-90'" />
             </Button>
             <span v-else class="size-6 shrink-0" />
+            <Input
+              v-if="renamingId === node.id"
+              ref="renameField"
+              v-model="draftName"
+              class="h-7 min-w-0 flex-1 text-sm"
+              :aria-label="`Name of ${node.name || node.type}`"
+              @keydown.enter="finishRename"
+              @keydown.escape="renamingId = undefined"
+              @blur="finishRename"
+            />
             <Button
+              v-else
               variant="ghost"
               size="xs"
               :class="
@@ -173,6 +207,7 @@ const selectLayer = (nodeId: string, event: MouseEvent): void => {
               "
               :aria-pressed="editor.selection.includes(node.id)"
               @click="selectLayer(node.id, $event)"
+              @dblclick="startRename(node.id, node.name)"
             >
               <NodeRoleIcon v-if="role" :role="role" />
               <component :is="ICON_BY_TYPE[node.type]" v-else class="text-muted-foreground" />
