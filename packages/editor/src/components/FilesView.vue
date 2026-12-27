@@ -56,6 +56,8 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { checkPdfFileAts, loadAts } from '../composables/atsCheck.ts'
 import { useFileActions } from '../composables/useFileActions.ts'
+import { useFileSelection } from '../composables/useFileSelection.ts'
+import { Checkbox } from '@/components/ui/checkbox'
 import { fileNameOfPdf } from '../editing/fileNames.ts'
 import type { SignedInAccount } from '../editing/types.ts'
 import { useFilesStore } from '../stores/files.ts'
@@ -133,6 +135,7 @@ const {
   isDeleteOpen,
   confirmDelete
 } = useFileActions()
+const selection = useFileSelection()
 const renameField = useTemplateRef<{ $el: HTMLInputElement }[]>('renameField')
 
 const startRename = async (summary: DocumentSummary): Promise<void> => {
@@ -369,6 +372,24 @@ const chatIdOfFile = computed(
       </div>
     </section>
 
+    <div
+      v-if="selection.tickedIds.value.length > 0"
+      role="toolbar"
+      aria-label="Selected files"
+      class="bg-background sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b px-4 py-2"
+    >
+      <span class="text-sm font-medium">{{ selection.tickedIds.value.length }} selected</span>
+      <Button variant="outline" size="sm" class="ml-auto" @click="selection.duplicateTicked()">
+        <Copy />
+        Duplicate
+      </Button>
+      <Button variant="destructive" size="sm" @click="selection.isDeleteOpen.value = true">
+        <Trash2 />
+        Delete
+      </Button>
+      <Button variant="ghost" size="sm" @click="selection.clear()">Clear</Button>
+    </div>
+
     <template v-for="group in groups" :key="group.label">
       <h2 v-if="groups.length > 1" class="text-muted-foreground px-4 pt-3 text-xs font-medium">
         {{ group.label }}
@@ -378,7 +399,17 @@ const chatIdOfFile = computed(
         :aria-label="group.listLabel"
       >
         <li v-for="summary in group.items" :key="summary.id">
-          <Card class="gap-0 overflow-hidden py-0">
+          <Card class="relative gap-0 overflow-hidden py-0">
+            <!-- Always shown, because a touch screen has no hover to reveal it. -->
+            <div
+              class="bg-background/80 absolute top-1 left-1 z-10 grid size-8 place-items-center rounded-md"
+            >
+              <Checkbox
+                :model-value="selection.tickedIds.value.includes(summary.id)"
+                :aria-label="`Select ${summary.name}`"
+                @update:model-value="selection.toggle(summary.id)"
+              />
+            </div>
             <button
               type="button"
               class="bg-canvas focus-visible:ring-ring relative block aspect-[4/3] w-full overflow-hidden outline-none focus-visible:ring-2"
@@ -511,6 +542,19 @@ const chatIdOfFile = computed(
           </DialogDescription>
         </DialogHeader>
         <AtsReportList v-if="atsReport" :report="atsReport" class="text-sm" />
+      </DialogContent>
+    </Dialog>
+
+    <Dialog v-model:open="selection.isDeleteOpen.value">
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Delete {{ selection.tickedIds.value.length }} files?</DialogTitle>
+          <DialogDescription> The files are deleted and cannot be restored. </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" @click="selection.isDeleteOpen.value = false">Cancel</Button>
+          <Button variant="destructive" @click="selection.deleteTicked()">Delete</Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
 
