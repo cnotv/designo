@@ -1,7 +1,7 @@
 // The align and distribute buttons above the properties.
 import type { DesignNode } from '@designo/core'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect } from 'storybook/test'
+import { expect, within } from 'storybook/test'
 import { nextTick } from 'vue'
 import { drag } from '../testing/canvasGestures.ts'
 import { userEvent } from '../testing/userEvent.ts'
@@ -78,6 +78,20 @@ const distribute = (label: string, position: 'x' | 'y', expected: number[]): Sto
 
 export const DistributeHorizontally = distribute('Distribute horizontally', 'x', [40, 150, 300])
 export const DistributeVertically = distribute('Distribute vertically', 'y', [290, 330, 400])
+
+export const DisabledButtonsSayWhy: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    await drawRectangle({ x: 40, y: 290 }, { x: 100, y: 330 })
+    const button = properties().getByRole('button', { name: 'Distribute horizontally' })
+    await userEvent.hover(button.parentElement ?? button)
+    await expect(
+      await within(document.body).findByText('Select 3 or more layers to distribute', {
+        selector: '[data-slot="tooltip-content"]'
+      })
+    ).toBeVisible()
+  }
+}
 
 export const WhatTooFewLayersCannotDo: Story = {
   play: async () => {
