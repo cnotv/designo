@@ -9,7 +9,7 @@ import {
   AlignStartVertical,
   AlignVerticalSpaceBetween
 } from 'lucide-vue-next'
-import { computed, type Component } from 'vue'
+import { computed, ref, type Component } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useEditorStore } from '../stores/editor.ts'
@@ -68,6 +68,21 @@ type Control = (typeof controls)[number]
 const isDisabled = (entry: Control): boolean =>
   entry.needsTwo ? !distributeEnabled.value : !alignEnabled.value
 
+// A touch screen has no hover, so tapping a greyed button opens its reason for a moment. The
+// timeout lets the tooltip's own close on click run first.
+const REASON_SECONDS = 3000
+const shownReason = ref<string>()
+
+const showReasonOnTap = (entry: Control): void => {
+  if (!isDisabled(entry)) return
+  setTimeout(() => {
+    shownReason.value = entry.label
+    setTimeout(() => {
+      if (shownReason.value === entry.label) shownReason.value = undefined
+    }, REASON_SECONDS)
+  }, 0)
+}
+
 const reasonFor = (entry: Control): string =>
   entry.needsTwo
     ? 'Select 3 or more layers to distribute'
@@ -76,10 +91,19 @@ const reasonFor = (entry: Control): string =>
 
 <template>
   <div class="grid w-fit grid-cols-4 gap-0.5" role="group" aria-label="Align and distribute">
-    <Tooltip v-for="entry in controls" :key="entry.label">
+    <Tooltip
+      v-for="entry in controls"
+      :key="entry.label"
+      :open="shownReason === entry.label || undefined"
+      @update:open="(isOpen) => !isOpen && shownReason === entry.label && (shownReason = undefined)"
+    >
       <!-- A disabled button gets no pointer events, so the wrapper is what the tooltip hangs on. -->
       <TooltipTrigger as-child>
-        <span class="inline-flex" :tabindex="isDisabled(entry) ? 0 : undefined">
+        <span
+          class="inline-flex"
+          :tabindex="isDisabled(entry) ? 0 : undefined"
+          @click="showReasonOnTap(entry)"
+        >
           <Button
             variant="ghost"
             size="icon-sm"
