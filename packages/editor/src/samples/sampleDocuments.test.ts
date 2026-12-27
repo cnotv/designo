@@ -22,6 +22,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   isolate: ['backdrop', 'photo', 'circle', 'title'],
   contrast: ['quiet', 'large', 'clear', 'title'],
   alignto: ['room', 'card-small', 'card-large', 'title'],
+  grid: ['card-wide', 'card-narrow', 'card-low', 'title'],
   samefill: ['swatch-0', 'swatch-2', 'swatch-4', 'title'],
   style: ['styled', 'plain-small', 'plain-wide', 'title'],
   text: ['format-weight', 'format-style', 'format-size', 'format-family'],

@@ -1,6 +1,17 @@
 <script setup lang="ts">
-import { Crosshair, Maximize, Percent, ZoomIn, ZoomOut } from 'lucide-vue-next'
-import { DropdownMenuItem, DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
+import { Crosshair, Grid3x3, Maximize, Percent, ZoomIn, ZoomOut } from 'lucide-vue-next'
+import {
+  DropdownMenuCheckboxItem,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger
+} from '@/components/ui/dropdown-menu'
+import { GRID_SIZES, useGrid } from '../composables/useGrid.ts'
 import { useEditorStore } from '../stores/editor.ts'
 
 // One step of Zoom in and Zoom out, so three steps double the view.
@@ -8,6 +19,7 @@ const ZOOM_STEP = 1.25
 const ACTUAL_SIZE = 1
 
 const editor = useEditorStore()
+const grid = useGrid()
 </script>
 
 <template>
@@ -34,4 +46,22 @@ const editor = useEditorStore()
     Zoom to selection
     <DropdownMenuShortcut class="max-md:hidden">Shift 2</DropdownMenuShortcut>
   </DropdownMenuItem>
+  <DropdownMenuSeparator />
+  <DropdownMenuCheckboxItem v-model="grid.visible">
+    <Grid3x3 />
+    Grid
+  </DropdownMenuCheckboxItem>
+  <DropdownMenuSub>
+    <DropdownMenuSubTrigger>Grid size</DropdownMenuSubTrigger>
+    <DropdownMenuSubContent>
+      <DropdownMenuRadioGroup
+        :model-value="String(grid.size)"
+        @update:model-value="(value) => (grid.size = Number(value))"
+      >
+        <DropdownMenuRadioItem v-for="size in GRID_SIZES" :key="size" :value="String(size)">
+          {{ size }} px
+        </DropdownMenuRadioItem>
+      </DropdownMenuRadioGroup>
+    </DropdownMenuSubContent>
+  </DropdownMenuSub>
 </template>

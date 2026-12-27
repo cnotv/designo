@@ -9,6 +9,9 @@ import { isPictureType } from '../editing/images.ts'
 import { getPathEditHandles } from '../editing/pathEditing.ts'
 import { indexDocument } from '../editing/spatialIndex.ts'
 import { createCanvas2dRenderer } from '../rendering/canvas2dRenderer.ts'
+import { getGridLines } from '../editing/gridLines.ts'
+import { useGrid } from '../composables/useGrid.ts'
+import { drawGrid } from '../rendering/drawGrid.ts'
 import { drawOverlay } from '../rendering/drawOverlay.ts'
 import { drawPresence } from '../rendering/drawPresence.ts'
 import { toRemoteMarks } from '../editing/presence.ts'
@@ -19,7 +22,7 @@ import { onImageLoaded } from '../rendering/imageCache.ts'
 import { prepareCanvas } from '../rendering/prepareCanvas.ts'
 import { buildScene, createSceneSource } from '../rendering/scene.ts'
 import { getSharedTextRuntime } from '../rendering/text/sharedTextEngine.ts'
-import type { SceneRenderer } from '../rendering/types.ts'
+import type { CanvasSize, SceneRenderer } from '../rendering/types.ts'
 import { createWebglRenderer } from '../rendering/webgl/webglRenderer.ts'
 import EditorContextMenu from './EditorContextMenu.vue'
 
@@ -100,6 +103,18 @@ const pathEditHandles = computed(() => {
   return node ? getPathEditHandles(node, session.selected) : []
 })
 
+const grid = useGrid()
+
+const drawGridIfShown = (
+  canvas: HTMLCanvasElement,
+  context: CanvasRenderingContext2D,
+  size: CanvasSize
+): void => {
+  if (!grid.value.visible) return
+  const lines = getGridLines(editor.viewport, size, grid.value.size)
+  drawGrid(context, lines, size, readCssColor(canvas, '--foreground', '#000000'))
+}
+
 const drawMarks = (): void => {
   const canvas = overlayCanvas.value
   const context = canvas?.getContext('2d')
@@ -111,6 +126,7 @@ const drawMarks = (): void => {
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
   context.clearRect(0, 0, size.width, size.height)
   if (!document) return
+  drawGridIfShown(canvas, context, size)
   // While text is edited in place, the editor box is the selection: the node keeps its old height
   // until the edit commits, so its outline and size label would sit over the growing text.
   drawOverlay(context, document, editor.viewport, {
