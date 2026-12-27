@@ -416,6 +416,11 @@ shadow.
   page (or on every page in the all pages view) full screen, one at a time and with no panels. The
   arrow keys, the arrow buttons or a swipe go to the next and previous frame; **Exit** or Esc
   leaves. It reads the file and never changes it.
+- **Measure gaps:** hold Alt with one layer selected and point at another: lines and numbers show
+  the distance between them, on each axis where one is clear of the other, and on all four sides
+  when one sits inside the other. Rotation is ignored. **Measure gaps** in the zoom menu (the
+  settings menu on a phone) does the same for two selected layers without a key, so a touch screen
+  has it too. It is a view aid and changes nothing in the file.
 - **Pin files:** **Pin** in a file's menu on the Files list moves it to a **Pinned** row above the
   rest, and **Unpin** returns it to its place. Pins are kept in this browser, not in the file, and a
   search narrows the Pinned row as it does the list.

@@ -44,6 +44,12 @@ export interface GridSetting {
 
 /** What Copy as writes a layer as. */
 export type CopyAsKind = 'css' | 'vue' | 'svg'
+/** A line between two layers, with how far apart they are, in world units. */
+export interface GapMeasure {
+  from: Point
+  to: Point
+  distance: number
+}
 /** One file to put in a ZIP. */
 export interface ZipEntry {
   name: string
