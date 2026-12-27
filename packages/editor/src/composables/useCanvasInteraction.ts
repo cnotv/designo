@@ -114,6 +114,9 @@ const resolveSnap = (
   if (snap === undefined) return undefined
   if (state.kind !== 'moving' && state.kind !== 'resizing') return undefined
   const delta = difference(state.startWorld, state.currentWorld)
+  // A click that did not move the pointer changes nothing: snapping it would nudge the layer to a
+  // neighbouring edge and commit that as a move.
+  if (delta.x === 0 && delta.y === 0) return undefined
   if (state.kind === 'moving') return snapMove(document, state.nodeIds, delta, snap)
   if (state.kind !== 'resizing') return undefined
   // A rotated node resizes along its own axes, which page-aligned guides cannot line up with.
