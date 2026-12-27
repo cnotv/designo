@@ -378,6 +378,9 @@ shadow.
   and says **Text and pictures stay**.
 - **Copy link to layer:** the layer menu's Copy link to layer puts a link on the clipboard that opens the
   file on that layer's page with the layer selected, and a toast says it was copied.
+- **Alt-drag copy:** hold Alt while dragging layers to leave the originals where they are and move a
+  copy instead; the copy is selected and the whole drag is one undo step. A drag that goes nowhere
+  makes no copy.
 - **Isolate:** Isolate in the layer menu draws every layer outside the chosen one faintly, and a
   banner names it with an **Exit** button; Escape also leaves it. It changes only the view: nothing
   is hidden in the file, it is not an undo step, and it ends when the page is reloaded.

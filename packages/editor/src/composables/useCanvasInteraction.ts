@@ -1,3 +1,4 @@
+import { createDragCopyOperations } from '../editing/dragCopy.ts'
 import { withDrawnComponent } from '../editing/components.ts'
 import {
   applyOperations,
@@ -92,10 +93,13 @@ const pointerOnCanvas = (event: MouseEvent): Point => {
 }
 
 // Every drag but a pan or a pinch follows the pointer in world units.
-const followPointer = (state: Interaction, world: Point): Interaction =>
-  state.kind === 'idle' || state.kind === 'panning' || state.kind === 'pinching'
-    ? state
+// A move follows Alt as it is pressed or let go of, so the copy can be chosen part way through.
+const followPointer = (state: Interaction, world: Point, altHeld = false): Interaction => {
+  if (state.kind === 'idle' || state.kind === 'panning' || state.kind === 'pinching') return state
+  return state.kind === 'moving'
+    ? { ...state, currentWorld: world, copying: altHeld }
     : { ...state, currentWorld: world }
+}
 
 const difference = (from: Point, to: Point): Point => ({ x: to.x - from.x, y: to.y - from.y })
 
@@ -147,7 +151,10 @@ const previewTransform = (
   const snapped = resolveSnap(document, state, snapThreshold)
   if (state.kind === 'moving') {
     const delta = snapped?.delta ?? difference(state.startWorld, state.currentWorld)
-    return createMoveOperations(document, state.nodeIds, delta.x, delta.y)
+    // The copy is only shown while Alt is held; the originals stay put under it.
+    return state.copying
+      ? createDragCopyOperations(document, state.nodeIds, delta, createNodeId).operations
+      : createMoveOperations(document, state.nodeIds, delta.x, delta.y)
   }
   if (state.kind === 'resizing') {
     const delta = snapped?.delta ?? difference(state.startWorld, state.currentWorld)
@@ -164,6 +171,25 @@ const previewTransform = (
     return createRotateOperations(document, state.nodeId, rotation)
   }
   return []
+}
+
+// A copy dragged out is committed with real ids and selected, so the next drag moves the copy.
+const dropCopy = (
+  editor: EditorStore,
+  document: DesignDocument,
+  state: Extract<Interaction, { kind: 'moving' }>,
+  snapThreshold: number | undefined
+): void => {
+  const delta =
+    resolveSnap(document, state, snapThreshold)?.delta ??
+    difference(state.startWorld, state.currentWorld)
+  const { operations, rootIds } = createDragCopyOperations(
+    document,
+    state.nodeIds,
+    delta,
+    createNodeId
+  )
+  if (operations.length > 0 && editor.commit(operations)) editor.select(rootIds)
 }
 
 const previewOperations = (
@@ -305,7 +331,7 @@ const startSelectToolDrag = (
   }
   if (!editor.selection.includes(hit.id)) editor.select([hit.id])
   const nodeIds = [...editor.selection]
-  return { kind: 'moving', nodeIds, startWorld: world, currentWorld: world }
+  return { kind: 'moving', nodeIds, startWorld: world, currentWorld: world, copying: event.altKey }
 }
 
 // In path edit mode a press on an anchor or a bezier handle holds it; anything else is a plain
@@ -517,6 +543,26 @@ const useSnapThreshold = (
       : SNAP_THRESHOLD_PX / editor.viewport.scale
   )
 
+// What letting go of the pointer commits: a copy dragged out, or the operations the drag previewed.
+const commitInteraction = (
+  editor: EditorStore,
+  document: DesignDocument,
+  state: Interaction,
+  keepSquare: boolean,
+  snapThreshold: number | undefined
+): void => {
+  if (state.kind === 'moving' && state.copying) {
+    dropCopy(editor, document, state, snapThreshold)
+    return
+  }
+  const operations = previewOperations(document, state, keepSquare, snapThreshold)
+  if (operations.length === 0 || !editor.commit(operations)) return
+  if (state.kind !== 'drawing') return
+  editor.select([state.nodeId])
+  editor.setTool('select')
+  if (state.tool === 'text') editor.startTextEdit(state.nodeId, true)
+}
+
 /**
  * Turns pointer and wheel input on the canvas into panning, zooming, selection and edits.
  * While a drag runs, its operations are previewed on a copy of the document and committed once
@@ -562,7 +608,7 @@ export const useCanvasInteraction = (editor: EditorStore): CanvasInteraction => 
       editor.setViewport(panBy(state.startViewport, moved.x, moved.y))
       return
     }
-    interaction.value = followPointer(state, worldAt(event))
+    interaction.value = followPointer(state, worldAt(event), event.altKey)
     dragPenHandle(editor, state, worldAt(event))
     const index = hitIndex.value
     if (state.kind === 'marquee' && document && index) {
@@ -574,18 +620,13 @@ export const useCanvasInteraction = (editor: EditorStore): CanvasInteraction => 
 
   const onPointerUp = (event: PointerEvent): void => {
     if (pinch.lift(event.pointerId)) return
-    const state = followPointer(interaction.value, worldAt(event))
+    const state = followPointer(interaction.value, worldAt(event), event.altKey)
     openPageOnRelease(editor, state)
     const document = editor.document
     interaction.value = { kind: 'idle' }
     if (!document) return
     snapDisabled.value = event.ctrlKey || event.metaKey
-    const operations = previewOperations(document, state, shiftHeld.value, snapThreshold.value)
-    if (operations.length === 0 || !editor.commit(operations)) return
-    if (state.kind !== 'drawing') return
-    editor.select([state.nodeId])
-    editor.setTool('select')
-    if (state.tool === 'text') editor.startTextEdit(state.nodeId, true)
+    commitInteraction(editor, document, state, shiftHeld.value, snapThreshold.value)
   }
 
   return {
