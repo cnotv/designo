@@ -88,6 +88,16 @@ describe('buildScene', () => {
     ])
   })
 
+  it('draws every layer outside an isolated one faintly and leaves the document alone', () => {
+    const items = buildScene(source, view, { width: 800, height: 600 }, undefined, 'frame')
+    const opacityOf = (id: string): number | undefined =>
+      items.find((item) => item.node.id === id)?.node.opacity
+    expect(opacityOf('frame')).toBe(1)
+    expect(opacityOf('inside')).toBe(1)
+    expect(opacityOf('top')).toBeLessThan(0.2)
+    expect(nodeById('top').opacity).toBe(1)
+  })
+
   it('leaves out nodes outside the viewport', () => {
     const items = buildScene(
       source,

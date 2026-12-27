@@ -231,6 +231,12 @@ export interface Editor {
   pasteStyle: () => void
   /** Mirrors each selected layer in place, left to right or top to bottom, as one undo step. */
   flipSelection: (axis: FlipAxis) => void
+  /** The layer shown alone while the rest is drawn faintly, if any. */
+  isolatedId: Readonly<Ref<string | undefined>>
+  /** Isolates the first selected layer. */
+  isolateSelection: () => void
+  /** Ends isolation. */
+  exitIsolation: () => void
   /** Whether a style has been copied to paste. */
   canPasteStyle: Readonly<Ref<boolean>>
   /** Whether anything has been copied or cut to paste. */

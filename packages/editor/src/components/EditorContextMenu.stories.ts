@@ -40,6 +40,7 @@ const ENTRIES = [
   'Paste style',
   'Flip horizontal',
   'Flip vertical',
+  'Isolate',
   'Group',
   'Ungroup',
   'Union',

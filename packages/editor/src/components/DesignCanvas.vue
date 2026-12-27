@@ -13,6 +13,7 @@ import { drawOverlay } from '../rendering/drawOverlay.ts'
 import { drawPresence } from '../rendering/drawPresence.ts'
 import { toRemoteMarks } from '../editing/presence.ts'
 import { usePresenceSharing } from '../composables/usePresenceSharing.ts'
+import IsolationBanner from './IsolationBanner.vue'
 import CommentPins from './CommentPins.vue'
 import { onImageLoaded } from '../rendering/imageCache.ts'
 import { prepareCanvas } from '../rendering/prepareCanvas.ts'
@@ -85,7 +86,7 @@ const drawScene = (): void => {
   if (!renderer.value || !source || size.width === 0) return
   const viewport = editor.viewport
   renderer.value.render({
-    items: buildScene(source, viewport, size, editor.editingText?.nodeId),
+    items: buildScene(source, viewport, size, editor.editingText?.nodeId, editor.isolatedId),
     viewport,
     size,
     pixelRatio: window.devicePixelRatio
@@ -219,6 +220,7 @@ watchEffect(drawMarks)
         @pointerleave="onPointerLeave"
         @dblclick="interaction.onDoubleClick"
       />
+      <IsolationBanner />
       <CommentPins />
     </div>
   </EditorContextMenu>
