@@ -134,7 +134,9 @@ const featureSamples = (): SampleSource[] => [
     prefix: 'states',
     label: 'Component states',
     look: 'panel',
-    document: createComponentStatesDocument(),
+    document: createComponentStatesDocument()
+  },
+  {
     prefix: 'pictures',
     label: 'Page pictures',
     look: 'panel',
