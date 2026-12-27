@@ -107,6 +107,8 @@ export interface DesignoFiles {
    * only. It is opened by going to its address.
    */
   createFile: (name?: string) => Promise<string | undefined>
+  /** Copies a file, with everything in it, as "<name> copy" and lists it; the copy is not opened. */
+  duplicateFile: (fileId: string) => Promise<string | undefined>
   /** Renames a file from what was typed; a blank or unchanged name saves nothing. */
   renameFile: (fileId: string, typedName: string) => void
   /** Removes a file from the server; in the demo, from the list in this tab. */

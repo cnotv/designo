@@ -244,6 +244,12 @@ open and edit every file. The static demo has the button so the viewer can be tr
 
 Agents cannot create or end view links: there is no MCP tool for it.
 
+## Duplicating files
+
+Choose **Duplicate** in the **…** menu on a file's card. The copy is named "name copy" and is listed
+beside the original; it holds every page, variable, style and library link of the original, and it
+is not opened. The demo without a server copies in the same way, in this tab only.
+
 ## Deleting files
 
 Choose **Delete** in the **…** menu on a file's card. It asks for confirmation, then

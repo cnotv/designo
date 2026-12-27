@@ -109,6 +109,19 @@ export const RenameByDoubleClickThenEscape: Story = {
   }
 }
 
+export const DuplicateAFile: Story = {
+  play: async () => {
+    await loaded()
+    const before = storyStores().files.documentSummaries.length
+    await fromMenu(SCRATCH, 'Duplicate')
+    await waitFor(() => expect(storyStores().files.documentSummaries).toHaveLength(before + 1))
+    await expect(storyStores().files.documentSummaries.map((file) => file.name)).toContain(
+      `${SCRATCH} copy`
+    )
+    await expect(listed()).toContain(SCRATCH)
+  }
+}
+
 export const DeleteAFile: Story = {
   play: async () => {
     await loaded()

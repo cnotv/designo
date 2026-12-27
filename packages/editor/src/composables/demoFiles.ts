@@ -152,6 +152,14 @@ export const createDemoFiles = (state: {
       open(state.selectedFileId.value)
       return created.id
     },
+    duplicate: (fileId: string, name: string): string | undefined => {
+      const source = documents.value.find((entry) => entry.id === fileId)
+      if (!source) return undefined
+      keepOpenFile()
+      documents.value = [...documents.value, { ...source, id: createNodeId('file'), name }]
+      open(state.selectedFileId.value)
+      return documents.value.at(-1)?.id
+    },
     rename: (fileId: string, operation: DesignOperation): void => {
       keepOpenFile()
       documents.value = documents.value.map((entry) => {

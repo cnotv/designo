@@ -142,6 +142,20 @@ describe('files API', () => {
       ).toContain(fileId)
     })
 
+    it('copies a file with everything in it under a new id and name', async () => {
+      const response = await postNewFile({ name: 'One copy', copyOf: 'file-1' })
+      expect(response.status).toBe(201)
+      const { fileId } = await response.json()
+      const copy = await readDocument(dataDirectory, fileId)
+      const original = await readDocument(dataDirectory, 'file-1')
+      expect(copy).toEqual({ ...original, id: fileId, name: 'One copy' })
+      expect((await readDocument(dataDirectory, 'file-1')).name).toBe('One')
+    })
+
+    it('says so when the file to copy is gone', async () => {
+      expect((await postNewFile({ name: 'Copy', copyOf: 'file-nope' })).status).toBe(404)
+    })
+
     it('refuses a blank name', async () => {
       expect((await postNewFile({ name: '   ' })).status).toBe(400)
     })
