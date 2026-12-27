@@ -11,6 +11,7 @@ import {
   pageViewFromSearch,
   pageViewLink
 } from '../editing/fileLinks.ts'
+import { layerFromSearch, withoutLayer } from '../editing/layerLinks.ts'
 import type { PageView } from '../editing/types.ts'
 
 const fileIdOfPage = (): string | undefined =>
@@ -28,6 +29,12 @@ export const useRouteStore = defineStore('route', () => {
   const chatId = ref(chatIdFromSearch(window.location.search))
   // The page or all pages of the open file, as `?page=` names it.
   const pageView = ref<PageView | undefined>(pageViewFromSearch(window.location.search))
+  // The layer a copied link points at, until the editor has gone to it.
+  const layerId = ref<string | undefined>(layerFromSearch(window.location.search))
+  const finishLayerLink = (): void => {
+    layerId.value = undefined
+    window.history.replaceState(null, '', withoutLayer(window.location.href))
+  }
   useEventListener(window, 'popstate', () => {
     fileId.value = fileIdOfPage()
     isChat.value = isChatPath(window.location.pathname)
@@ -66,6 +73,8 @@ export const useRouteStore = defineStore('route', () => {
     showChat,
     pageView,
     showPageView,
+    layerId,
+    finishLayerLink,
     openChat,
     openFile: (next: string): void => go(next, 'pushState'),
     openList: (): void => go(undefined, 'pushState'),

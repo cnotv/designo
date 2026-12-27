@@ -69,7 +69,10 @@ const MENU_SECTIONS: readonly (readonly MenuEntry[])[] = [
       run: (target) => target.flipSelection('vertical')
     }
   ],
-  [{ label: 'Isolate', shortcut: '', run: (target) => target.isolateSelection() }],
+  [
+    { label: 'Isolate', shortcut: '', run: (target) => target.isolateSelection() },
+    { label: 'Copy link to layer', shortcut: '', run: (target) => void target.copyLayerLink() }
+  ],
   [
     { label: 'Group', shortcut: `${commandKey}G`, run: (target) => target.groupSelection() },
     {

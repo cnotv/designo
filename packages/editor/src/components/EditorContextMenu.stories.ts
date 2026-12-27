@@ -1,7 +1,7 @@
 // The canvas's context menu: each entry run once where it applies, and greyed with its reason
 // where it would change nothing.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, spyOn, waitFor, within } from 'storybook/test'
 import { showLeftTab } from '../testing/leftTabs.ts'
 import { userEvent } from '../testing/userEvent.ts'
 import type { Point } from '../editing/types.ts'
@@ -41,6 +41,7 @@ const ENTRIES = [
   'Flip horizontal',
   'Flip vertical',
   'Isolate',
+  'Copy link to layer',
   'Group',
   'Ungroup',
   'Union',
@@ -72,7 +73,7 @@ const setUp = async () => {
 const menu = () => within(document.body)
 
 const item = (label: string): HTMLElement =>
-  menu().getByRole('menuitem', { name: new RegExp(`^${label}(?! style)`) })
+  menu().getByRole('menuitem', { name: new RegExp(`^${label}(?! style| link)`) })
 
 const openMenu = async (at: Point): Promise<void> => {
   await rightClickAt(at)
@@ -432,5 +433,17 @@ export const Delete: Story = {
     await choose(BACK.alone, 'Delete')
     await expect(nodeOf(back)).toBeUndefined()
     await expectUndoRedo(before)
+  }
+}
+
+export const CopyALinkToTheLayer: Story = {
+  play: async () => {
+    const { editor, back } = await setUp()
+    const copy = spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    await openMenu(BACK.alone)
+    await expect(editor.selection).toEqual([back])
+    await userEvent.click(menu().getByRole('menuitem', { name: /^Copy link to layer/ }))
+    await expect(copy).toHaveBeenCalledWith(expect.stringContaining(`layer=${back}`))
+    copy.mockRestore()
   }
 }
