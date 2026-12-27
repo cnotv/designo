@@ -128,7 +128,7 @@ const describeTextStyle = (style: (typeof textStyles.value)[number]): string =>
         <Input
           v-if="variable.kind === 'color'"
           type="color"
-          class="h-7 w-8 shrink-0 p-0.5"
+          class="size-7 shrink-0"
           :aria-label="`${isDark ? 'Dark colour' : 'Colour'} of ${variable.name}`"
           :model-value="shownValue(variable).slice(0, 7)"
           @change="setValue(variable.id, $event)"

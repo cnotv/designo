@@ -294,7 +294,7 @@ const hasSpans = computed(() => draftSpans.value.length > 0)
       title="Select some text, then change its colour alone"
       :disabled="!hasSelection"
       :model-value="currentStyle.fill.slice(0, 7)"
-      class="h-7 w-9 shrink-0 p-0.5"
+      class="size-7 shrink-0"
       @change="applyStyle({ fill: readText($event) })"
     />
   </div>
