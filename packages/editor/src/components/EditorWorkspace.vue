@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, toRef, watch } from 'vue'
 import { Separator } from '@/components/ui/separator'
 import DesignCanvas from './DesignCanvas.vue'
+import ToolHint from './ToolHint.vue'
 import EmptyPageCard from './EmptyPageCard.vue'
 import DrawingTools from './DrawingTools.vue'
 import EditorPanel from './EditorPanel.vue'
@@ -108,6 +109,7 @@ const gridColumns = computed(
     <main class="relative col-start-2 row-start-2 min-h-0 min-w-0">
       <DesignCanvas />
       <EmptyPageCard />
+      <ToolHint />
       <TextEditOverlay />
     </main>
 
