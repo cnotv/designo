@@ -21,6 +21,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   altdrag: ['card', 'title'],
   flip: ['wedge', 'pair', 'tilted-card', 'title'],
   tabstep: ['card', 'badge', 'lone', 'title'],
+  addautolayout: ['one', 'two', 'three', 'title'],
   layerlink: ['first', 'second', 'title'],
   isolate: ['backdrop', 'photo', 'circle', 'title'],
   contrast: ['quiet', 'large', 'clear', 'title'],

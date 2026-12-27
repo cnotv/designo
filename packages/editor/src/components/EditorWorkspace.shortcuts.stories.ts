@@ -607,3 +607,20 @@ export const TabStepsThroughTheLayers: Story = {
     await expect(editor.selection).toEqual([front])
   }
 }
+
+export const ShiftAAddsAutoLayout: Story = {
+  play: async () => {
+    const { editor, back, front } = await setUp()
+    await clickAt(BACK.inside)
+    await clickAt(FRONT.inside, { shiftKey: true })
+    const before = openDocument()
+    await userEvent.keyboard('{Shift>}a{/Shift}')
+    const frame = selectedNode()
+    await expect(editor.selection).toEqual([frame.id])
+    await expect(frame).toMatchObject({ type: 'frame', name: 'Auto layout' })
+    await expect(frame.layoutMode).not.toBe('none')
+    await expect(node(back).parentId).toBe(frame.id)
+    await expect(node(front).parentId).toBe(frame.id)
+    await expectUndoRedo(before)
+  }
+}

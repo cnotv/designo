@@ -48,6 +48,7 @@ export const shortcutGroups = (isMac: boolean): readonly ShortcutGroup[] => {
     {
       title: 'Arrange',
       entries: [
+        { label: 'Add auto layout', keys: `${shift}A` },
         { label: 'Group', keys: `${command}G` },
         { label: 'Ungroup', keys: `${shift}${command}G` },
         { label: 'Bring forward', keys: `${command}]` },

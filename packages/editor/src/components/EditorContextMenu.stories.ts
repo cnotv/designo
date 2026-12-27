@@ -48,6 +48,7 @@ const ENTRIES = [
   'Select parent',
   'Isolate',
   'Copy link to layer',
+  'Add auto layout',
   'Group',
   'Ungroup',
   'Union',

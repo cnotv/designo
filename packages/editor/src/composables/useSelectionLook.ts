@@ -4,6 +4,7 @@ import { createFlipOperations } from '../editing/flip.ts'
 import type { Editor } from './types.ts'
 import { useLayerLink } from './useLayerLink.ts'
 import { useLayerStepping } from './useLayerStepping.ts'
+import { useAutoLayout } from './useAutoLayout.ts'
 import { useIsolation } from './useIsolation.ts'
 import { useSnapping } from './useSnapping.ts'
 import { useStyleClipboard } from './useStyleClipboard.ts'
@@ -32,6 +33,7 @@ export const useSelectionLook = (
   | 'snapEnabled'
   | 'toggleSnapping'
   | 'copyLayerLink'
+  | 'addAutoLayout'
   | 'selectSteppedLayer'
   | 'selectParentLayer'
   | 'canSelectParentLayer'
@@ -40,6 +42,7 @@ export const useSelectionLook = (
   ...useIsolation(document, selection),
   ...useSnapping(),
   ...useLayerLink(selection),
+  ...useAutoLayout(document, selection, commit),
   ...useLayerStepping(document, selection),
   flipSelection: (axis) => {
     if (document.value) commit(createFlipOperations(document.value, selection.value, axis))

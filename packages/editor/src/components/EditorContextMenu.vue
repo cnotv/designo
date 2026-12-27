@@ -98,6 +98,13 @@ const MENU_SECTIONS: readonly (readonly MenuEntry[])[] = [
     { label: 'Copy link to layer', shortcut: '', run: (target) => void target.copyLayerLink() }
   ],
   [
+    {
+      label: 'Add auto layout',
+      shortcut: `${shiftKey}A`,
+      run: (target) => target.addAutoLayout()
+    }
+  ],
+  [
     { label: 'Group', shortcut: `${commandKey}G`, run: (target) => target.groupSelection() },
     {
       label: 'Ungroup',

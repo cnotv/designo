@@ -248,6 +248,8 @@ export interface Editor {
   selectParentLayer: () => void
   /** Whether the first selected layer sits in another layer. */
   canSelectParentLayer: () => boolean
+  /** Wraps the selected layers in a frame with auto layout, or starts a layout on a lone frame. */
+  addAutoLayout: () => void
   /** Ends isolation. */
   exitIsolation: () => void
   /** Copies a link that opens the file on the first selected layer, and says so in a toast. */

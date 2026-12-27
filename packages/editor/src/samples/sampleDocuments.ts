@@ -17,6 +17,7 @@ import { createFillOpacityDocument } from './fillOpacityDocument.ts'
 import { createFlipDocument } from './flipDocument.ts'
 import { createIsolateDocument } from './isolateDocument.ts'
 import { createTabStepDocument } from './tabStepDocument.ts'
+import { createAddAutoLayoutDocument } from './addAutoLayoutDocument.ts'
 import { createLayerLinkDocument } from './layerLinkDocument.ts'
 import { createAltDragDocument } from './altDragDocument.ts'
 import { createContrastDocument } from './contrastDocument.ts'
@@ -82,6 +83,12 @@ const featureSamples = (): SampleSource[] => [
     label: 'Tab through layers',
     look: 'panel',
     document: createTabStepDocument()
+  },
+  {
+    prefix: 'addautolayout',
+    label: 'Add auto layout',
+    look: 'panel',
+    document: createAddAutoLayoutDocument()
   },
   { prefix: 'layerlink', label: 'Layer link', look: 'panel', document: createLayerLinkDocument() },
   { prefix: 'isolate', label: 'Isolate', look: 'panel', document: createIsolateDocument() },

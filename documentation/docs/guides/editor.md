@@ -410,6 +410,9 @@ shadow.
 - **Paste a picture:** Ctrl or Cmd V with a picture on the system clipboard, such as a screenshot,
   adds it to the page in the middle of the view, selected, as **Add image** does. With layers on the
   clipboard instead, they paste as before. It needs a server, like every picture.
+- **Add auto layout:** **Shift+A**, or **Add auto layout** in the layer menu, wraps the selected layers in
+  a frame that hugs them and lays them out in a row, or a column when they lie more up and down,
+  in the order they were in. A lone frame without a layout gets one instead. It is one undo step.
 - **Select several files:** each file card has a checkbox on its picture, always shown. With files
   ticked a bar shows **N selected** with **Duplicate**, **Delete** (which asks first) and **Clear**.
 - **Empty files list:** with no files, the list says **No files yet** and offers **Create your first
