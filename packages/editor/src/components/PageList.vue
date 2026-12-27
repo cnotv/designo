@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { DesignNode } from '@designo/core'
-import { ArrowDown, ArrowUp, MoreHorizontal, Pencil, Trash2 } from 'lucide-vue-next'
+import { ArrowDown, ArrowUp, Copy, MoreHorizontal, Pencil, Trash2 } from 'lucide-vue-next'
 import { nextTick, ref, useTemplateRef } from 'vue'
 import { Button } from '@/components/ui/button'
 import {
@@ -83,6 +83,9 @@ const finishRename = (): void => {
           <DropdownMenuContent align="end" @close-auto-focus.prevent>
             <DropdownMenuItem @select="startRename(page.id, page.name)">
               <Pencil /> Rename
+            </DropdownMenuItem>
+            <DropdownMenuItem @select="editor.duplicatePage(page.id)">
+              <Copy /> Duplicate
             </DropdownMenuItem>
             <DropdownMenuItem :disabled="index === 0" @select="editor.movePage(page.id, -1)">
               <ArrowUp /> Move earlier
