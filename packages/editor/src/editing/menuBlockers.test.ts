@@ -33,4 +33,17 @@ describe('getMenuBlockers', () => {
   it('lets two shapes combine', () => {
     expect(getMenuBlockers(document, ['back', 'front']).Union).toBeUndefined()
   })
+
+  it('says text and pictures stay when a flip would change nothing on them', () => {
+    const withText = applyOperations(document, [
+      { kind: 'create', id: 'words', type: 'text', parentId: 'page', properties: { text: 'Hi' } }
+    ])
+    if (!withText.ok) throw new Error(withText.error)
+    expect(getMenuBlockers(withText.document, ['words'])).toMatchObject({
+      'Flip horizontal': 'Text and pictures stay'
+    })
+    expect(getMenuBlockers(withText.document, ['front'])).toMatchObject({
+      'Flip vertical': 'Nothing to mirror'
+    })
+  })
 })

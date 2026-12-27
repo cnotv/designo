@@ -34,6 +34,8 @@ export const shortcutGroups = (isMac: boolean): readonly ShortcutGroup[] => {
         { label: 'Paste', keys: `${command}V` },
         { label: 'Copy style', keys: `${command}Alt+C` },
         { label: 'Paste style', keys: `${command}Alt+V` },
+        { label: 'Flip horizontal', keys: `${shift}H` },
+        { label: 'Flip vertical', keys: `${shift}V` },
         { label: 'Duplicate', keys: `${command}D` },
         { label: 'Select all', keys: `${command}A` },
         { label: 'Delete', keys: '⌫' },

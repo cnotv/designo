@@ -12,6 +12,7 @@ import { createLockedLayersDocument } from './lockedLayersDocument.ts'
 import { mergeDocumentsAsPages, type SampleSource } from './mergeSamples.ts'
 import { createOpacityDocument } from './opacityDocument.ts'
 import { createStyleDocument } from './styleDocument.ts'
+import { createFlipDocument } from './flipDocument.ts'
 import { createPaletteDocument } from './paletteDocument.ts'
 import { createRatioDocument } from './ratioDocument.ts'
 import { createSameFillDocument } from './sameFillDocument.ts'
@@ -60,7 +61,8 @@ const featureSamples = (): SampleSource[] => [
     label: 'Locked layers',
     look: 'panel',
     document: createLockedLayersDocument()
-  }
+  },
+  { prefix: 'flip', label: 'Flip', look: 'panel', document: createFlipDocument() }
 ]
 
 /**

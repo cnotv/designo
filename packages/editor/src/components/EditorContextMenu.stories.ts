@@ -38,6 +38,8 @@ const ENTRIES = [
   'Paste',
   'Copy style',
   'Paste style',
+  'Flip horizontal',
+  'Flip vertical',
   'Group',
   'Ungroup',
   'Union',
@@ -114,6 +116,8 @@ export const WhatOneShapeCannotDo: Story = {
     const reasons: Record<string, string> = {
       Paste: 'Nothing copied',
       'Paste style': 'No style copied',
+      'Flip horizontal': 'Nothing to mirror',
+      'Flip vertical': 'Nothing to mirror',
       Ungroup: 'No group',
       Union: 'Needs two shapes',
       Subtract: 'Needs two shapes',
@@ -194,6 +198,40 @@ export const StyleShortcuts: Story = {
       strokeWidth: 4,
       stroke: '#111111'
     })
+  }
+}
+
+// Flip mirrors a layer in place: a turned layer turns the other way, and its box stays put.
+export const FlipHorizontalAndVertical: Story = {
+  play: async () => {
+    const { back } = await setUp()
+    storyStores().editor.updateNode(back, {
+      rotation: 20,
+      shadow: { x: 8, y: 6, blur: 4, color: '#00000066' }
+    })
+    const before = openDocument()
+    await choose(BACK.alone, 'Flip horizontal')
+    await expect(nodeOf(back)).toMatchObject({
+      rotation: -20,
+      shadow: { x: -8, y: 6 },
+      width: 100,
+      height: 70
+    })
+    await expectUndoRedo(before)
+    await choose(BACK.alone, 'Flip vertical')
+    await expect(nodeOf(back)).toMatchObject({ rotation: 20, shadow: { x: -8, y: -6 } })
+  }
+}
+
+export const FlipShortcuts: Story = {
+  play: async () => {
+    const { editor, back } = await setUp()
+    editor.updateNode(back, { shadow: { x: 8, y: 6, blur: 4, color: '#00000066' } })
+    editor.select([back])
+    await userEvent.keyboard('{Shift>}H{/Shift}')
+    await expect(nodeOf(back)).toMatchObject({ shadow: { x: -8, y: 6 } })
+    await userEvent.keyboard('{Shift>}V{/Shift}')
+    await expect(nodeOf(back)).toMatchObject({ shadow: { x: -8, y: -6 } })
   }
 }
 
