@@ -1,7 +1,7 @@
 // The align and distribute buttons above the properties.
 import type { DesignNode } from '@designo/core'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 import { nextTick } from 'vue'
 import { drag } from '../testing/canvasGestures.ts'
 import { userEvent } from '../testing/userEvent.ts'
@@ -90,6 +90,19 @@ export const DisabledButtonsSayWhy: Story = {
         selector: '[data-slot="tooltip-content"]'
       })
     ).toBeVisible()
+  }
+}
+
+export const TappingAGreyedButtonSaysWhy: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    await drawRectangle({ x: 40, y: 290 }, { x: 100, y: 330 })
+    const button = properties().getByRole('button', { name: 'Distribute vertically' })
+    await userEvent.click(button.parentElement ?? button)
+    const reason = await within(document.body).findByText('Select 3 or more layers to distribute', {
+      selector: '[data-slot="tooltip-content"]'
+    })
+    await waitFor(() => expect(reason).toBeVisible())
   }
 }
 
