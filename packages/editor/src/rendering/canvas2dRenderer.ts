@@ -1,4 +1,5 @@
 import {
+  getCornerRadii,
   getFillGradient,
   getGradientLine,
   getImagePlacement,
@@ -26,7 +27,7 @@ const traceShape = (context: CanvasRenderingContext2D, node: DesignNode): void =
     )
     return
   }
-  context.roundRect(0, 0, node.width, node.height, node.cornerRadius)
+  context.roundRect(0, 0, node.width, node.height, [...getCornerRadii(node)])
 }
 
 const makeGradientStyle = (

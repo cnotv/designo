@@ -154,6 +154,13 @@ const pathDataSchema = z
     'Paths only: the outline as SVG path data (M, L, H, V, C, S, Q, T, A, Z), with 0,0 at the top left of the node box. Create a path from outlines with the boolean tool, or draw one point by point.'
   )
 
+const cornerRadiiSchema = z.tuple([
+  z.number().min(0),
+  z.number().min(0),
+  z.number().min(0),
+  z.number().min(0)
+])
+
 export const nodePatchSchema = z
   .object({
     name: z.string().max(200),
@@ -182,6 +189,11 @@ export const nodePatchSchema = z
     stroke: colorSchema,
     strokeWidth: z.number().min(0),
     cornerRadius: z.number().min(0),
+    cornerRadii: cornerRadiiSchema
+      .nullable()
+      .describe(
+        'Rectangles and frames: the radius of each corner, top left, top right, bottom right, bottom left. Replaces cornerRadius; null returns every corner to cornerRadius.'
+      ),
     pathData: pathDataSchema,
     imageAsset: assetIdSchema
       .nullable()
@@ -423,6 +435,7 @@ const storedNodeSchema = nodePatchSchema
     // Absent in files from before locking, which read as unlocked.
     locked: z.boolean().optional(),
     clipContent: z.boolean().optional(),
+    cornerRadii: cornerRadiiSchema.nullable().optional(),
     spans: textSpansSchema.default([]),
     listStyle: z.enum(LIST_STYLES).default(DEFAULT_NODE_PROPERTIES.listStyle),
     listIndent: z

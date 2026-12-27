@@ -27,7 +27,8 @@ const SHAPE_ATTRIBUTES = [
   { location: 5, size: 4, offset: 13 },
   { location: 6, size: 4, offset: 17 },
   { location: 7, size: 4, offset: 21 },
-  { location: 8, size: 4, offset: 25 }
+  { location: 8, size: 4, offset: 25 },
+  { location: 9, size: 4, offset: 29 }
 ] as const
 
 const createShapeVertexArray = (

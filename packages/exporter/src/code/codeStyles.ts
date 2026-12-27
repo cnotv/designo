@@ -1,4 +1,6 @@
 import {
+  getCornerRadii,
+  hasUniformCorners,
   getFillGradient,
   getSizing,
   hasLayerEffects,
@@ -40,6 +42,12 @@ const OBJECT_FIT: Record<ImageFit, string> = { stretch: 'fill', fit: 'contain', 
 export const formatCssNumber = (value: number): string => String(Number(value.toFixed(DECIMALS)))
 
 const pixels = (value: number): string => (value === 0 ? '0' : `${formatCssNumber(value)}px`)
+
+// One radius when every corner has it; otherwise the four, from the top left clockwise.
+const cornerRadiusValue = (node: DesignNode): string => {
+  const radii = getCornerRadii(node)
+  return hasUniformCorners(radii) ? pixels(radii[0]) : radii.map(pixels).join(' ')
+}
 
 const gradientStops = (gradient: Gradient): string =>
   gradient.stops
@@ -111,8 +119,8 @@ const paint = (node: DesignNode): CssDeclaration[] => {
 
 const shape = (node: DesignNode): CssDeclaration[] => [
   ...when(node.type === 'ellipse', [['border-radius', '50%']]),
-  ...when(node.type !== 'ellipse' && node.cornerRadius > 0, [
-    ['border-radius', pixels(node.cornerRadius)]
+  ...when(node.type !== 'ellipse' && getCornerRadii(node).some((radius) => radius > 0), [
+    ['border-radius', cornerRadiusValue(node)]
   ]),
   // An outline pulled in by half its width is centred on the edge, as the canvas strokes it.
   ...when(

@@ -427,6 +427,10 @@ shadow.
   fonts lack, a red **is not available** badge sits under the Font field with a **Use Inter instead**
   button. Generic families such as `sans-serif`, and Arial, Georgia and the like, count as available.
   Nothing shows until the font list has loaded.
+- **Each corner:** the corner button beside **Radius** swaps the one field for four, top left, top
+  right, bottom right and bottom left. Typing in the single field again, or pressing the button
+  again, puts every corner back on one radius. Agents set `cornerRadii` the same way through
+  `update_node`.
 - **Grid:** the zoom menu, and the settings menu on a phone, has a **Grid** item that draws a square
   grid over the canvas, on the page origin so it stays with the design as the view pans and zooms,
   and a **Grid size** of 8, 16, 24 or 48 px. It is a view aid: it is remembered in the browser, is

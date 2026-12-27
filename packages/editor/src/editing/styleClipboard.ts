@@ -8,6 +8,7 @@ const STYLE_PROPERTIES = [
   'stroke',
   'strokeWidth',
   'cornerRadius',
+  'cornerRadii',
   'opacity',
   'blur',
   'blendMode',

@@ -92,6 +92,17 @@ export const createParityCases = (): ParityCase[] => [
     }),
     shape('round', 'ellipse', { x: 140, y: 40, width: 80, height: 80, fill: '#f4a261' })
   ]),
+  buildCase('corners', 'A rectangle with a different radius on each corner', [
+    shape('corners', 'rectangle', {
+      x: 24,
+      y: 30,
+      width: 160,
+      height: 100,
+      fill: '#264653',
+      cornerRadius: 0,
+      cornerRadii: [0, 40, 12, 24]
+    })
+  ]),
   buildCase('gradient-linear', 'A linear gradient at 30 degrees', [
     shape('linear', 'rectangle', {
       x: 20,

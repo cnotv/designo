@@ -1,3 +1,4 @@
+import { getCornerRadii, getRoundedBoxPath, hasUniformCorners } from './cornerRadii.ts'
 import { paperScope } from './paperScope.ts'
 import { combinePaths } from './booleans.ts'
 import type { BooleanOperation, DesignNode, DesignNodePatch } from './types.ts'
@@ -16,10 +17,15 @@ const makeLocalItem = (node: DesignNode): paper.PathItem => {
     return new paperScope.Path.Ellipse({ point: [0, 0], size: [node.width, node.height] })
   }
   if (node.type === 'path') return paperScope.PathItem.create(node.pathData)
+  const radii = getCornerRadii(node)
+  if (!hasUniformCorners(radii))
+    return paperScope.PathItem.create(
+      getRoundedBoxPath({ x: 0, y: 0, width: node.width, height: node.height }, radii)
+    )
   return new paperScope.Path.Rectangle({
     point: [0, 0],
     size: [node.width, node.height],
-    radius: Math.min(node.cornerRadius, node.width / 2, node.height / 2)
+    radius: radii[0]
   })
 }
 

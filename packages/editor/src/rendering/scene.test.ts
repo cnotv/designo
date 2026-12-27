@@ -181,7 +181,12 @@ describe('parseHexColor', () => {
 })
 
 describe('packShapeInstances', () => {
-  it('packs one instance per shape, centred, with rotation in radians and the radius kept inside the box', () => {
+  it('writes each corner its own radius', () => {
+    const node = { ...nodeById('inside'), cornerRadii: [1, 2, 3, 4] as const }
+    expect([...packShapeInstances([node]).slice(-4)]).toEqual([1, 2, 3, 4])
+  })
+
+  it('packs one instance per shape, centred, with rotation in radians and each corner radius kept inside the box', () => {
     const node = {
       ...nodeById('inside'),
       rotation: 90,
@@ -198,11 +203,12 @@ describe('packShapeInstances', () => {
       25,
       25,
       expect.closeTo(Math.PI / 2),
-      25,
+      0,
       0,
       0,
       0.5
     ])
+    expect([...packed.slice(-4)]).toEqual([25, 25, 25, 25])
     expect([...packed.slice(9, 13)]).toEqual([1, 0, 0, 1])
     expect(packed[16]).toBe(0)
   })

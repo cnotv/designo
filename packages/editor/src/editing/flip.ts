@@ -31,6 +31,17 @@ const flipGradient = (gradient: Gradient, axis: FlipAxis): Gradient =>
 const flipShadow = (shadow: Shadow, axis: FlipAxis): Shadow =>
   axis === 'horizontal' ? { ...shadow, x: -shadow.x } : { ...shadow, y: -shadow.y }
 
+// Corners run top left, top right, bottom right, bottom left: a horizontal flip swaps left and right.
+const flipCornerRadii = (
+  radii: NonNullable<DesignNode['cornerRadii']>,
+  axis: FlipAxis
+): [number, number, number, number] => {
+  const [topLeft, topRight, bottomRight, bottomLeft] = radii
+  return axis === 'horizontal'
+    ? [topRight, topLeft, bottomLeft, bottomRight]
+    : [bottomLeft, bottomRight, topRight, topLeft]
+}
+
 const mirrorPoint = (point: { x: number; y: number }, axis: FlipAxis, size: number) =>
   axis === 'horizontal' ? { x: size - point.x, y: point.y } : { x: point.x, y: size - point.y }
 
@@ -51,6 +62,7 @@ const contentPatch = (node: DesignNode, axis: FlipAxis): DesignNodePatch => ({
   ...(node.rotation !== 0 && { rotation: -node.rotation }),
   ...(node.gradient && { gradient: flipGradient(node.gradient, axis) }),
   ...(node.shadow && { shadow: flipShadow(node.shadow, axis) }),
+  ...(node.cornerRadii && { cornerRadii: flipCornerRadii(node.cornerRadii, axis) }),
   ...(node.type === 'path' && {
     pathData: writePathContours(
       getPathContours(node.pathData).map((contour) =>
