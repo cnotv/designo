@@ -6,6 +6,7 @@ import EmptyPageCard from './EmptyPageCard.vue'
 import DrawingTools from './DrawingTools.vue'
 import EditorPanel from './EditorPanel.vue'
 import EditorToolbar from './EditorToolbar.vue'
+import UndoToaster from './UndoToaster.vue'
 import FilesPanel from './FilesPanel.vue'
 import CommentsPanel from './CommentsPanel.vue'
 import SidebarTabs from './SidebarTabs.vue'
@@ -125,5 +126,6 @@ const gridColumns = computed(
       <DrawingTools />
       <PanelToggle v-model:open="isRightPanelOpen" side="right" />
     </nav>
+    <UndoToaster />
   </div>
 </template>
