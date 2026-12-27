@@ -36,6 +36,7 @@ import {
   toggleInSelection
 } from '../editing/selection.ts'
 import { SNAP_THRESHOLD_PX, snapMove, snapResize } from '../editing/snapping.ts'
+import { useRulerGuides } from './useRulerGuides.ts'
 import { indexDocument } from '../editing/spatialIndex.ts'
 import { handleHitRadius } from '../editing/touch.ts'
 import type {
@@ -44,6 +45,7 @@ import type {
   Point,
   ResizeHandle,
   SnapResult,
+  SnapSettings,
   SpatialIndex
 } from '../editing/types.ts'
 import { createNodeId } from '../lib/nodeIds.ts'
@@ -107,17 +109,17 @@ const difference = (from: Point, to: Point): Point => ({ x: to.x - from.x, y: to
 const resolveSnap = (
   document: DesignDocument,
   state: Interaction,
-  snapThreshold: number | undefined
+  snap: SnapSettings | undefined
 ): SnapResult | undefined => {
-  if (snapThreshold === undefined) return undefined
+  if (snap === undefined) return undefined
   if (state.kind !== 'moving' && state.kind !== 'resizing') return undefined
   const delta = difference(state.startWorld, state.currentWorld)
-  if (state.kind === 'moving') return snapMove(document, state.nodeIds, delta, snapThreshold)
+  if (state.kind === 'moving') return snapMove(document, state.nodeIds, delta, snap)
   if (state.kind !== 'resizing') return undefined
   // A rotated node resizes along its own axes, which page-aligned guides cannot line up with.
   if (normalizeRotation(state.rotation) !== 0) return undefined
   const { nodeId, startBounds, handle } = state
-  return snapResize(document, { nodeId, startBounds, handle, delta, threshold: snapThreshold })
+  return snapResize(document, { nodeId, startBounds, handle, delta, snap })
 }
 
 const previewPathEdit = (
@@ -146,9 +148,9 @@ const previewTransform = (
   document: DesignDocument,
   state: Interaction,
   keepSquare: boolean,
-  snapThreshold: number | undefined
+  snap: SnapSettings | undefined
 ): DesignOperation[] => {
-  const snapped = resolveSnap(document, state, snapThreshold)
+  const snapped = resolveSnap(document, state, snap)
   if (state.kind === 'moving') {
     const delta = snapped?.delta ?? difference(state.startWorld, state.currentWorld)
     // The copy is only shown while Alt is held; the originals stay put under it.
@@ -178,11 +180,10 @@ const dropCopy = (
   editor: EditorStore,
   document: DesignDocument,
   state: Extract<Interaction, { kind: 'moving' }>,
-  snapThreshold: number | undefined
+  snap: SnapSettings | undefined
 ): void => {
   const delta =
-    resolveSnap(document, state, snapThreshold)?.delta ??
-    difference(state.startWorld, state.currentWorld)
+    resolveSnap(document, state, snap)?.delta ?? difference(state.startWorld, state.currentWorld)
   const { operations, rootIds } = createDragCopyOperations(
     document,
     state.nodeIds,
@@ -196,11 +197,11 @@ const previewOperations = (
   document: DesignDocument,
   state: Interaction,
   keepSquare: boolean,
-  snapThreshold: number | undefined
+  snap: SnapSettings | undefined
 ): DesignOperation[] => {
   if (state.kind === 'editingPath') return previewPathEdit(document, state)
   if (state.kind === 'drawing') return previewDrawing(document, state, keepSquare)
-  return previewTransform(document, state, keepSquare, snapThreshold)
+  return previewTransform(document, state, keepSquare, snap)
 }
 
 const distanceBetween = (first: Point, second: Point): number =>
@@ -433,14 +434,14 @@ const usePreview = (
   editor: EditorStore,
   interaction: Ref<Interaction>,
   shiftHeld: Ref<boolean>,
-  snapThreshold: ComputedRef<number | undefined>,
+  snap: ComputedRef<SnapSettings | undefined>,
   pendingPoint: Ref<Point | undefined>
 ) =>
   computed(() => {
     const document = editor.document
     if (!document) return undefined
     const operations = [
-      ...previewOperations(document, interaction.value, shiftHeld.value, snapThreshold.value),
+      ...previewOperations(document, interaction.value, shiftHeld.value, snap.value),
       ...draftOperations(editor, pendingPoint.value)
     ]
     if (operations.length === 0) return document
@@ -471,13 +472,11 @@ const dragPenHandle = (editor: EditorStore, state: Interaction, world: Point): v
 const useGuides = (
   editor: EditorStore,
   interaction: Ref<Interaction>,
-  snapThreshold: ComputedRef<number | undefined>
+  snap: ComputedRef<SnapSettings | undefined>
 ) =>
   computed(() => {
     const document = editor.document
-    return document
-      ? (resolveSnap(document, interaction.value, snapThreshold.value)?.guides ?? [])
-      : []
+    return document ? (resolveSnap(document, interaction.value, snap.value)?.guides ?? []) : []
   })
 
 // A double click in path edit mode switches the anchor under it between corner and smooth, removes
@@ -529,19 +528,21 @@ const zoomOrPan = (editor: EditorStore, event: WheelEvent): void => {
 
 // The threshold is a screen distance, so it shrinks in world units as the view zooms in. There is
 // none while a resize keeps its proportions, which would move an edge off the guide it snapped to.
-const useSnapThreshold = (
+const useSnapSettings = (
   editor: EditorStore,
   interaction: Ref<Interaction>,
   shiftHeld: Ref<boolean>,
   snapDisabled: Ref<boolean>
-) =>
-  computed(() =>
+) => {
+  const { lines: guideLines } = useRulerGuides(editor)
+  return computed(() =>
     snapDisabled.value ||
     !editor.snapEnabled ||
     (shiftHeld.value && interaction.value.kind === 'resizing')
       ? undefined
-      : SNAP_THRESHOLD_PX / editor.viewport.scale
+      : { threshold: SNAP_THRESHOLD_PX / editor.viewport.scale, lines: guideLines.value }
   )
+}
 
 // What letting go of the pointer commits: a copy dragged out, or the operations the drag previewed.
 const commitInteraction = (
@@ -549,13 +550,13 @@ const commitInteraction = (
   document: DesignDocument,
   state: Interaction,
   keepSquare: boolean,
-  snapThreshold: number | undefined
+  snap: SnapSettings | undefined
 ): void => {
   if (state.kind === 'moving' && state.copying) {
-    dropCopy(editor, document, state, snapThreshold)
+    dropCopy(editor, document, state, snap)
     return
   }
-  const operations = previewOperations(document, state, keepSquare, snapThreshold)
+  const operations = previewOperations(document, state, keepSquare, snap)
   if (operations.length === 0 || !editor.commit(operations)) return
   if (state.kind !== 'drawing') return
   editor.select([state.nodeId])
@@ -579,7 +580,7 @@ export const useCanvasInteraction = (editor: EditorStore): CanvasInteraction => 
   const snapDisabled = ref(false)
   // Where the pointer is while a path is being drawn, which the outline runs on to.
   const pendingPoint = ref<Point>()
-  const snapThreshold = useSnapThreshold(editor, interaction, shiftHeld, snapDisabled)
+  const snap = useSnapSettings(editor, interaction, shiftHeld, snapDisabled)
 
   const hitIndex = useHitIndex(editor)
   const pinch = usePinch(editor, interaction)
@@ -626,12 +627,12 @@ export const useCanvasInteraction = (editor: EditorStore): CanvasInteraction => 
     interaction.value = { kind: 'idle' }
     if (!document) return
     snapDisabled.value = event.ctrlKey || event.metaKey
-    commitInteraction(editor, document, state, shiftHeld.value, snapThreshold.value)
+    commitInteraction(editor, document, state, shiftHeld.value, snap.value)
   }
 
   return {
-    shownDocument: usePreview(editor, interaction, shiftHeld, snapThreshold, pendingPoint),
-    guides: useGuides(editor, interaction, snapThreshold),
+    shownDocument: usePreview(editor, interaction, shiftHeld, snap, pendingPoint),
+    guides: useGuides(editor, interaction, snap),
     hoveredId,
     marquee: computed(() =>
       interaction.value.kind === 'marquee'

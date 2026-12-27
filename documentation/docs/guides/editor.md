@@ -426,6 +426,13 @@ shadow.
   when one sits inside the other. Rotation is ignored. **Measure gaps** in the zoom menu (the
   settings menu on a phone) does the same for two selected layers without a key, so a touch screen
   has it too. It is a view aid and changes nothing in the file.
+- **Rulers and guides:** **Rulers** in the zoom menu (the settings menu on a phone) shows a ruler
+  along the top and left edges of the canvas, marked in the page's own units. Drag from a ruler to
+  pull out a guide, a fixed line a number tells the position of while you drag; layers snap to it
+  when moved or resized, as they do to each other. Drag a guide to move it, and drop it back on its
+  ruler to take it away. Guides are kept in this browser for each page, not in the file, never
+  appear in an export, and are not available in the all pages view. A guide only snaps while the
+  rulers show and **Snap to layers** is on.
 - **Pin files:** **Pin** in a file's menu on the Files list moves it to a **Pinned** row above the
   rest, and **Unpin** returns it to its place. Pins are kept in this browser, not in the file, and a
   search narrows the Pinned row as it does the list.

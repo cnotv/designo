@@ -44,6 +44,20 @@ export interface GridSetting {
 
 /** What Copy as writes a layer as. */
 export type CopyAsKind = 'css' | 'vue' | 'svg'
+/** The lines dragged out of the rulers, by position in world units: x for vertical, y for horizontal. */
+export interface RulerGuides {
+  x: readonly number[]
+  y: readonly number[]
+}
+
+/** One mark on a ruler. */
+export interface RulerTick {
+  /** Where it falls along the ruler, in CSS pixels. */
+  position: number
+  /** The world value it stands for. */
+  value: number
+}
+
 /** A line between two layers, with how far apart they are, in world units. */
 export interface GapMeasure {
   from: Point
@@ -205,12 +219,18 @@ export interface SnapResult {
   guides: readonly SnapGuide[]
 }
 
+/** What a drag snaps to besides its siblings: how near, in world units, and the ruler guides as zero-width boxes. */
+export interface SnapSettings {
+  threshold: number
+  lines: readonly Bounds[]
+}
+
 export interface ResizeSnapRequest {
   nodeId: string
   startBounds: Bounds
   handle: ResizeHandle
   delta: Point
-  threshold: number
+  snap: SnapSettings
 }
 
 export interface DrawRequest {

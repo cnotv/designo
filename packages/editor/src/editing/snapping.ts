@@ -7,7 +7,8 @@ import type {
   ResizeHandle,
   ResizeSnapRequest,
   SnapGuide,
-  SnapResult
+  SnapResult,
+  SnapSettings
 } from './types.ts'
 
 /** How close, in screen pixels, a dragged edge must come to a line before it snaps to it. */
@@ -117,14 +118,14 @@ export const getSnapTargets = (
  * @param document - The document.
  * @param nodeIds - The dragged nodes.
  * @param delta - The pointer distance in world units.
- * @param threshold - The furthest a line may jump, in world units.
+ * @param snap - The furthest a line may jump, in world units, and the ruler guides to snap to too.
  * @returns The distance to apply and the guides to draw.
  */
 export const snapMove = (
   document: DesignDocument,
   nodeIds: readonly string[],
   delta: Point,
-  threshold: number
+  snap: SnapSettings
 ): SnapResult => {
   const topmostIds = getTopmostIds(document, nodeIds)
   const start = unionBounds(
@@ -132,9 +133,9 @@ export const snapMove = (
   )
   if (!start) return { delta, guides: [] }
   const moved = { ...start, x: start.x + delta.x, y: start.y + delta.y }
-  const targets = getSnapTargets(document, topmostIds)
-  const horizontal = snapAxis(moved, EDGE_AND_CENTRE_FRACTIONS, targets, 'x', threshold)
-  const vertical = snapAxis(moved, EDGE_AND_CENTRE_FRACTIONS, targets, 'y', threshold)
+  const targets = [...getSnapTargets(document, topmostIds), ...snap.lines]
+  const horizontal = snapAxis(moved, EDGE_AND_CENTRE_FRACTIONS, targets, 'x', snap.threshold)
+  const vertical = snapAxis(moved, EDGE_AND_CENTRE_FRACTIONS, targets, 'y', snap.threshold)
   return {
     delta: { x: delta.x + (horizontal?.offset ?? 0), y: delta.y + (vertical?.offset ?? 0) },
     guides: [...(horizontal?.guides ?? []), ...(vertical?.guides ?? [])]
@@ -152,20 +153,20 @@ const movingFraction = (handle: ResizeHandle, axis: Axis): number | undefined =>
  * and the frame around.
  * @param document - The document.
  * @param request - The node being resized, its box when the drag began, the handle dragged, the
- * pointer distance in world units, and the furthest an edge may jump in world units.
+ * pointer distance in world units, and the snap settings.
  * @returns The distance to apply and the guides to draw.
  */
 export const snapResize = (
   document: DesignDocument,
-  { nodeId, startBounds, handle, delta, threshold }: ResizeSnapRequest
+  { nodeId, startBounds, handle, delta, snap }: ResizeSnapRequest
 ): SnapResult => {
-  const targets = getSnapTargets(document, [nodeId])
+  const targets = [...getSnapTargets(document, [nodeId]), ...snap.lines]
   const resized = resizeBounds(startBounds, handle, delta.x, delta.y)
   const snapOn = (axis: Axis): AxisSnap | undefined => {
     const fraction = movingFraction(handle, axis)
     return fraction === undefined
       ? undefined
-      : snapAxis(resized, [fraction], targets, axis, threshold)
+      : snapAxis(resized, [fraction], targets, axis, snap.threshold)
   }
   const horizontal = snapOn('x')
   const vertical = snapOn('y')

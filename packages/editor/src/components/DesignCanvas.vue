@@ -23,6 +23,7 @@ import { toRemoteMarks } from '../editing/presence.ts'
 import { usePresenceSharing } from '../composables/usePresenceSharing.ts'
 import { Badge } from '@/components/ui/badge'
 import IsolationBanner from './IsolationBanner.vue'
+import RulersAndGuides from './RulersAndGuides.vue'
 import CommentPins from './CommentPins.vue'
 import { onImageLoaded } from '../rendering/imageCache.ts'
 import { prepareCanvas } from '../rendering/prepareCanvas.ts'
@@ -279,6 +280,7 @@ watchEffect(drawMarks)
         >Outline: on</Badge
       >
       <IsolationBanner />
+      <RulersAndGuides />
       <CommentPins />
     </div>
   </EditorContextMenu>
