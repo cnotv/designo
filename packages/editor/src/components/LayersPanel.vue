@@ -165,7 +165,7 @@ const selectLayer = (nodeId: string, event: MouseEvent): void => {
 <template>
   <SidebarSection
     title="Layers"
-    :count="rows.filter((row) => row.depth === 0).length"
+    :count="editor.document ? rows.filter((row) => row.depth === 0).length : undefined"
     class="min-h-0 data-[state=open]:flex-1 [&>[data-slot=collapsible-content]]:flex-1"
   >
     <div class="flex items-center gap-1 px-2 pb-1">
@@ -191,7 +191,7 @@ const selectLayer = (nodeId: string, event: MouseEvent): void => {
       </Button>
     </div>
     <ScrollArea class="min-h-0 flex-1">
-      <p v-if="rows.length === 0" class="text-muted-foreground px-3 py-2">
+      <p v-if="editor.document && rows.length === 0" class="text-muted-foreground px-3 py-2">
         {{ isSearching ? 'No layer has that name.' : 'Nothing here yet. Add a frame to start.' }}
       </p>
       <ul class="px-1 pb-2">

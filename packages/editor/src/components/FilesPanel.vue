@@ -29,7 +29,9 @@ const currentName = computed(
     >
       <LayoutGrid class="text-muted-foreground" />
       <span class="text-muted-foreground font-semibold">Files</span>
-      <Badge variant="secondary">{{ documentSummaries.length }}</Badge>
+      <Badge v-if="documentSummaries.length > 0" variant="secondary">{{
+        documentSummaries.length
+      }}</Badge>
       <span v-if="currentName" class="truncate font-normal">{{ currentName }}</span>
       <span class="sr-only">show all</span>
     </Button>

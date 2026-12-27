@@ -38,7 +38,7 @@ export const ALoaderShowsWhileTheFileArrives: Story = {
     await expect(await screen().findByText('Opening file')).toBeVisible()
     // Nothing is known about the pages yet, so none is counted.
     const pagesSection = screen().getByRole('region', { name: 'Pages' })
-    await expect(within(pagesSection).queryByText('0')).toBeNull()
+    await expect(screen().queryByText('0')).toBeNull()
 
     fileGate.resolve()
     await waitFor(() => expect(storyStores().editor.document?.id).toBe(FILE_ID))
