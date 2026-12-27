@@ -550,3 +550,11 @@ export type SharedStyleKey = 'fill' | 'stroke'
 
 /** What several layers hold for one field: the value they share, or that they differ. */
 export type SharedValue = { kind: 'same'; value: string | null } | { kind: 'mixed' }
+
+/** The states of a component, as the components named "Group/State" of one group. */
+export interface ComponentStates {
+  group: string
+  /** The component the instance follows now. */
+  currentId: string
+  states: { id: string; label: string }[]
+}

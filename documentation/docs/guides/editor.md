@@ -574,6 +574,12 @@ explain (the static demo, or no files yet), point at the icon beside its title.
 A component is a part designed once and used on any page; each use is an instance. The left panel's
 **Components** section holds the pages they are designed on and lists every component of the file.
 
+**States.** Name components "Group/State", such as "Button/Default", "Button/Disabled" and
+"Button/Selected", and they are the states of one part. An instance of one shows a **State** picker
+in Properties; choosing another state makes the instance follow that component, in the same place,
+and keeps the words typed into it. One undo step goes back. A component with no "/" in its name, or
+no other component in its group, has no picker.
+
 1. **Design.** The page button of the Components section adds a component page, which draws like any
    other page. A frame drawn at its top level is a component. Right-click, Create component makes a
    component of any other frame or group, on a component page or a design page; those drawn on design
