@@ -25,8 +25,9 @@ export const OpensFromSettings: Story = {
     await userEvent.click(screen().getByRole('button', { name: 'Settings' }))
     await userEvent.click(await screen().findByRole('menuitem', { name: 'Keyboard shortcuts' }))
     const dialog = within(await sheet())
-    await expect(dialog.getByRole('region', { name: 'Tools' })).toBeVisible()
-    await expect(dialog.getByText('Undo')).toBeVisible()
+    // The dialog fades in, so it counts as shown once it is no longer transparent.
+    await waitFor(() => expect(dialog.getByRole('region', { name: 'Tools' })).toBeVisible())
+    await waitFor(() => expect(dialog.getByText('Undo')).toBeVisible())
   }
 }
 
