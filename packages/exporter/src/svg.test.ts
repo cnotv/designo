@@ -14,6 +14,24 @@ const build = (operations: DesignOperation[]): DesignDocument => {
 }
 
 describe('exportNodeToSvg', () => {
+  it('draws corners that differ as a path and equal ones as a rect', () => {
+    const shape = (cornerRadii: [number, number, number, number] | null) =>
+      exportNodeToSvg(
+        build([
+          {
+            kind: 'create',
+            id: 'box',
+            type: 'rectangle',
+            parentId: 'page',
+            properties: { x: 0, y: 0, width: 50, height: 50, cornerRadius: 4, cornerRadii }
+          }
+        ]),
+        'box'
+      )
+    expect(shape(null)).toContain('<rect ')
+    expect(shape([0, 10, 0, 0])).toContain('<path d="M0 0H40A10 10 0 0 1 50 10')
+  })
+
   it('writes no clip for a frame that lets its content show', () => {
     const frame = (clipContent: boolean) =>
       exportNodeToSvg(

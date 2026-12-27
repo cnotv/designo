@@ -1,5 +1,6 @@
 import {
   BLEND_MODES,
+  getCornerRadii,
   getEffectReach,
   getFillGradient,
   getPaintOrder,
@@ -33,7 +34,7 @@ const HEX_LENGTH_WITH_ALPHA = 9
 const CULL_MARGIN_PIXELS = 2
 
 /** Floats per shape instance, in the order `packShapeInstances` writes them. */
-export const SHAPE_INSTANCE_FLOATS = 29
+export const SHAPE_INSTANCE_FLOATS = 33
 
 // What the shader reads for a gradient's kind: 0 is the solid fill.
 const GRADIENT_KIND_CODES = { linear: 1, radial: 2 } as const
@@ -216,13 +217,15 @@ const shapeInstance = (node: DesignNode, rampRowOf: RampRowOf): number[] => {
     halfWidth,
     halfHeight,
     (node.rotation * Math.PI) / HALF_TURN_DEGREES,
-    // Canvas 2D shrinks a radius that does not fit the box; the shader expects the same.
-    Math.min(node.cornerRadius, halfWidth, halfHeight),
+    // Unused: the four corner radii are the last fields, so a corner can differ.
+    0,
     node.type === 'ellipse' ? 1 : 0,
     strokeWidth,
     node.opacity,
     ...colorFields(node),
-    ...effectFields(node, rampRowOf)
+    ...effectFields(node, rampRowOf),
+    // Canvas 2D shrinks a radius that does not fit the box; the shader expects the same.
+    ...getCornerRadii(node)
   ]
 }
 
@@ -230,7 +233,7 @@ const shapeInstance = (node: DesignNode, rampRowOf: RampRowOf): number[] => {
  * Packs shapes into the instance buffer the WebGL2 shape shader reads: centre, half size,
  * rotation in radians, corner radius, kind (0 box, 1 ellipse), stroke width, opacity, fill and
  * stroke colour, then blur, gradient kind, angle and ramp row, shadow offset and blur, blend mode
- * index, and shadow colour.
+ * index, shadow colour, and the four corner radii.
  * @param nodes - The shapes, back to front.
  * @param rampRowOf - Where each gradient's colours are in the ramp texture.
  * @returns `SHAPE_INSTANCE_FLOATS` floats per shape.

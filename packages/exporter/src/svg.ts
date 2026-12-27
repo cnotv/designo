@@ -1,4 +1,7 @@
 import {
+  getCornerRadii,
+  getRoundedBoxPath,
+  hasUniformCorners,
   DEFAULT_NODE_PROPERTIES,
   getChildren,
   getEffectReach,
@@ -222,6 +225,13 @@ const presentationAttributes = (node: DesignNode): string[] => {
 
 const joinAttributes = (attributes: readonly string[]): string => attributes.join(' ')
 
+const renderRectangleOutline = (node: DesignNode, extraAttributes: readonly string[]): string => {
+  const radii = getCornerRadii(node)
+  return hasUniformCorners(radii)
+    ? `<rect ${joinAttributes([...roundedRectangleAttributes(node), ...extraAttributes])}/>`
+    : `<path ${joinAttributes([`d="${getRoundedBoxPath(node, radii)}"`, ...extraAttributes])}/>`
+}
+
 const roundedRectangleAttributes = (node: DesignNode): string[] => [
   `x="${formatNumber(node.x)}"`,
   `y="${formatNumber(node.y)}"`,
@@ -233,7 +243,7 @@ const roundedRectangleAttributes = (node: DesignNode): string[] => [
 ]
 
 const renderRectangleShape = (node: DesignNode, extraAttributes: readonly string[]): string =>
-  `<rect ${joinAttributes([...roundedRectangleAttributes(node), ...extraAttributes])}/>`
+  renderRectangleOutline(node, extraAttributes)
 
 const renderEllipse = (node: DesignNode): string => {
   const center = centerOf(node)

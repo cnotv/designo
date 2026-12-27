@@ -191,6 +191,11 @@ export interface DesignNodeProperties {
   strokeWidth: number
   cornerRadius: number
   /**
+   * Rectangles and frames: one radius per corner, top left, top right, bottom right, bottom left,
+   * which replaces `cornerRadius`. Null or absent leaves every corner on `cornerRadius`.
+   */
+  cornerRadii?: readonly [number, number, number, number] | null
+  /**
    * Paths only: the outline as SVG path data, in the node's own space where 0,0 is the top left of
    * its box. Fill, stroke and rotation apply as they do to a rectangle.
    */

@@ -26,10 +26,11 @@ layout(location = 5) in vec4 a_stroke;
 layout(location = 6) in vec4 a_blurAndGradient;
 layout(location = 7) in vec4 a_shadowAndBlend;
 layout(location = 8) in vec4 a_shadowColor;
+layout(location = 9) in vec4 a_cornerRadii;
 ${PLACE_IN_VIEW}
 out vec2 v_local;
 out vec2 v_halfSize;
-out float v_radius;
+out vec4 v_radii;
 out float v_kind;
 out float v_strokeWidth;
 out float v_opacity;
@@ -53,7 +54,7 @@ void main() {
   float padding = strokeWidth * 0.5 + 2.0 / u_viewport.z + effectReach();
   v_local = a_corner * (halfSize + padding);
   v_halfSize = halfSize;
-  v_radius = a_rotationRadiusKindStroke.y;
+  v_radii = a_cornerRadii;
   v_kind = a_rotationRadiusKindStroke.z;
   v_strokeWidth = strokeWidth;
   v_opacity = a_opacity;
@@ -71,7 +72,7 @@ precision highp float;
 
 in vec2 v_local;
 in vec2 v_halfSize;
-in float v_radius;
+in vec4 v_radii;
 in float v_kind;
 in float v_strokeWidth;
 in float v_opacity;
@@ -86,6 +87,13 @@ uniform sampler2D u_backdrop;
 uniform vec2 u_deviceSize;
 uniform float u_rampRows;
 out vec4 outColor;
+
+// The radius of the corner the point lies nearest: top left, top right, bottom right, bottom left.
+float cornerRadiusAt(vec2 point) {
+  return point.x < 0.0
+    ? (point.y < 0.0 ? v_radii.x : v_radii.w)
+    : (point.y < 0.0 ? v_radii.y : v_radii.z);
+}
 
 float boxDistance(vec2 point, vec2 halfSize, float radius) {
   vec2 corner = abs(point) - halfSize + radius;
@@ -103,7 +111,7 @@ float ellipseDistance(vec2 point, vec2 radii) {
 float shapeDistance(vec2 point) {
   return v_kind > 0.5
     ? ellipseDistance(point, v_halfSize)
-    : boxDistance(point, v_halfSize, v_radius);
+    : boxDistance(point, v_halfSize, cornerRadiusAt(point));
 }
 
 // How much of a pixel the shape covers. A blurred edge is a gaussian's cumulative curve, which a

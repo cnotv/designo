@@ -79,6 +79,7 @@ import {
   TEXT_WIDTH_MODE_OPTIONS,
   textWidthModeOf
 } from '../editing/textProperties.ts'
+import CornerRadiiFields from './CornerRadiiFields.vue'
 import EffectsSection from './EffectsSection.vue'
 import GradientFill from './GradientFill.vue'
 import { sizePatchKeepingRatio } from '../editing/ratioLock.ts'
@@ -110,7 +111,6 @@ type NumberKey =
   | 'width'
   | 'height'
   | 'rotation'
-  | 'cornerRadius'
   | 'strokeWidth'
   | 'fontSize'
   | 'layoutGap'
@@ -590,17 +590,7 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
               @change="updateOpacity"
             />
           </div>
-          <div v-if="showsCornerRadius" class="flex flex-col gap-1.5">
-            <Label for="property-corner-radius">Radius</Label>
-            <Input
-              id="property-corner-radius"
-              type="number"
-              min="0"
-              :model-value="node.cornerRadius"
-              class="h-7 text-xs tabular-nums"
-              @change="updateNumber('cornerRadius', $event, 0)"
-            />
-          </div>
+          <CornerRadiiFields v-if="showsCornerRadius" :node="node" @update="update" />
           <div class="col-span-2 flex gap-1.5" role="group" aria-label="Opacity presets">
             <Button
               v-for="preset in OPACITY_PRESETS"

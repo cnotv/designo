@@ -1,6 +1,7 @@
 // The properties of one or several layers: name, place, size, fill, stroke and deleting.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, fireEvent } from 'storybook/test'
+import { userEvent } from '../testing/userEvent.ts'
 import { commitField, openLayerSection, pressInPanel, properties } from '../testing/panelFields.ts'
 import { drawRectangle, expectUndoRedo, nodeOf, openDocument } from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
@@ -57,6 +58,20 @@ export const Height = field('H', '90', { height: 90 })
 export const Rotation = field('Rotation', '30', { rotation: 30 })
 export const Opacity = field('Opacity %', '50', { opacity: 0.5 })
 export const Radius = field('Radius', '12', { cornerRadius: 12 })
+
+// One corner can be rounded alone; the single Radius field comes back with the switch.
+export const EachCorner: Story = {
+  play: async () => {
+    const id = await draw()
+    const before = openDocument()
+    await userEvent.click(properties().getByRole('button', { name: 'Each corner' }))
+    await commitField('Top right radius', '16')
+    await expect(nodeOf(id)).toMatchObject({ cornerRadii: [0, 16, 0, 0] })
+    await userEvent.click(properties().getByRole('button', { name: 'Each corner' }))
+    await expect(nodeOf(id)?.cornerRadii ?? null).toBeNull()
+    await expectUndoRedo(before, 3)
+  }
+}
 
 export const RefusedLink: Story = {
   play: async () => {

@@ -1,6 +1,9 @@
 import PDFDocument from 'pdfkit'
 import {
   getChildren,
+  getCornerRadii,
+  getRoundedBoxPath,
+  hasUniformCorners,
   getFillGradient,
   getDesignPages,
   isOnComponentPage,
@@ -184,8 +187,9 @@ const traceShape = ({ pdf }: ExportContext, node: DesignNode): void => {
     pdf.ellipse(node.x + node.width / 2, node.y + node.height / 2, node.width / 2, node.height / 2)
     return
   }
-  const radius = Math.min(node.cornerRadius, node.width / 2, node.height / 2)
-  if (radius > 0) pdf.roundedRect(node.x, node.y, node.width, node.height, radius)
+  const radii = getCornerRadii(node)
+  if (!hasUniformCorners(radii)) pdf.path(getRoundedBoxPath(node, radii))
+  else if (radii[0] > 0) pdf.roundedRect(node.x, node.y, node.width, node.height, radii[0])
   else pdf.rect(node.x, node.y, node.width, node.height)
 }
 
