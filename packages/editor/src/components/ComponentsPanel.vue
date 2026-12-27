@@ -31,7 +31,7 @@ const onDesignPages = computed(() =>
   <SidebarSection
     title="Components"
     :class="!isTabbed && 'max-h-56'"
-    :count="editor.components.length"
+    :count="editor.document ? editor.components.length : undefined"
   >
     <template #actions>
       <Button

@@ -5,6 +5,7 @@ import DesignCanvas from './DesignCanvas.vue'
 import ToolHint from './ToolHint.vue'
 import ZoomButtons from './ZoomButtons.vue'
 import EmptyPageCard from './EmptyPageCard.vue'
+import OpeningFileLoader from './OpeningFileLoader.vue'
 import DrawingTools from './DrawingTools.vue'
 import EditorPanel from './EditorPanel.vue'
 import EditorToolbar from './EditorToolbar.vue'
@@ -110,6 +111,7 @@ const gridColumns = computed(
 
     <main class="relative col-start-2 row-start-2 min-h-0 min-w-0">
       <DesignCanvas />
+      <OpeningFileLoader v-if="editor.document === undefined" />
       <EmptyPageCard />
       <ToolHint />
       <ZoomButtons v-if="isNarrow" />
