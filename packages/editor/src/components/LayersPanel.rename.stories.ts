@@ -60,13 +60,13 @@ export const EscapeAndBlankKeepTheName: Story = {
     const escaped = await layers().findByRole('textbox', { name: /^Name of/ })
     await userEvent.clear(escaped)
     await userEvent.type(escaped, 'Dropped{Escape}')
-    await waitFor(() => expect(layers().queryByRole('textbox')).toBeNull())
+    await waitFor(() => expect(layers().queryByRole('textbox', { name: /^Name of/ })).toBeNull())
     await expect(nodeOf(id)?.name).toBe(before)
     await userEvent.dblClick(await layers().findByRole('button', { name: 'Shape' }))
     const blank = await layers().findByRole('textbox', { name: /^Name of/ })
     await userEvent.clear(blank)
     await userEvent.keyboard('{Enter}')
-    await waitFor(() => expect(layers().queryByRole('textbox')).toBeNull())
+    await waitFor(() => expect(layers().queryByRole('textbox', { name: /^Name of/ })).toBeNull())
     await expect(nodeOf(id)?.name).toBe(before)
   }
 }
