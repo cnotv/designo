@@ -1,12 +1,34 @@
 // Why a context menu entry would do nothing on the current selection, in a few words.
-import { getBooleanOperations, type BooleanOperation, type DesignDocument } from '@designo/core'
+import {
+  getBooleanOperations,
+  type BooleanOperation,
+  type DesignDocument,
+  type DesignNode
+} from '@designo/core'
 import { createDetachOperations } from './components.ts'
+import { createFlipOperations } from './flip.ts'
 import { createGroupOperations, createUngroupOperations } from './grouping.ts'
 import { createLayerOrderOperations } from './stacking.ts'
-import type { LayerOrderMode } from './types.ts'
+import type { FlipAxis, LayerOrderMode } from './types.ts'
 
 const PROBE_ID = 'probe'
 const NOT_AN_INSTANCE = 'Pick an instance'
+
+// A flip that leaves every layer as it was, as on a lone picture or text, which cannot be mirrored.
+const flipChangesNothing = (
+  document: DesignDocument,
+  selection: readonly string[],
+  axis: FlipAxis
+): boolean =>
+  createFlipOperations(document, selection, axis).every(
+    (operation) =>
+      operation.kind !== 'update' ||
+      Object.entries(operation.patch).every(
+        ([key, value]) =>
+          JSON.stringify(value) ===
+          JSON.stringify(document.nodes[operation.id]?.[key as keyof DesignNode])
+      )
+  )
 
 const when = (isBlocked: boolean, reason: string): string | undefined =>
   isBlocked ? reason : undefined
@@ -34,7 +56,15 @@ export const getMenuBlockers = (
     createDetachOperations(document, selection).operations.length === 0,
     NOT_AN_INSTANCE
   )
+  const hasUnmirrorable = nodes.some((node) => node.type === 'text' || node.type === 'image')
+  const cannotFlip = (axis: FlipAxis): string | undefined =>
+    when(
+      flipChangesNothing(document, selection, axis),
+      hasUnmirrorable ? 'Text and pictures stay' : 'Nothing to mirror'
+    )
   return {
+    'Flip horizontal': cannotFlip('horizontal'),
+    'Flip vertical': cannotFlip('vertical'),
     Group: when(
       createGroupOperations(document, selection, PROBE_ID).operations.length === 0,
       'Pick layers in one frame'

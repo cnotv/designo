@@ -354,7 +354,8 @@ shadow.
 - **Flip:** Flip horizontal (Shift H) and Flip vertical (Shift V) in the layer menu mirror each
   selected layer in place. A group's or frame's children trade sides, a path's outline, a gradient
   and a shadow turn over, and a turned layer turns the other way. Text and pictures are moved but
-  not mirrored, so they still read the right way round.
+  not mirrored, so they still read the right way round; a lone text or picture greys both entries
+  and says **Text and pictures stay**.
 - **Select same fill:** the button under a layer's Fill selects every shown layer on the page with
   the same plain colour, so one edit changes them all. A layer with a gradient or no fill has none.
 - **Text layout:** a text layer's properties also hold its **Line height**, a multiple of the font

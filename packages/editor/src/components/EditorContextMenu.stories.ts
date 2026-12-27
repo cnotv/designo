@@ -116,6 +116,8 @@ export const WhatOneShapeCannotDo: Story = {
     const reasons: Record<string, string> = {
       Paste: 'Nothing copied',
       'Paste style': 'No style copied',
+      'Flip horizontal': 'Nothing to mirror',
+      'Flip vertical': 'Nothing to mirror',
       Ungroup: 'No group',
       Union: 'Needs two shapes',
       Subtract: 'Needs two shapes',
