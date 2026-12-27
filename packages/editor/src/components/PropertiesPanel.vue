@@ -78,6 +78,8 @@ import {
 import EffectsSection from './EffectsSection.vue'
 import { sizePatchKeepingRatio } from '../editing/ratioLock.ts'
 import { useRatioLock } from '../composables/useRatioLock.ts'
+import { useRecentColours } from '../composables/useRecentColours.ts'
+import ColourSwatches from './ColourSwatches.vue'
 import EyedropperButton from './EyedropperButton.vue'
 import ExportSection from './ExportSection.vue'
 import FontPicker from './FontPicker.vue'
@@ -351,10 +353,17 @@ const updateOpacity = (event: Event): void => {
   if (Number.isFinite(percent)) update({ opacity: Math.min(1, Math.max(0, percent / PERCENT)) })
 }
 
+const { remember: rememberColour } = useRecentColours()
+
+const applyColour = (key: 'fill' | 'stroke', colour: string): void => {
+  update({ [key]: colour })
+  rememberColour(colour)
+}
+
 const updateColor = (key: 'fill' | 'stroke', event: Event): void => {
   const value = inputValue(event).trim()
   const color = value.startsWith('#') ? value : `#${value}`
-  if (HEX_COLOR.test(color)) update({ [key]: color.toLowerCase() })
+  if (HEX_COLOR.test(color)) applyColour(key, color.toLowerCase())
 }
 
 const showsLink = computed(() => (node.value ? canHaveLink(node.value.type) : false))
@@ -440,9 +449,10 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
               />
               <EyedropperButton
                 label="Pick fill colour from the screen"
-                @pick="update({ fill: $event })"
+                @pick="applyColour('fill', $event)"
               />
             </div>
+            <ColourSwatches v-if="node.fill" @pick="applyColour('fill', $event)" />
             <ContrastBadge v-if="node.type === 'text'" :node-id="node.id" />
             <Button
               v-if="node.fill && !node.gradient"
@@ -509,7 +519,7 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
               />
               <EyedropperButton
                 label="Pick stroke colour from the screen"
-                @pick="update({ stroke: $event })"
+                @pick="applyColour('stroke', $event)"
               />
               <Input
                 type="number"
@@ -520,6 +530,7 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                 @change="updateNumber('strokeWidth', $event, 0)"
               />
             </div>
+            <ColourSwatches v-if="node.stroke" @pick="applyColour('stroke', $event)" />
             <Select
               v-if="node.stroke && colourVariables.length > 0"
               :model-value="node.bindings?.stroke ?? NO_STYLE"
