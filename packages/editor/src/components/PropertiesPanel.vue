@@ -79,6 +79,7 @@ import {
   textWidthModeOf
 } from '../editing/textProperties.ts'
 import EffectsSection from './EffectsSection.vue'
+import GradientFill from './GradientFill.vue'
 import { sizePatchKeepingRatio } from '../editing/ratioLock.ts'
 import { useRatioLock } from '../composables/useRatioLock.ts'
 import { useRecentColours } from '../composables/useRecentColours.ts'
@@ -468,6 +469,7 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                 @pick="applyColour('fill', $event)"
               />
             </div>
+            <GradientFill :node="node" @update="update" />
             <ColourSwatches v-if="node.fill" @pick="applyColour('fill', $event)" />
             <ContrastBadge v-if="node.type === 'text'" :node-id="node.id" />
             <Button
