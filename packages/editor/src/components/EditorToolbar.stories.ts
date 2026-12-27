@@ -157,6 +157,7 @@ export const OutlineDrawsEveryShapeAsALineAndGoesBack: Story = {
     await expect(openDocument()).toEqual(before)
     await userEvent.click(button(/^Zoom/))
     await userEvent.click(await screen().findByRole('menuitemcheckbox', { name: 'Outline' }))
+    await gone('menu')
     await waitFor(() => expect(screen().queryByText('Outline: on')).toBeNull())
   }
 }
