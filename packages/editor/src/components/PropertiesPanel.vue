@@ -86,6 +86,7 @@ import ColourSwatches from './ColourSwatches.vue'
 import EyedropperButton from './EyedropperButton.vue'
 import FramePresetSelect from './FramePresetSelect.vue'
 import FillOpacityField from './FillOpacityField.vue'
+import SelectionPath from './SelectionPath.vue'
 import SharedStyleControls from './SharedStyleControls.vue'
 import ExportSection from './ExportSection.vue'
 import FontPicker from './FontPicker.vue'
@@ -385,6 +386,7 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
 <template>
   <section class="flex flex-col gap-2 p-2" aria-label="Properties">
     <template v-if="node">
+      <SelectionPath :node-id="node.id" :name="node.name || node.type" />
       <NodeRoleNotice :node-id="node.id" />
       <SidebarSection is-inset title="Position and size">
         <div class="flex flex-col gap-3 pb-1">

@@ -350,6 +350,9 @@ shadow.
   shared **Fill** and **Stroke** colours and **Opacity** presets. A colour field reads Mixed when the
   layers differ; typing or picking a colour sets it on every layer, keeping a see-through fill
   see-through. Each change is one undo step.
+- **Selection path:** for a layer inside a frame or group, the top of the properties panel names
+  the layers around it, outermost first. Each is a link: one tap selects it, so reaching the frame
+  around a small shape needs no hunting on the canvas.
 - **Align and distribute:** the row of buttons at the top of the **Position and size** section of
   the properties panel. With two or
   more layers selected, align moves them to the left, horizontal centre, right, top, vertical
