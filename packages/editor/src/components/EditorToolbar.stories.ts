@@ -2,7 +2,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, fn, spyOn, waitFor, within } from 'storybook/test'
 import { userEvent } from '../testing/userEvent.ts'
-import { drag, wheelAt } from '../testing/canvasGestures.ts'
+import { clickAt, drag, moveTo, wheelAt } from '../testing/canvasGestures.ts'
 import { drawRectangle, nodeOf, openDocument } from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
@@ -329,5 +329,44 @@ export const HistoryGoesBackInOrder: Story = {
     await drawRectangle({ x: 280, y: 290 }, { x: 380, y: 360 })
     await expect(button('Redo')).toBeDisabled()
     await expect(nodeOf(second)).toBeUndefined()
+  }
+}
+
+const apart = async (): Promise<{ first: string; second: string }> => {
+  await waitForCanvas(SAMPLES.scratch)
+  const first = await drawRectangle({ x: 40, y: 290 }, { x: 120, y: 340 })
+  const second = await drawRectangle({ x: 300, y: 290 }, { x: 380, y: 340 })
+  return { first, second }
+}
+
+export const MeasureGapsBetweenTwoSelectedLayers: Story = {
+  play: async () => {
+    const { first, second } = await apart()
+    storyStores().editor.select([first, second])
+    await waitFor(() => expect(overlayInk()).toBeGreaterThan(0))
+    const outlinesOnly = overlayInk()
+    await userEvent.click(button(/^Zoom/))
+    await userEvent.click(await screen().findByRole('menuitemcheckbox', { name: 'Measure gaps' }))
+    await gone('menu')
+    await waitFor(() => expect(overlayInk()).toBeGreaterThan(outlinesOnly))
+    await userEvent.click(button(/^Zoom/))
+    await userEvent.click(await screen().findByRole('menuitemcheckbox', { name: 'Measure gaps' }))
+    await gone('menu')
+    await waitFor(() => expect(overlayInk()).toBe(outlinesOnly))
+  }
+}
+
+export const HoldAltToMeasureToTheLayerPointedAt: Story = {
+  play: async () => {
+    const { first } = await apart()
+    await clickAt({ x: 80, y: 315 })
+    await expect(storyStores().editor.selection).toEqual([first])
+    await moveTo({ x: 340, y: 315 })
+    await waitFor(() => expect(overlayInk()).toBeGreaterThan(0))
+    const pointingOnly = overlayInk()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt', altKey: true }))
+    await waitFor(() => expect(overlayInk()).toBeGreaterThan(pointingOnly))
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt', altKey: false }))
+    await waitFor(() => expect(overlayInk()).toBe(pointingOnly))
   }
 }

@@ -28,6 +28,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   alignto: ['room', 'card-small', 'card-large', 'title'],
   frames: ['frame-banner', 'frame-card', 'frame-card-again', 'title'],
   present: ['slide-one', 'slide-two', 'slide-three', 'title'],
+  gaps: ['card', 'photo', 'panel', 'tag'],
   grid: ['card-wide', 'card-narrow', 'card-low', 'title'],
   snapping: ['anchor', 'mover', 'tall', 'title'],
   fillopacity: ['circle', 'box', 'title'],

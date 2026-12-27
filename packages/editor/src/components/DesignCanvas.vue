@@ -12,6 +12,10 @@ import { createCanvas2dRenderer } from '../rendering/canvas2dRenderer.ts'
 import { getGridLines } from '../editing/gridLines.ts'
 import { useGrid } from '../composables/useGrid.ts'
 import { drawGrid } from '../rendering/drawGrid.ts'
+import { drawGaps } from '../rendering/drawGaps.ts'
+import { getGapMeasures } from '../editing/gapTarget.ts'
+import { useAltKey, useMeasureGaps } from '../composables/useMeasureGaps.ts'
+import { worldToScreen } from '../editing/viewport.ts'
 import { useOutlineView } from '../composables/useOutlineView.ts'
 import { drawOverlay } from '../rendering/drawOverlay.ts'
 import { drawPresence } from '../rendering/drawPresence.ts'
@@ -123,6 +127,28 @@ const drawGridIfShown = (
   drawGrid(context, lines, size, readCssColor(canvas, '--foreground', '#000000'))
 }
 
+const gapMeasuring = useMeasureGaps()
+useAltKey()
+
+const drawGapsIfMeasuring = (
+  canvas: HTMLCanvasElement,
+  context: CanvasRenderingContext2D,
+  document: NonNullable<typeof interaction.shownDocument>
+): void => {
+  const gaps = getGapMeasures(
+    document,
+    editor.selection,
+    interaction.hoveredId,
+    gapMeasuring.altHeld.value,
+    gapMeasuring.alwaysMeasuring.value
+  ).map((gap) => ({
+    ...gap,
+    from: worldToScreen(editor.viewport, gap.from),
+    to: worldToScreen(editor.viewport, gap.to)
+  }))
+  drawGaps(context, gaps, readCssColor(canvas, '--guide', '#f24822'))
+}
+
 const drawMarks = (): void => {
   const canvas = overlayCanvas.value
   const context = canvas?.getContext('2d')
@@ -148,6 +174,7 @@ const drawMarks = (): void => {
     guides: interaction.guides,
     guideColor: readCssColor(canvas, '--guide', '#f24822')
   })
+  drawGapsIfMeasuring(canvas, context, document)
   drawPresence(context, document, editor.viewport, toRemoteMarks(files.presence, document))
 }
 

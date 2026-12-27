@@ -4,6 +4,7 @@ import {
   Grid3x3,
   Maximize,
   Percent,
+  Ruler,
   SquareDashed,
   Presentation,
   ZoomIn,
@@ -21,6 +22,7 @@ import {
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
 import { GRID_SIZES, useGrid } from '../composables/useGrid.ts'
+import { useMeasureGaps } from '../composables/useMeasureGaps.ts'
 import { useOutlineView } from '../composables/useOutlineView.ts'
 import { usePresent } from '../composables/usePresent.ts'
 import { useEditorStore } from '../stores/editor.ts'
@@ -33,6 +35,7 @@ const editor = useEditorStore()
 const grid = useGrid()
 const outlineView = useOutlineView()
 const { startPresenting } = usePresent()
+const { alwaysMeasuring } = useMeasureGaps()
 </script>
 
 <template>
@@ -92,5 +95,9 @@ const { startPresenting } = usePresent()
   <DropdownMenuCheckboxItem v-model="outlineView">
     <SquareDashed />
     Outline
+  </DropdownMenuCheckboxItem>
+  <DropdownMenuCheckboxItem v-model="alwaysMeasuring">
+    <Ruler />
+    Measure gaps
   </DropdownMenuCheckboxItem>
 </template>
