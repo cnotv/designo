@@ -74,6 +74,18 @@ const onDesignPages = computed(() =>
           </Tooltip>
         </template>
       </PageList>
+      <div
+        v-if="editor.components.length === 0"
+        class="flex flex-col items-start gap-2 px-2 py-3"
+        role="note"
+      >
+        <p class="text-muted-foreground text-xs">
+          No components yet. Make one from a frame, or add a page to design them on.
+        </p>
+        <Button variant="outline" size="sm" @click="editor.addComponentPage()">
+          <FilePlus /> Add a component page
+        </Button>
+      </div>
       <template v-if="onDesignPages.length > 0">
         <h3 class="text-muted-foreground px-2 pt-1 text-xs">On design pages</h3>
         <ComponentList :components="onDesignPages" />
