@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { DocumentSummary, FilesPage, FilesSort } from '@designo/storage'
-import { refDebounced } from '@vueuse/core'
+import { refDebounced, useLocalStorage } from '@vueuse/core'
 import type { AtsReport } from '@designo/ats'
 import {
   Check,
@@ -10,6 +10,8 @@ import {
   Github,
   Link,
   Pencil,
+  Pin,
+  PinOff,
   Plus,
   ScanSearch,
   Search,
@@ -64,6 +66,7 @@ import AiChatButton from './AiChatButton.vue'
 import { useAiChatStore } from '../stores/aiChat.ts'
 import { chatLink } from '../editing/fileLinks.ts'
 import { followInApp } from '../lib/inAppLink.ts'
+import { splitPinnedFiles, togglePinned } from '../editing/pinnedFiles.ts'
 import AtsReportList from './AtsReportList.vue'
 import ThemeMenu from './ThemeMenu.vue'
 
@@ -188,6 +191,21 @@ const scanChosenPdf = async (event: Event): Promise<void> => {
 }
 
 const total = computed(() => filesPage.value?.total ?? 0)
+
+// Pins are a habit of this browser, so they are kept here and not in the file.
+const pinnedIds = useLocalStorage<string[]>('designo.pinned-files', [])
+const groups = computed(() => {
+  const { pinned, rest } = splitPinnedFiles(
+    documentSummaries.value,
+    filesPage.value?.items ?? [],
+    pinnedIds.value,
+    debouncedQuery.value
+  )
+  return [
+    ...(pinned.length > 0 ? [{ label: 'Pinned', listLabel: 'Pinned files', items: pinned }] : []),
+    { label: 'All files', listLabel: 'File list', items: rest }
+  ]
+})
 const chat = useAiChatStore()
 const pageHref = window.location.href
 // The chat each listed file came from, looked up once per list rather than once per use.
@@ -326,102 +344,112 @@ const chatIdOfFile = computed(
       {{ debouncedQuery ? 'No file matches.' : 'No files yet.' }}
     </p>
 
-    <ul
-      class="grid grid-cols-2 gap-3 p-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4 sm:p-4"
-      aria-label="File list"
-    >
-      <li v-for="summary in filesPage?.items ?? []" :key="summary.id">
-        <Card class="gap-0 overflow-hidden py-0">
-          <button
-            type="button"
-            class="bg-canvas focus-visible:ring-ring relative block aspect-[4/3] w-full overflow-hidden outline-none focus-visible:ring-2"
-            :aria-label="`Open ${summary.name}`"
-            @click="openFile(summary.id)"
-          >
-            <img
-              v-if="files.thumbnailUrl(summary)"
-              :src="files.thumbnailUrl(summary)"
-              alt=""
-              loading="lazy"
-              class="absolute inset-0 size-full object-contain"
-            />
-          </button>
-          <CardContent class="flex items-start gap-1 px-3 py-2">
-            <div class="min-w-0 flex-1">
-              <Input
-                v-if="renamingId === summary.id"
-                ref="renameField"
-                v-model="draftName"
-                class="h-7 text-sm"
-                :aria-label="`Name of ${summary.name}`"
-                @keydown.enter="finishRename"
-                @keydown.escape="renamingId = undefined"
-                @blur="finishRename"
+    <template v-for="group in groups" :key="group.label">
+      <h2 v-if="groups.length > 1" class="text-muted-foreground px-4 pt-3 text-xs font-medium">
+        {{ group.label }}
+      </h2>
+      <ul
+        class="grid grid-cols-2 gap-3 p-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4 sm:p-4"
+        :aria-label="group.listLabel"
+      >
+        <li v-for="summary in group.items" :key="summary.id">
+          <Card class="gap-0 overflow-hidden py-0">
+            <button
+              type="button"
+              class="bg-canvas focus-visible:ring-ring relative block aspect-[4/3] w-full overflow-hidden outline-none focus-visible:ring-2"
+              :aria-label="`Open ${summary.name}`"
+              @click="openFile(summary.id)"
+            >
+              <img
+                v-if="files.thumbnailUrl(summary)"
+                :src="files.thumbnailUrl(summary)"
+                alt=""
+                loading="lazy"
+                class="absolute inset-0 size-full object-contain"
               />
-              <p v-else class="truncate text-sm font-medium" @dblclick="startRename(summary)">
-                {{ summary.name }}
-              </p>
-              <p class="text-muted-foreground truncate text-xs">{{ editedLabel(summary) }}</p>
-            </div>
-            <Tooltip v-if="chatIdOfFile.get(summary.id)">
-              <TooltipTrigger as-child>
-                <Button
-                  as="a"
-                  variant="ghost"
-                  size="icon-sm"
-                  class="shrink-0"
-                  :href="chatLink(pageHref, chatIdOfFile.get(summary.id))"
-                  :aria-label="`AI chat that made ${summary.name}`"
-                  @click="followInApp($event, () => route.openChat(chatIdOfFile.get(summary.id)))"
-                >
-                  <Sparkles />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>AI made this file: open the chat it came from</TooltipContent>
-            </Tooltip>
-            <!-- A menu rather than buttons that show on hover, which a touch screen never does. -->
-            <DropdownMenu v-if="renamingId !== summary.id">
-              <DropdownMenuTrigger as-child>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  class="-mr-1 shrink-0"
-                  :aria-label="
-                    copiedId === summary.id ? 'Link copied' : `Actions for ${summary.name}`
-                  "
-                >
-                  <Check v-if="copiedId === summary.id" />
-                  <Ellipsis v-else />
-                </Button>
-              </DropdownMenuTrigger>
-              <!-- Focus stays where an item put it: Rename has moved it to the name field. -->
-              <DropdownMenuContent align="end" @close-auto-focus.prevent>
-                <DropdownMenuItem @select="startRename(summary)">
-                  <Pencil />
-                  Rename
-                </DropdownMenuItem>
-                <DropdownMenuItem @select="files.duplicateFile(summary.id)">
-                  <Copy />
-                  Duplicate
-                </DropdownMenuItem>
-                <DropdownMenuItem @select="copyLink(summary.id)">
-                  <Link />
-                  Copy link
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  @select="fileToDelete = { id: summary.id, name: summary.name }"
-                >
-                  <Trash2 />
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </CardContent>
-        </Card>
-      </li>
-    </ul>
+            </button>
+            <CardContent class="flex items-start gap-1 px-3 py-2">
+              <div class="min-w-0 flex-1">
+                <Input
+                  v-if="renamingId === summary.id"
+                  ref="renameField"
+                  v-model="draftName"
+                  class="h-7 text-sm"
+                  :aria-label="`Name of ${summary.name}`"
+                  @keydown.enter="finishRename"
+                  @keydown.escape="renamingId = undefined"
+                  @blur="finishRename"
+                />
+                <p v-else class="truncate text-sm font-medium" @dblclick="startRename(summary)">
+                  {{ summary.name }}
+                </p>
+                <p class="text-muted-foreground truncate text-xs">{{ editedLabel(summary) }}</p>
+              </div>
+              <Tooltip v-if="chatIdOfFile.get(summary.id)">
+                <TooltipTrigger as-child>
+                  <Button
+                    as="a"
+                    variant="ghost"
+                    size="icon-sm"
+                    class="shrink-0"
+                    :href="chatLink(pageHref, chatIdOfFile.get(summary.id))"
+                    :aria-label="`AI chat that made ${summary.name}`"
+                    @click="followInApp($event, () => route.openChat(chatIdOfFile.get(summary.id)))"
+                  >
+                    <Sparkles />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>AI made this file: open the chat it came from</TooltipContent>
+              </Tooltip>
+              <!-- A menu rather than buttons that show on hover, which a touch screen never does. -->
+              <DropdownMenu v-if="renamingId !== summary.id">
+                <DropdownMenuTrigger as-child>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    class="-mr-1 shrink-0"
+                    :aria-label="
+                      copiedId === summary.id ? 'Link copied' : `Actions for ${summary.name}`
+                    "
+                  >
+                    <Check v-if="copiedId === summary.id" />
+                    <Ellipsis v-else />
+                  </Button>
+                </DropdownMenuTrigger>
+                <!-- Focus stays where an item put it: Rename has moved it to the name field. -->
+                <DropdownMenuContent align="end" @close-auto-focus.prevent>
+                  <DropdownMenuItem @select="pinnedIds = togglePinned(pinnedIds, summary.id)">
+                    <PinOff v-if="pinnedIds.includes(summary.id)" />
+                    <Pin v-else />
+                    {{ pinnedIds.includes(summary.id) ? 'Unpin' : 'Pin' }}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem @select="startRename(summary)">
+                    <Pencil />
+                    Rename
+                  </DropdownMenuItem>
+                  <DropdownMenuItem @select="files.duplicateFile(summary.id)">
+                    <Copy />
+                    Duplicate
+                  </DropdownMenuItem>
+                  <DropdownMenuItem @select="copyLink(summary.id)">
+                    <Link />
+                    Copy link
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    variant="destructive"
+                    @select="fileToDelete = { id: summary.id, name: summary.name }"
+                  >
+                    <Trash2 />
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </CardContent>
+          </Card>
+        </li>
+      </ul>
+    </template>
 
     <Pagination
       v-if="total > PAGE_SIZE"

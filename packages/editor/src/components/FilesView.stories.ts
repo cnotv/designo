@@ -41,6 +41,26 @@ const fromMenu = async (file: string, item: string): Promise<void> => {
 const dialogGone = (): Promise<void> =>
   waitFor(() => expect(screen().queryByRole('dialog')).toBeNull())
 
+const pinned = () => screen().queryByRole('list', { name: 'Pinned files' })
+
+export const PinAFileToKeepItAtTheTop: Story = {
+  play: async () => {
+    localStorage.removeItem('designo.pinned-files')
+    await loaded()
+    await expect(pinned()).toBeNull()
+    await fromMenu(SCRATCH, 'Pin')
+    const row = within(await screen().findByRole('list', { name: 'Pinned files' }))
+    await expect(row.getByRole('button', { name: `Open ${SCRATCH}` })).toBeVisible()
+    await expect(list().queryByRole('button', { name: `Open ${SCRATCH}` })).toBeNull()
+    await expect(JSON.parse(localStorage.getItem('designo.pinned-files') ?? '[]')).toHaveLength(1)
+    await userEvent.click(row.getByRole('button', { name: `Actions for ${SCRATCH}` }))
+    await userEvent.click(await screen().findByRole('menuitem', { name: 'Unpin' }))
+    await waitFor(() => expect(pinned()).toBeNull())
+    await expect(list().getByRole('button', { name: `Open ${SCRATCH}` })).toBeVisible()
+    localStorage.removeItem('designo.pinned-files')
+  }
+}
+
 export const OpenAFile: Story = {
   play: async () => {
     await loaded()

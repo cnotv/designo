@@ -4,6 +4,7 @@ import { createBackgroundOperation } from './background.ts'
 const NOTE_LINES = [
   'Go back to the files list with the Files row in the left panel, or Back.',
   'The list has its own bar: New file, Import PDF and Scan PDF.',
+  "Pin in a file's menu keeps it in a Pinned row at the top; Unpin returns it to its place.",
   'Its address is /files; this file is /files/file-5e81d3a4.'
 ]
 
