@@ -405,6 +405,8 @@ shadow.
   and a **Grid size** of 8, 16, 24 or 48 px. It is a view aid: it is remembered in the browser, is
   not in the file, never appears in an export, and is left out when the lines would be closer than
   4 px on screen.
+- **Select several files:** each file card has a checkbox on its picture, always shown. With files
+  ticked a bar shows **N selected** with **Duplicate**, **Delete** (which asks first) and **Clear**.
 - **Empty files list:** with no files, the list says **No files yet** and offers **Create your first
   file** and **Import a PDF**. A search that finds nothing still says **No file matches.**
 - **Pin files:** **Pin** in a file's menu on the Files list moves it to a **Pinned** row above the
