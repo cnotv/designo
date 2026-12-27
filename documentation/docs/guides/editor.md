@@ -384,6 +384,9 @@ shadow.
   and a **Grid size** of 8, 16, 24 or 48 px. It is a view aid: it is remembered in the browser, is
   not in the file, never appears in an export, and is left out when the lines would be closer than
   4 px on screen.
+- **Pin files:** **Pin** in a file's menu on the Files list moves it to a **Pinned** row above the
+  rest, and **Unpin** returns it to its place. Pins are kept in this browser, not in the file, and a
+  search narrows the Pinned row as it does the list.
 - **Select same fill:** the button under a layer's Fill selects every shown layer on the page with
   the same plain colour, so one edit changes them all. A layer with a gradient or no fill has none.
 - **Text layout:** a text layer's properties also hold its **Line height**, a multiple of the font
