@@ -25,6 +25,7 @@ import { createFramesDocument } from './framesDocument.ts'
 import { createGridDocument } from './gridDocument.ts'
 import { createOutlineDocument } from './outlineDocument.ts'
 import { createCopyAsDocument } from './copyAsDocument.ts'
+import { createPresentDocument } from './presentDocument.ts'
 import { createPaletteDocument } from './paletteDocument.ts'
 import { createRatioDocument } from './ratioDocument.ts'
 import { createSameFillDocument } from './sameFillDocument.ts'
@@ -96,7 +97,8 @@ const featureSamples = (): SampleSource[] => [
   },
   { prefix: 'outline', label: 'Outline', look: 'panel', document: createOutlineDocument() },
   { prefix: 'copyas', label: 'Copy as', look: 'panel', document: createCopyAsDocument() },
-  { prefix: 'frames', label: 'Export frames', look: 'panel', document: createFramesDocument() }
+  { prefix: 'frames', label: 'Export frames', look: 'panel', document: createFramesDocument() },
+  { prefix: 'present', label: 'Present', look: 'panel', document: createPresentDocument() }
 ]
 
 /**

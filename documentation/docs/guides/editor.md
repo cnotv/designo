@@ -409,6 +409,10 @@ shadow.
   ticked a bar shows **N selected** with **Duplicate**, **Delete** (which asks first) and **Clear**.
 - **Empty files list:** with no files, the list says **No files yet** and offers **Create your first
   file** and **Import a PDF**. A search that finds nothing still says **No file matches.**
+- **Present:** **Present** in the zoom menu, and the settings menu on a phone, shows the frames on the
+  page (or on every page in the all pages view) full screen, one at a time and with no panels. The
+  arrow keys, the arrow buttons or a swipe go to the next and previous frame; **Exit** or Esc
+  leaves. It reads the file and never changes it.
 - **Pin files:** **Pin** in a file's menu on the Files list moves it to a **Pinned** row above the
   rest, and **Unpin** returns it to its place. Pins are kept in this browser, not in the file, and a
   search narrows the Pinned row as it does the list.

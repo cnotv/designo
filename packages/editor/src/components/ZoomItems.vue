@@ -5,6 +5,7 @@ import {
   Maximize,
   Percent,
   SquareDashed,
+  Presentation,
   ZoomIn,
   ZoomOut
 } from 'lucide-vue-next'
@@ -21,6 +22,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { GRID_SIZES, useGrid } from '../composables/useGrid.ts'
 import { useOutlineView } from '../composables/useOutlineView.ts'
+import { usePresent } from '../composables/usePresent.ts'
 import { useEditorStore } from '../stores/editor.ts'
 
 // One step of Zoom in and Zoom out, so three steps double the view.
@@ -30,6 +32,7 @@ const ACTUAL_SIZE = 1
 const editor = useEditorStore()
 const grid = useGrid()
 const outlineView = useOutlineView()
+const { startPresenting } = usePresent()
 </script>
 
 <template>
@@ -55,6 +58,11 @@ const outlineView = useOutlineView()
     <Crosshair />
     Zoom to selection
     <DropdownMenuShortcut class="max-md:hidden">Shift 2</DropdownMenuShortcut>
+  </DropdownMenuItem>
+  <DropdownMenuSeparator />
+  <DropdownMenuItem @select="startPresenting">
+    <Presentation />
+    Present
   </DropdownMenuItem>
   <DropdownMenuSeparator />
   <DropdownMenuCheckboxItem v-model="grid.visible">
