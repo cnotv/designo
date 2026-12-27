@@ -8,6 +8,7 @@ import { createComponentsDocument } from './componentsDocument.ts'
 import { createCvDocument } from './cvDocument.ts'
 import { createFilesListDocument } from './filesListDocument.ts'
 import { createGameOverlayDocument } from './gameOverlayDocument.ts'
+import { createLockedLayersDocument } from './lockedLayersDocument.ts'
 import { mergeDocumentsAsPages, type SampleSource } from './mergeSamples.ts'
 import { createOpacityDocument } from './opacityDocument.ts'
 import { createStyleDocument } from './styleDocument.ts'
@@ -53,7 +54,13 @@ const featureSamples = (): SampleSource[] => [
   { prefix: 'opacity', label: 'Opacity', look: 'panel', document: createOpacityDocument() },
   { prefix: 'samefill', label: 'Same fill', look: 'panel', document: createSameFillDocument() },
   { prefix: 'style', label: 'Copy style', look: 'panel', document: createStyleDocument() },
-  { prefix: 'ratio', label: 'Lock proportions', look: 'panel', document: createRatioDocument() }
+  { prefix: 'ratio', label: 'Lock proportions', look: 'panel', document: createRatioDocument() },
+  {
+    prefix: 'locked',
+    label: 'Locked layers',
+    look: 'panel',
+    document: createLockedLayersDocument()
+  }
 ]
 
 /**
