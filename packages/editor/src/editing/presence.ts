@@ -34,16 +34,22 @@ export const toRemoteMarks = (
   }))
 
 /**
- * Places the pins of the open comments on the screen.
+ * Places the pins of the open or the resolved comments on the screen.
  * @param document - The shown page.
  * @param viewport - Pan and zoom.
- * @returns A pin per open comment whose node is on this page, numbered oldest first.
+ * @param status - Which comments to list; the open ones by default.
+ * @returns A pin per such comment whose node is on this page, numbered oldest first.
  */
-export const getCommentPins = (document: DesignDocument, viewport: Viewport): CommentPin[] =>
+export const getCommentPins = (
+  document: DesignDocument,
+  viewport: Viewport,
+  status: 'open' | 'resolved' = 'open'
+): CommentPin[] =>
   Object.values(document.comments ?? {})
     .filter(
       (comment) =>
-        !comment.resolved && (comment.nodeId === null || isOnShownPage(document, comment.nodeId))
+        Boolean(comment.resolved) === (status === 'resolved') &&
+        (comment.nodeId === null || isOnShownPage(document, comment.nodeId))
     )
     .toSorted((first, second) => first.createdAt.localeCompare(second.createdAt))
     .flatMap((comment, index) => {
