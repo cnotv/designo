@@ -378,6 +378,10 @@ shadow.
   and says **Text and pictures stay**.
 - **Copy link to layer:** the layer menu's Copy link to layer puts a link on the clipboard that opens the
   file on that layer's page with the layer selected, and a toast says it was copied.
+- **Tab through layers:** **Tab** selects the next layer and **Shift+Tab** the previous one, in the order
+  of the layers panel and into groups and frames, wrapping round at the ends. It works from the canvas
+  or the page; on a button or a field Tab still moves focus. The layer menu has **Select next layer**,
+  **Select previous layer** and **Select parent** for a touch screen.
 - **Alt-drag copy:** hold Alt while dragging layers to leave the originals where they are and move a
   copy instead; the copy is selected and the whole drag is one undo step. A drag that goes nowhere
   makes no copy.

@@ -3,6 +3,7 @@ import type { DesignDocument } from '@designo/core'
 import { createFlipOperations } from '../editing/flip.ts'
 import type { Editor } from './types.ts'
 import { useLayerLink } from './useLayerLink.ts'
+import { useLayerStepping } from './useLayerStepping.ts'
 import { useIsolation } from './useIsolation.ts'
 import { useSnapping } from './useSnapping.ts'
 import { useStyleClipboard } from './useStyleClipboard.ts'
@@ -31,11 +32,15 @@ export const useSelectionLook = (
   | 'snapEnabled'
   | 'toggleSnapping'
   | 'copyLayerLink'
+  | 'selectSteppedLayer'
+  | 'selectParentLayer'
+  | 'canSelectParentLayer'
 > => ({
   ...useStyleClipboard(document, selection, commit),
   ...useIsolation(document, selection),
   ...useSnapping(),
   ...useLayerLink(selection),
+  ...useLayerStepping(document, selection),
   flipSelection: (axis) => {
     if (document.value) commit(createFlipOperations(document.value, selection.value, axis))
   }

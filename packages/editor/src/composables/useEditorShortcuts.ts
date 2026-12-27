@@ -190,7 +190,20 @@ const handleOpacityKey = (editor: EditorStore, event: KeyboardEvent): boolean =>
   return true
 }
 
+// Tab steps through the layers only from the canvas or the page itself, so it still moves focus
+// between buttons and fields for someone using the keyboard to reach them.
+const handleTabKey = (editor: EditorStore, event: KeyboardEvent): boolean => {
+  const target = event.target
+  const onCanvas =
+    target === document.body ||
+    (target instanceof Element && target.closest('[data-testid="design-canvas"]') !== null)
+  if (event.key !== 'Tab' || event.altKey || !onCanvas) return false
+  editor.selectSteppedLayer(event.shiftKey ? 'previous' : 'next')
+  return true
+}
+
 const PLAIN_KEY_HANDLERS = [
+  handleTabKey,
   handlePathKey,
   handlePathEditKey,
   handleArrowKey,

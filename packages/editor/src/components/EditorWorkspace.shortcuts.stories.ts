@@ -592,3 +592,18 @@ export const PastingAnInstanceIntoAnotherFileDetachesIt: Story = {
     await expect(added.filter((child) => child.sourceId || child.bindings)).toEqual([])
   }
 }
+
+export const TabStepsThroughTheLayers: Story = {
+  play: async () => {
+    const { editor, back, front } = await setUp()
+    await userEvent.keyboard('{Escape}')
+    await expect(editor.selection).toEqual([])
+    // The panel lists the front layer first, so Tab goes from it towards the back.
+    await userEvent.keyboard('{Tab}')
+    await expect(editor.selection).toEqual([front])
+    await userEvent.keyboard('{Tab}')
+    await expect(editor.selection).toEqual([back])
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
+    await expect(editor.selection).toEqual([front])
+  }
+}

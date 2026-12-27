@@ -32,7 +32,7 @@ export const buildSample = (
           kind: 'create',
           id: layer.id,
           type: layer.type,
-          parentId: 'page',
+          parentId: layer.parentId ?? 'page',
           properties: layer.properties
         }) as const
     )
