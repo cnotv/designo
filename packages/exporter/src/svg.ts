@@ -2,6 +2,9 @@ import {
   getCornerRadii,
   getDisplayText,
   hasTextDecoration,
+  getStrokeDashPattern,
+  getStrokeOutlinePath,
+  hasSeparateStrokeOutline,
   getRoundedBoxPath,
   hasUniformCorners,
   DEFAULT_NODE_PROPERTIES,
@@ -199,7 +202,8 @@ const renderDefinitions = (node: DesignNode): string => {
 const paintAttributes = (node: DesignNode): string =>
   [
     `fill="${getFillGradient(node) ? `url(#${toGradientId(node.id)})` : node.fill === null ? 'none' : escapeXml(node.fill)}"`,
-    ...(node.stroke === null
+    // A dashed or off-centre stroke is its own element: see renderStrokeOverlay.
+    ...(node.stroke === null || hasSeparateStrokeOutline(node)
       ? []
       : [
           `stroke="${escapeXml(node.stroke)}"`,
@@ -208,6 +212,32 @@ const paintAttributes = (node: DesignNode): string =>
           ...(node.type === 'text' ? ['paint-order="stroke"', 'stroke-linejoin="round"'] : [])
         ])
   ].join(' ')
+
+// SVG strokes a shape on its own edge and cannot dash a rect's corners or put the line inside, so
+// the line is a path on the outline it is centred on, drawn over the shape's fill.
+const renderStrokeOverlay = (node: DesignNode): string => {
+  if (!hasSeparateStrokeOutline(node) || node.stroke === null) return ''
+  const dash = getStrokeDashPattern(node)
+  return `<path ${joinAttributes([
+    `d="${getStrokeOutlinePath(node)}"`,
+    'fill="none"',
+    `stroke="${escapeXml(node.stroke)}"`,
+    `stroke-width="${formatNumber(node.strokeWidth)}"`,
+    ...(dash.length > 0 ? [`stroke-dasharray="${dash.map(formatNumber).join(' ')}"`] : [])
+  ])}/>`
+}
+
+// The fill and the overlay share one group, which carries the opacity, filter and turn once.
+const renderWithStroke = (
+  node: DesignNode,
+  renderFill: (extraAttributes: readonly string[]) => string
+): string =>
+  hasSeparateStrokeOutline(node)
+    ? wrapInGroup(
+        presentationAttributes(node),
+        `${renderFill([paintAttributes(node)])}${renderStrokeOverlay(node)}`
+      )
+    : renderFill([paintAttributes(node), ...presentationAttributes(node)])
 
 const presentationAttributes = (node: DesignNode): string[] => {
   const center = centerOf(node)
@@ -249,14 +279,17 @@ const renderRectangleShape = (node: DesignNode, extraAttributes: readonly string
 
 const renderEllipse = (node: DesignNode): string => {
   const center = centerOf(node)
-  return `${renderDefinitions(node)}<ellipse ${joinAttributes([
-    `cx="${formatNumber(center.x)}"`,
-    `cy="${formatNumber(center.y)}"`,
-    `rx="${formatNumber(node.width / 2)}"`,
-    `ry="${formatNumber(node.height / 2)}"`,
-    paintAttributes(node),
-    ...presentationAttributes(node)
-  ])}/>`
+  return `${renderDefinitions(node)}${renderWithStroke(
+    node,
+    (extraAttributes) =>
+      `<ellipse ${joinAttributes([
+        `cx="${formatNumber(center.x)}"`,
+        `cy="${formatNumber(center.y)}"`,
+        `rx="${formatNumber(node.width / 2)}"`,
+        `ry="${formatNumber(node.height / 2)}"`,
+        ...extraAttributes
+      ])}/>`
+  )}`
 }
 
 // The outline is in the node's own space, so it is moved to the node's position; the turn sits on
@@ -472,7 +505,7 @@ const IMAGE_ASPECT_RATIO: Record<ImageFit, string> = {
 const renderImage = (node: DesignNode, options: SvgExportOptions): string => {
   const href = node.imageAsset === null ? undefined : options.getImageHref?.(node.imageAsset)
   if (href === undefined) {
-    return renderRectangleShape(node, [paintAttributes(node), ...presentationAttributes(node)])
+    return renderWithStroke(node, (extraAttributes) => renderRectangleShape(node, extraAttributes))
   }
   return `<image ${joinAttributes([
     `x="${formatNumber(node.x)}"`,
@@ -512,7 +545,7 @@ const renderFrame = (
 ): string => {
   const clipId = toClipId(node.id)
   const shadowFilter = castsFrameShadow(node) ? [`filter="url(#${toEffectsId(node.id)})"`] : []
-  const background = `${renderDefinitions(node)}${renderRectangleShape(node, [paintAttributes(node), ...shadowFilter])}`
+  const background = `${renderDefinitions(node)}${renderRectangleShape(node, [paintAttributes(node), ...shadowFilter])}${renderStrokeOverlay(node)}`
   const clip = `<clipPath id="${clipId}">${renderRectangleShape(node, [])}</clipPath>`
   if (node.clipContent === false)
     return wrapInGroup(
@@ -542,7 +575,7 @@ const renderNode = (
       wrapInGroup(presentationAttributes(node), renderChildren(document, node, region, options)),
     frame: () => renderFrame(document, node, region, options),
     rectangle: () =>
-      `${renderDefinitions(node)}${renderRectangleShape(node, [paintAttributes(node), ...presentationAttributes(node)])}`,
+      `${renderDefinitions(node)}${renderWithStroke(node, (extraAttributes) => renderRectangleShape(node, extraAttributes))}`,
     ellipse: () => renderEllipse(node),
     path: () => renderPath(node),
     text: () => `${renderDefinitions(node)}${renderText(node, options)}`,

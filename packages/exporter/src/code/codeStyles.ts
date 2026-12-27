@@ -4,6 +4,8 @@ import {
   getFillGradient,
   getSizing,
   hasTextDecoration,
+  getStrokeDashPattern,
+  getStrokeOffset,
   hasLayerEffects,
   hasShadow,
   type DesignNode,
@@ -123,12 +125,16 @@ const shape = (node: DesignNode): CssDeclaration[] => [
   ...when(node.type !== 'ellipse' && getCornerRadii(node).some((radius) => radius > 0), [
     ['border-radius', cornerRadiusValue(node)]
   ]),
-  // An outline pulled in by half its width is centred on the edge, as the canvas strokes it.
+  // An outline is pulled in by half its width to centre it on the edge, as the canvas strokes it,
+  // by all of it to sit inside, and not at all to sit outside. CSS cannot size a dash, only dash it.
   ...when(
     node.stroke !== null && node.strokeWidth > 0 && node.type !== 'path' && node.type !== 'text',
     [
-      ['outline', `${pixels(node.strokeWidth)} solid ${node.stroke ?? ''}`],
-      ['outline-offset', pixels(-node.strokeWidth / 2)]
+      [
+        'outline',
+        `${pixels(node.strokeWidth)} ${getStrokeDashPattern(node).length > 0 ? 'dashed' : 'solid'} ${node.stroke ?? ''}`
+      ],
+      ['outline-offset', pixels(-node.strokeWidth / 2 + getStrokeOffset(node))]
     ]
   ),
   // Frames clip their children.

@@ -4,6 +4,9 @@ import {
   getDisplayText,
   getTextDecorationRects,
   getCornerRadii,
+  getStrokeDashPattern,
+  getStrokeOutlinePath,
+  hasSeparateStrokeOutline,
   getRoundedBoxPath,
   hasUniformCorners,
   getFillGradient,
@@ -261,8 +264,12 @@ const paintStroke = (context: ExportContext, node: DesignNode, opacity: number):
   const { pdf } = context
   const { color, alpha } = parseContextPaint(context, node.stroke)
   setGraphicsState(context, opacity * alpha, hasLayerEffects(node) ? node.blendMode : 'normal')
-  traceShape(context, node)
+  const dash = getStrokeDashPattern(node)
+  if (hasSeparateStrokeOutline(node)) pdf.path(getStrokeOutlinePath(node))
+  else traceShape(context, node)
+  if (dash.length > 0) pdf.dash(dash[0] ?? 0, { space: dash[1] ?? 0 })
   pdf.lineWidth(node.strokeWidth).stroke(color)
+  if (dash.length > 0) pdf.undash()
 }
 
 // Each line of a laid-out text lists glyphs with the character they stand for. The PDF is given

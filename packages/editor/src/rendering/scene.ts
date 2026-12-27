@@ -4,6 +4,7 @@ import {
   getEffectReach,
   getFillGradient,
   getPaintOrder,
+  getStrokeOffset,
   hasLayerEffects,
   hasShadow,
   type DesignDocument,
@@ -217,8 +218,9 @@ const shapeInstance = (node: DesignNode, rampRowOf: RampRowOf): number[] => {
     halfWidth,
     halfHeight,
     (node.rotation * Math.PI) / HALF_TURN_DEGREES,
-    // Unused: the four corner radii are the last fields, so a corner can differ.
-    0,
+    // The stroke's centre line, out from the edge when positive. The four corner radii are the
+    // last fields, so a corner can differ.
+    getStrokeOffset(node),
     node.type === 'ellipse' ? 1 : 0,
     strokeWidth,
     node.opacity,
@@ -231,7 +233,7 @@ const shapeInstance = (node: DesignNode, rampRowOf: RampRowOf): number[] => {
 
 /**
  * Packs shapes into the instance buffer the WebGL2 shape shader reads: centre, half size,
- * rotation in radians, corner radius, kind (0 box, 1 ellipse), stroke width, opacity, fill and
+ * rotation in radians, stroke offset, kind (0 box, 1 ellipse), stroke width, opacity, fill and
  * stroke colour, then blur, gradient kind, angle and ramp row, shadow offset and blur, blend mode
  * index, shadow colour, and the four corner radii.
  * @param nodes - The shapes, back to front.

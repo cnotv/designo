@@ -21,6 +21,7 @@ import { createAddAutoLayoutDocument } from './addAutoLayoutDocument.ts'
 import { createClipContentDocument } from './clipContentDocument.ts'
 import { createMissingFontDocument } from './missingFontDocument.ts'
 import { createTextDecorationDocument } from './textDecorationDocument.ts'
+import { createStrokeStyleDocument } from './strokeStyleDocument.ts'
 import { createCornerRadiiDocument } from './cornerRadiiDocument.ts'
 import { createLayerGapDocument } from './layerGapDocument.ts'
 import { createLayerLinkDocument } from './layerLinkDocument.ts'
@@ -119,6 +120,12 @@ const featureSamples = (): SampleSource[] => [
     document: createTextDecorationDocument()
   },
   { prefix: 'corners', label: 'Each corner', look: 'panel', document: createCornerRadiiDocument() },
+  {
+    prefix: 'strokestyle',
+    label: 'Stroke style',
+    look: 'panel',
+    document: createStrokeStyleDocument()
+  },
   { prefix: 'layergap', label: 'Layer gap', look: 'panel', document: createLayerGapDocument() },
   { prefix: 'layerlink', label: 'Layer link', look: 'panel', document: createLayerLinkDocument() },
   { prefix: 'isolate', label: 'Isolate', look: 'panel', document: createIsolateDocument() },

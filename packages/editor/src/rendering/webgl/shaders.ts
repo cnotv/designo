@@ -33,6 +33,7 @@ out vec2 v_halfSize;
 out vec4 v_radii;
 out float v_kind;
 out float v_strokeWidth;
+out float v_strokeOffset;
 out float v_opacity;
 out vec4 v_fill;
 out vec4 v_stroke;
@@ -51,12 +52,14 @@ void main() {
   vec2 halfSize = a_centerAndHalfSize.zw;
   float strokeWidth = a_rotationRadiusKindStroke.w;
   // Room for the outer half of the stroke, the soft edges and two CSS pixels of anti-aliasing.
-  float padding = strokeWidth * 0.5 + 2.0 / u_viewport.z + effectReach();
+  float strokeOffset = a_rotationRadiusKindStroke.y;
+  float padding = strokeWidth * 0.5 + max(strokeOffset, 0.0) + 2.0 / u_viewport.z + effectReach();
   v_local = a_corner * (halfSize + padding);
   v_halfSize = halfSize;
   v_radii = a_cornerRadii;
   v_kind = a_rotationRadiusKindStroke.z;
   v_strokeWidth = strokeWidth;
+  v_strokeOffset = strokeOffset;
   v_opacity = a_opacity;
   v_fill = a_fill;
   v_stroke = a_stroke;
@@ -75,6 +78,7 @@ in vec2 v_halfSize;
 in vec4 v_radii;
 in float v_kind;
 in float v_strokeWidth;
+in float v_strokeOffset;
 in float v_opacity;
 in vec4 v_fill;
 in vec4 v_stroke;
@@ -173,7 +177,7 @@ void main() {
     return;
   }
   float strokeCoverage = v_strokeWidth > 0.0
-    ? coverage(abs(distance) - v_strokeWidth * 0.5, deviation, pixel)
+    ? coverage(abs(distance - v_strokeOffset) - v_strokeWidth * 0.5, deviation, pixel)
     : 0.0;
   vec4 fill = fillColor(v_local);
   // Canvas 2D paints the fill, then the stroke over it, each faded by the opacity.

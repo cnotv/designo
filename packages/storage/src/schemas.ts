@@ -154,6 +154,8 @@ const pathDataSchema = z
     'Paths only: the outline as SVG path data (M, L, H, V, C, S, Q, T, A, Z), with 0,0 at the top left of the node box. Create a path from outlines with the boolean tool, or draw one point by point.'
   )
 
+const strokeDashSchema = z.tuple([z.number().positive(), z.number().positive()])
+
 const cornerRadiiSchema = z.tuple([
   z.number().min(0),
   z.number().min(0),
@@ -188,6 +190,16 @@ export const nodePatchSchema = z
     shadow: shadowSchema,
     stroke: colorSchema,
     strokeWidth: z.number().min(0),
+    strokePosition: z
+      .enum(['inside', 'centre', 'outside'])
+      .describe(
+        'Rectangles, frames, images and ellipses: where the stroke sits on the edge. Default centre.'
+      ),
+    strokeDash: strokeDashSchema
+      .nullable()
+      .describe(
+        'The length of a dash and of the gap after it, which makes the stroke a dashed line; null returns it to solid.'
+      ),
     cornerRadius: z.number().min(0),
     cornerRadii: cornerRadiiSchema
       .nullable()
@@ -448,6 +460,8 @@ const storedNodeSchema = nodePatchSchema
     underline: z.boolean().optional(),
     strikethrough: z.boolean().optional(),
     textCase: z.enum(['none', 'uppercase', 'lowercase', 'capitalize']).optional(),
+    strokePosition: z.enum(['inside', 'centre', 'outside']).optional(),
+    strokeDash: strokeDashSchema.nullable().optional(),
     spans: textSpansSchema.default([]),
     listStyle: z.enum(LIST_STYLES).default(DEFAULT_NODE_PROPERTIES.listStyle),
     listIndent: z
