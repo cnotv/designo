@@ -25,6 +25,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   isolate: ['backdrop', 'photo', 'circle', 'title'],
   contrast: ['quiet', 'large', 'clear', 'title'],
   alignto: ['room', 'card-small', 'card-large', 'title'],
+  frames: ['frame-banner', 'frame-card', 'frame-card-again', 'title'],
   grid: ['card-wide', 'card-narrow', 'card-low', 'title'],
   snapping: ['anchor', 'mover', 'tall', 'title'],
   fillopacity: ['circle', 'box', 'title'],

@@ -1,4 +1,4 @@
-import type { DesignDocument } from '@designo/core'
+import { getChildren, type DesignDocument } from '@designo/core'
 import { CODE_TARGETS, type CodeTarget } from '@designo/exporter'
 import type { ExportFormat, PixelSize } from './types.ts'
 
@@ -104,3 +104,36 @@ export const getRasterSize = (size: PixelSize, scale: number): PixelSize => {
     height: Math.max(1, Math.round(size.height * requested * fit))
   }
 }
+
+/**
+ * Lists the frames that sit directly on pages: the artboards a whole page or file exports as
+ * files of their own.
+ * @param document - The document.
+ * @param pageIds - The pages to take frames from.
+ * @returns Each frame's id and the file name stem it is saved under, made unique within the batch.
+ */
+export const getFrameExportTargets = (
+  document: DesignDocument,
+  pageIds: readonly string[]
+): { id: string; fileName: string }[] => {
+  const frames = pageIds.flatMap((pageId) =>
+    getChildren(document, pageId).filter((node) => node.type === 'frame')
+  )
+  return frames.map((frame, position) => {
+    const stem = sanitizeFileName(frame.name)
+    const earlier = frames
+      .slice(0, position)
+      .filter((other) => sanitizeFileName(other.name) === stem).length
+    return { id: frame.id, fileName: earlier === 0 ? stem : `${stem} ${earlier + 1}` }
+  })
+}
+
+/**
+ * The pages whose frames an export of every frame covers: the page on show, or every page in the
+ * all pages view, where the root holds the pages.
+ * @param document - The document on show.
+ * @param isAllPages - Whether the all pages view shows.
+ * @returns The page ids.
+ */
+export const getFramePageIds = (document: DesignDocument, isAllPages: boolean): string[] =>
+  isAllPages ? getChildren(document, document.rootId).map((page) => page.id) : [document.rootId]

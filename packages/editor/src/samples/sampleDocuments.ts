@@ -21,6 +21,7 @@ import { createLayerLinkDocument } from './layerLinkDocument.ts'
 import { createAltDragDocument } from './altDragDocument.ts'
 import { createContrastDocument } from './contrastDocument.ts'
 import { createAlignToDocument } from './alignToDocument.ts'
+import { createFramesDocument } from './framesDocument.ts'
 import { createGridDocument } from './gridDocument.ts'
 import { createOutlineDocument } from './outlineDocument.ts'
 import { createCopyAsDocument } from './copyAsDocument.ts'
@@ -94,7 +95,8 @@ const featureSamples = (): SampleSource[] => [
     document: createFillOpacityDocument()
   },
   { prefix: 'outline', label: 'Outline', look: 'panel', document: createOutlineDocument() },
-  { prefix: 'copyas', label: 'Copy as', look: 'panel', document: createCopyAsDocument() }
+  { prefix: 'copyas', label: 'Copy as', look: 'panel', document: createCopyAsDocument() },
+  { prefix: 'frames', label: 'Export frames', look: 'panel', document: createFramesDocument() }
 ]
 
 /**

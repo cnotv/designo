@@ -4,6 +4,8 @@ import {
   clampExportScale,
   getCodeMediaType,
   getExportTargetIds,
+  getFramePageIds,
+  getFrameExportTargets,
   getRasterSize,
   isCodeFormat,
   MAX_RASTER_SIDE,
@@ -90,5 +92,34 @@ describe('code formats', () => {
     expect(getCodeMediaType('CodeCard.jsx')).toBe('text/javascript;charset=utf-8')
     expect(getCodeMediaType('styles.css')).toBe('text/css;charset=utf-8')
     expect(getCodeMediaType('README')).toBe('text/plain;charset=utf-8')
+  })
+})
+
+describe('every frame', () => {
+  const named = (id: string, name: string, type: 'frame' | 'rectangle' = 'frame') =>
+    [
+      { kind: 'create', id, type, parentId: 'page' },
+      { kind: 'update', id, patch: { name } }
+    ] as const
+  const document = unwrap(
+    applyOperations(createDocument('doc', 'Doc', 'page'), [
+      ...named('a', 'Card'),
+      ...named('b', 'Card'),
+      ...named('c', 'Home / Hero'),
+      ...named('d', 'Loose box', 'rectangle')
+    ])
+  )
+
+  it('lists the frames of the pages, not other layers, named after themselves', () => {
+    expect(getFrameExportTargets(document, ['page'])).toEqual([
+      { id: 'a', fileName: 'Card' },
+      { id: 'b', fileName: 'Card 2' },
+      { id: 'c', fileName: 'Home - Hero' }
+    ])
+  })
+
+  it('takes the page on show, or the pages of the all pages view', () => {
+    expect(getFramePageIds(document, false)).toEqual(['page'])
+    expect(getFramePageIds({ ...document, rootId: 'page' }, true)).toEqual(['a', 'b', 'c', 'd'])
   })
 })

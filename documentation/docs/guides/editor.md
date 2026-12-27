@@ -772,6 +772,10 @@ exports at once with the format and scale chosen there, so a design is one click
 
 - **What it exports:** each selected layer, one file apiece, or the whole page when nothing is
   selected. A layer is drawn with everything inside it.
+- **All frames:** with nothing selected and SVG or PNG chosen, **All frames (N) as ZIP** downloads
+  one `frames.zip` holding a file for each frame that sits directly on a page, named after the frame
+  (a repeated name gets 2, 3 and so on). On a page it takes that page's frames; in the all pages view
+  it takes every page's. Code and PDF formats have no such button.
 - **SVG:** a vector file named `<layer name>.svg`. Text is plain SVG text, so it may differ from
   the canvas where fonts differ. It follows a text layer's alignment and line height, but never
   wraps: a fixed-width layer is drawn line by line as written.
