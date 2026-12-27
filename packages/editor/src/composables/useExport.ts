@@ -9,13 +9,21 @@ import { loadTextLayout, toTextLayoutRequest } from '@designo/text'
 import { ref, watch } from 'vue'
 import type { AtsReport } from '@designo/ats'
 import { checkPdfFileAts, loadAts } from './atsCheck.ts'
-import { downloadBlob, loadDocumentImages, rasterizeSvg, renderExport } from './exportRendering.ts'
+import {
+  downloadBlob,
+  exportFramesZip,
+  loadDocumentImages,
+  rasterizeSvg,
+  renderExport
+} from './exportRendering.ts'
 import { useFrameExport } from './useFrameExport.ts'
 import { usePdfImport } from './usePdfImport.ts'
 import {
   buildExportFileName,
   getCodeMediaType,
+  getExportScales,
   getExportTargetIds,
+  sanitizeFileName,
   isCodeFormat
 } from '../editing/export.ts'
 import type { ExportSettings } from '../editing/types.ts'
@@ -26,6 +34,7 @@ import type { AtsModule, ExportController } from './types.ts'
 const DEFAULT_SETTINGS: ExportSettings = {
   format: 'svg',
   scale: 2,
+  extraScales: [],
   trimMarks: false,
   colorSpace: 'rgb'
 }
@@ -167,9 +176,25 @@ export const useExport = (editor: EditorStore): ExportController => {
         )
         return
       }
+      const targetIds = getExportTargetIds(currentDocument, editor.selection)
+      if (getExportScales(settings.value).length > 1 && settings.value.format === 'png') {
+        // Several files from one click arrive as one ZIP, since browsers drop a burst of downloads.
+        downloadBlob(
+          await exportFramesZip(
+            currentDocument,
+            targetIds.map((id) => ({
+              id,
+              fileName: sanitizeFileName(currentDocument.nodes[id]?.name ?? 'export')
+            })),
+            settings.value
+          ),
+          'export.zip'
+        )
+        return
+      }
       const { getImageHref } = await loadDocumentImages(currentDocument)
       // One after another, because browsers drop downloads started in the same instant.
-      await getExportTargetIds(currentDocument, editor.selection).reduce(
+      await targetIds.reduce(
         (previous, nodeId) =>
           previous.then(() => exportNode(settings.value, currentDocument, nodeId, getImageHref)),
         Promise.resolve()

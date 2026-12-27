@@ -7,6 +7,7 @@ import {
 import type { DesignDocument } from '@designo/core'
 import type { ExportSettings, ZipEntry } from '../editing/types.ts'
 import { getRasterSize } from '../editing/export.ts'
+import { getExportScales } from '../editing/export.ts'
 import { createZip } from '../editing/zip.ts'
 import { loadPictureBlob } from '../rendering/imageCache.ts'
 import { loadImage } from '../rendering/loadImage.ts'
@@ -100,9 +101,9 @@ export const loadDocumentImages = async (
 }
 
 /**
- * Draws each frame in the chosen image format and packs the files into one ZIP.
+ * Draws each layer in the chosen image format, at each chosen size, and packs the files into one ZIP.
  * @param exportedDocument - The document with its masters resolved.
- * @param targets - The frames and the file names to give them, without extension.
+ * @param targets - The layers and the file names to give them, without extension.
  * @param settings - The export settings: SVG or PNG, and the PNG scale.
  * @returns The ZIP.
  */
@@ -113,13 +114,16 @@ export const exportFramesZip = async (
 ): Promise<Blob> => {
   const { getImageHref } = await loadDocumentImages(exportedDocument)
   const isPng = settings.format === 'png'
+  const jobs = targets.flatMap((target) =>
+    getExportScales(settings).map((scale) => ({ target, scale }))
+  )
   // One after another: each PNG is a canvas, and many at once would hold them all in memory.
-  const entries = await targets.reduce<Promise<ZipEntry[]>>(
-    (previous, target) =>
+  const entries = await jobs.reduce<Promise<ZipEntry[]>>(
+    (previous, { target, scale }) =>
       previous.then(async (done) => {
         const svg = exportNodeToSvg(exportedDocument, target.id, { getImageHref })
-        const blob = await renderExport(svg, settings)
-        const name = isPng ? `${target.fileName}@${settings.scale}x.png` : `${target.fileName}.svg`
+        const blob = await renderExport(svg, { ...settings, scale })
+        const name = isPng ? `${target.fileName}@${scale}x.png` : `${target.fileName}.svg`
         return [...done, { name, bytes: new Uint8Array(await blob.arrayBuffer()) }]
       }),
     Promise.resolve([])

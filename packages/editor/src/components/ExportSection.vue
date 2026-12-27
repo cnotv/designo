@@ -19,6 +19,7 @@ import { useExportStore } from '../stores/export.ts'
 import {
   clampExportScale,
   EXPORT_SCALES,
+  getExportScales,
   getExportTargetIds,
   isCodeFormat
 } from '../editing/export.ts'
@@ -124,6 +125,15 @@ const setColorSpace = (value: AcceptableValue): void => {
 const setScale = (value: AcceptableValue): void => {
   settings.value = { ...settings.value, scale: clampExportScale(Number(value)) }
 }
+const setExtraScale = (scale: number, isOn: boolean): void => {
+  const others = settings.value.extraScales.filter((extra) => extra !== scale)
+  settings.value = { ...settings.value, extraScales: isOn ? [...others, scale] : others }
+}
+const fileCount = computed(
+  () =>
+    getExportScales(settings.value).length *
+    (editor.document ? getExportTargetIds(editor.document, editor.selection).length : 1)
+)
 </script>
 
 <template>
@@ -159,6 +169,21 @@ const setScale = (value: AcceptableValue): void => {
               </SelectItem>
             </SelectContent>
           </Select>
+        </div>
+      </div>
+      <div v-if="settings.format === 'png'" class="flex items-center gap-3">
+        <span class="text-muted-foreground">Also at</span>
+        <div
+          v-for="scale in EXPORT_SCALES.filter((option) => option !== settings.scale)"
+          :key="scale"
+          class="flex min-h-8 items-center gap-1.5"
+        >
+          <Checkbox
+            :id="`export-extra-${scale}`"
+            :model-value="settings.extraScales.includes(scale)"
+            @update:model-value="setExtraScale(scale, $event === true)"
+          />
+          <Label :for="`export-extra-${scale}`">{{ scale }}x</Label>
         </div>
       </div>
       <div v-if="settings.format === 'pdf' && editor.document" class="flex flex-col gap-2">
@@ -267,7 +292,12 @@ const setScale = (value: AcceptableValue): void => {
         <AtsReportList v-if="atsReport" :report="atsReport" :document="editor.document" />
       </div>
       <Button size="sm" :disabled="isExporting || !editor.document" @click="exporter.run">
-        <Download /> Export {{ settings.format.toUpperCase() }}
+        <Download />
+        {{
+          settings.format === 'png' && fileCount > 1
+            ? `Export ${fileCount} files`
+            : `Export ${settings.format.toUpperCase()}`
+        }}
       </Button>
       <p class="text-muted-foreground">{{ targetLabel }}</p>
       <Button

@@ -71,6 +71,29 @@ export const Scale: Story = {
   }
 }
 
+// One click, three sizes: the files come as one ZIP and the button counts them.
+export const SeveralSizesInOneZip: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    await chooseOption('Format', 'PNG')
+    await chooseOption('Scale', '1x')
+    await userEvent.click(properties().getByRole('checkbox', { name: '2x' }))
+    await userEvent.click(properties().getByRole('checkbox', { name: '3x' }))
+    const download = spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const created = spyOn(URL, 'createObjectURL')
+    await userEvent.click(properties().getByRole('button', { name: 'Export 3 files' }))
+    await waitFor(() => expect(download).toHaveBeenCalled(), { timeout: 15_000 })
+    const [link] = download.mock.contexts
+    expect(link instanceof HTMLAnchorElement ? link.download : '').toBe('export.zip')
+    // The pictures are drawn through object URLs too, so the ZIP is the last one made.
+    const blob = created.mock.calls.at(-1)?.[0]
+    const text = blob instanceof Blob ? new TextDecoder().decode(await blob.arrayBuffer()) : ''
+    ;['@1x.png', '@2x.png', '@3x.png'].forEach((suffix) => expect(text).toContain(suffix))
+    download.mockRestore()
+    created.mockRestore()
+  }
+}
+
 const openPdf = async (): Promise<void> => {
   await waitForCanvas(SAMPLES.scratch)
   await chooseOption('Format', 'PDF')
