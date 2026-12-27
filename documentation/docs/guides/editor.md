@@ -368,6 +368,10 @@ shadow.
 - **Isolate:** Isolate in the layer menu draws every layer outside the chosen one faintly, and a
   banner names it with an **Exit** button; Escape also leaves it. It changes only the view: nothing
   is hidden in the file, it is not an undo step, and it ends when the page is reloaded.
+- **Contrast badge:** a text layer's Fill shows the contrast ratio against the nearest fill behind
+  it (white when there is none) and whether it passes WCAG AA, 4.5 for normal text and 3 for large
+  text (24px, or 18.66px and bold). A failing colour offers the nearest colour that passes, which
+  one click applies. Transparency in a colour is ignored.
 - **Select same fill:** the button under a layer's Fill selects every shown layer on the page with
   the same plain colour, so one edit changes them all. A layer with a gradient or no fill has none.
 - **Text layout:** a text layer's properties also hold its **Line height**, a multiple of the font

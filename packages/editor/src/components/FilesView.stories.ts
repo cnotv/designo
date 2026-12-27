@@ -32,7 +32,8 @@ const loaded = (): Promise<void> =>
   waitFor(() => expect(listed().length).toBeGreaterThan(1), { timeout: 10_000 })
 
 const fromMenu = async (file: string, item: string): Promise<void> => {
-  await userEvent.click(list().getByRole('button', { name: `Actions for ${file}` }))
+  // The list is paged and its search is debounced, so the file may arrive a moment later.
+  await userEvent.click(await list().findByRole('button', { name: `Actions for ${file}` }))
   await userEvent.click(await screen().findByRole('menuitem', { name: item }))
   await waitFor(() => expect(screen().queryByRole('menu')).toBeNull())
 }

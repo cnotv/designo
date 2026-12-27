@@ -14,6 +14,7 @@ import { createOpacityDocument } from './opacityDocument.ts'
 import { createStyleDocument } from './styleDocument.ts'
 import { createFlipDocument } from './flipDocument.ts'
 import { createIsolateDocument } from './isolateDocument.ts'
+import { createContrastDocument } from './contrastDocument.ts'
 import { createPaletteDocument } from './paletteDocument.ts'
 import { createRatioDocument } from './ratioDocument.ts'
 import { createSameFillDocument } from './sameFillDocument.ts'
@@ -64,7 +65,8 @@ const featureSamples = (): SampleSource[] => [
     document: createLockedLayersDocument()
   },
   { prefix: 'flip', label: 'Flip', look: 'panel', document: createFlipDocument() },
-  { prefix: 'isolate', label: 'Isolate', look: 'panel', document: createIsolateDocument() }
+  { prefix: 'isolate', label: 'Isolate', look: 'panel', document: createIsolateDocument() },
+  { prefix: 'contrast', label: 'Contrast', look: 'panel', document: createContrastDocument() }
 ]
 
 /**
