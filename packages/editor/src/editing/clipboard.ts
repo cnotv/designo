@@ -77,6 +77,31 @@ const resolveParent = (document: DesignDocument, wantedParentId: string | null):
   return parent && CONTAINER_TYPES.includes(parent.type) ? parent.id : document.rootId
 }
 
+const copyIntoParents = (
+  document: DesignDocument,
+  content: ClipboardContent,
+  offset: number,
+  createId: NodeIdFactory,
+  parentOfRoot: (node: DesignNode) => string
+): CreatedNodes => {
+  const newIds = new Map(content.nodes.map((node) => [node.id, createId(node.type)]))
+  const operations = content.nodes.flatMap((node) => {
+    const isRoot = content.rootIds.includes(node.id)
+    const parentId = isRoot
+      ? parentOfRoot(node)
+      : (newIds.get(node.parentId ?? '') ?? document.rootId)
+    return cloneNode(
+      withKnownLinks(document, node),
+      newIds.get(node.id) ?? node.id,
+      parentId,
+      isRoot,
+      offset
+    )
+  })
+  const rootIds = content.rootIds.flatMap((rootId) => newIds.get(rootId) ?? [])
+  return { operations, rootIds }
+}
+
 /**
  * Builds the creates that place copies of clipboard nodes, with new ids. Coordinates are
  * absolute, so each copy and everything in it shifts by the offset.
@@ -91,23 +116,32 @@ export const createCopyOperations = (
   content: ClipboardContent,
   offset: number,
   createId: NodeIdFactory
-): CreatedNodes => {
-  const newIds = new Map(content.nodes.map((node) => [node.id, createId(node.type)]))
-  const operations = content.nodes.flatMap((node) => {
-    const isRoot = content.rootIds.includes(node.id)
-    const parentId = isRoot
-      ? resolveParent(document, node.parentId)
-      : (newIds.get(node.parentId ?? '') ?? document.rootId)
-    return cloneNode(
-      withKnownLinks(document, node),
-      newIds.get(node.id) ?? node.id,
-      parentId,
-      isRoot,
-      offset
-    )
-  })
-  const rootIds = content.rootIds.flatMap((rootId) => newIds.get(rootId) ?? [])
-  return { operations, rootIds }
+): CreatedNodes =>
+  copyIntoParents(document, content, offset, createId, (node) =>
+    resolveParent(document, node.parentId)
+  )
+
+/**
+ * Builds the creates that copy everything on a page onto another page, in place.
+ * @param document - The document.
+ * @param fromPageId - The page to copy.
+ * @param toPageId - The page the copies go on.
+ * @param createId - Makes a new id for a node type.
+ * @returns The creates; none for an empty page.
+ */
+export const createPageContentCopyOperations = (
+  document: DesignDocument,
+  fromPageId: string,
+  toPageId: string,
+  createId: NodeIdFactory
+): DesignOperation[] => {
+  const content = copySubtrees(
+    document,
+    Object.values(document.nodes)
+      .filter((node) => node.parentId === fromPageId)
+      .map((node) => node.id)
+  )
+  return content ? copyIntoParents(document, content, 0, createId, () => toPageId).operations : []
 }
 
 /**

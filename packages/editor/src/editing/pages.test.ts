@@ -1,5 +1,6 @@
 import {
   applyOperations,
+  getPageNodes,
   createDocument,
   type DesignDocument,
   type OperationResult
@@ -7,6 +8,7 @@ import {
 import { describe, expect, it } from 'vitest'
 import {
   createAddComponentPageOperations,
+  createDuplicatePageOperations,
   initialPageView,
   resolveActivePageId,
   resolveSharedPageId,
@@ -58,5 +60,36 @@ describe('active page', () => {
     const shown = showPage(three, 'c')
     expect(shown.rootId).toBe('c')
     expect(shown.nodes).toBe(three.nodes)
+  })
+})
+
+describe('duplicate a page', () => {
+  const withContent = unwrap(
+    applyOperations(three, [
+      { kind: 'create', id: 'f', type: 'frame', parentId: 'a', properties: { x: 5, y: 6 } },
+      { kind: 'create', id: 't', type: 'text', parentId: 'f', properties: { x: 7, y: 8 } }
+    ])
+  )
+  const ids = (() => {
+    let count = 0
+    return (prefix: string) => `${prefix}-new${(count += 1)}`
+  })()
+
+  it('copies the page and everything on it right after the original', () => {
+    const result = unwrap(
+      applyOperations(withContent, createDuplicatePageOperations(withContent, 'a', ids))
+    )
+    const pages = getPageNodes(result)
+    expect(pages.map((page) => page.name)).toEqual(['Page 1', 'Page 1 copy', 'Page 2', 'Page 3'])
+    const copy = pages[1]
+    const frame = Object.values(result.nodes).find(
+      (node) => node.parentId === copy?.id && node.type === 'frame'
+    )
+    expect(frame).toMatchObject({ x: 5, y: 6 })
+    expect(Object.values(result.nodes).some((node) => node.parentId === frame?.id)).toBe(true)
+  })
+
+  it('does nothing for something that is not a page', () => {
+    expect(createDuplicatePageOperations(withContent, 'f', ids)).toEqual([])
   })
 })

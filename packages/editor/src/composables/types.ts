@@ -141,6 +141,7 @@ export interface Editor {
   addPageFromTemplate: (template: StationeryTemplate) => void
   renamePage: (pageId: string, name: string) => void
   movePage: (pageId: string, direction: -1 | 1) => void
+  duplicatePage: (pageId: string) => void
   /** Every component of the file, for the components section. */
   components: Readonly<Ref<ComponentEntry[]>>
   addComponentPage: () => void

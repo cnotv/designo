@@ -45,6 +45,7 @@ import {
   createAddComponentPageOperations,
   createAddPageOperations,
   createDeletePageOperations,
+  createDuplicatePageOperations,
   createMovePageOperations,
   createRenamePageOperations,
   getPageToShowAfterDelete,
@@ -384,6 +385,7 @@ type PageActions = RepeatActions &
     | 'addPageFromTemplate'
     | 'renamePage'
     | 'movePage'
+    | 'duplicatePage'
     | 'deletePage'
   >
 
@@ -508,6 +510,10 @@ const usePageActions = (state: PageActionState): PageActions => {
     movePage: (pageId: string, direction: -1 | 1) =>
       withWholeDocument((current) =>
         state.commit(createMovePageOperations(current, pageId, direction))
+      ),
+    duplicatePage: (pageId: string) =>
+      withWholeDocument((current) =>
+        state.addPageAndShow(createDuplicatePageOperations(current, pageId, createNodeId))
       ),
     deletePage: (pageId: string) =>
       withWholeDocument((current) => {

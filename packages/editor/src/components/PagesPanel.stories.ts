@@ -160,6 +160,28 @@ const move = (label: 'Move earlier' | 'Move later', from: 'first' | 'second'): S
 export const MoveAPageEarlier = move('Move earlier', 'second')
 export const MoveAPageLater = move('Move later', 'first')
 
+const layersOnPage = (pageIndex: number): number => {
+  const { files, editor } = storyStores()
+  const stored = files.activeDocument
+  const pageId = editor.pages[pageIndex]?.id
+  return stored && pageId ? getChildren(stored, pageId).length : -1
+}
+
+export const DuplicateAPage: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const [name = ''] = pageNames()
+    const before = openDocument()
+    const layers = layersOnPage(0)
+    await expect(layers).toBeGreaterThan(0)
+    await chooseFrom(`Actions for ${name}`, 'Duplicate')
+    await waitFor(() => expect(pageNames()).toEqual([name, `${name} copy`]))
+    await expect(pageButton(`${name} copy`)).toHaveAttribute('aria-current', 'page')
+    await expect(layersOnPage(1)).toBe(layers)
+    await expectUndoRedo(before)
+  }
+}
+
 export const DeleteAPage: Story = {
   play: async () => {
     const { first, second } = await addSecondPage()

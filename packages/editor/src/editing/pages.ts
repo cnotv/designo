@@ -4,7 +4,8 @@ import {
   type DesignDocument,
   type DesignOperation
 } from '@designo/core'
-import type { PageView } from './types.ts'
+import { createPageContentCopyOperations } from './clipboard.ts'
+import type { NodeIdFactory, PageView } from './types.ts'
 
 /**
  * Keeps the page being edited, or falls back to the first when it is gone or none was chosen.
@@ -120,6 +121,36 @@ export const createMovePageOperations = (
         { kind: 'reorderPage', id: neighbour.id, order: page.order }
       ]
     : []
+}
+
+/**
+ * Copies a page with everything on it, placed right after the original with a "copy" name.
+ * @param document - The document.
+ * @param pageId - The page to copy.
+ * @param createId - Makes a new id for a node type.
+ * @returns The operations, the first of which creates the page; none when it does not exist.
+ */
+export const createDuplicatePageOperations = (
+  document: DesignDocument,
+  pageId: string,
+  createId: NodeIdFactory
+): DesignOperation[] => {
+  const page = document.nodes[pageId]
+  if (!page || page.type !== 'page') return []
+  const { id: _id, parentId: _parentId, order: _order, type: _type, ...properties } = page
+  const copyId = createId('page')
+  const later = getPageNodes(document).filter((other) => other.order > page.order)
+  return [
+    { kind: 'createPage', id: copyId, properties: { ...properties, name: `${page.name} copy` } },
+    ...createPageContentCopyOperations(document, pageId, copyId, createId),
+    // The copy is made last, then the pages after the original each step along to leave it room.
+    ...later.map((other) => ({
+      kind: 'reorderPage' as const,
+      id: other.id,
+      order: other.order + 1
+    })),
+    { kind: 'reorderPage', id: copyId, order: page.order + 1 }
+  ]
 }
 
 /**
