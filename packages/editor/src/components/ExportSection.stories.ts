@@ -112,3 +112,44 @@ export const CheckForAts: Story = {
     await expect(properties().queryByRole('alert')).toBeNull()
   }
 }
+
+// A ZIP is stored without compression, so its names read back as plain text.
+export const EveryFrameInOneZip: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const { editor } = storyStores()
+    const frame = (id: string, x: number) =>
+      ({
+        kind: 'create',
+        id,
+        type: 'frame',
+        parentId: openDocument().rootId,
+        properties: { name: 'Card', x, y: 400, width: 80, height: 60 }
+      }) as const
+    editor.commit([frame('frame-one', 40), frame('frame-two', 160)])
+    await nextTick()
+    await chooseOption('Format', 'SVG')
+    const download = spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const created = spyOn(URL, 'createObjectURL')
+    await userEvent.click(properties().getByRole('button', { name: /^All frames \(\d+\) as ZIP$/ }))
+    await waitFor(() => expect(download).toHaveBeenCalled(), { timeout: 10_000 })
+    const [link] = download.mock.contexts
+    expect(link instanceof HTMLAnchorElement ? link.download : '').toBe('frames.zip')
+    const blob = created.mock.calls[0]?.[0]
+    const text = blob instanceof Blob ? new TextDecoder().decode(await blob.arrayBuffer()) : ''
+    expect(text.startsWith('PK')).toBe(true)
+    expect(text).toContain('Card.svg')
+    expect(text).toContain('Card 2.svg')
+    download.mockRestore()
+    created.mockRestore()
+  }
+}
+
+// A picked layer is exported by itself, so the button for every frame goes while one is selected.
+export const NoZipButtonWhileALayerIsPicked: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    await drawRectangle({ x: 40, y: 290 }, { x: 140, y: 360 })
+    await expect(properties().queryByRole('button', { name: /^All frames/ })).toBeNull()
+  }
+}

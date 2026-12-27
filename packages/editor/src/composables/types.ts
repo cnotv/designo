@@ -321,6 +321,10 @@ export interface ExportController {
   error: Ref<string | undefined>
   /** Downloads the selection, or the page, with the current settings. */
   run: () => Promise<void>
+  /** The frames of the page on show, or of every page in the all pages view, each with the name its file gets. */
+  frameTargets: ComputedRef<{ id: string; fileName: string }[]>
+  /** Downloads every frame in a ZIP, in the chosen image format. */
+  runFrames: () => Promise<void>
   /** What the last ATS check found; undefined before one runs or after the document changes. */
   atsReport: Ref<AtsReport | undefined>
   isCheckingAts: Ref<boolean>

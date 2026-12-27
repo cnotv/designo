@@ -44,6 +44,11 @@ export interface GridSetting {
 
 /** What Copy as writes a layer as. */
 export type CopyAsKind = 'css' | 'vue' | 'svg'
+/** One file to put in a ZIP. */
+export interface ZipEntry {
+  name: string
+  bytes: Uint8Array
+}
 
 export type DrawingTool = 'frame' | 'rectangle' | 'ellipse' | 'text' | 'line'
 

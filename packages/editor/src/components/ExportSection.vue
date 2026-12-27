@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { Download, FileInput, FileSearch, ScanSearch } from 'lucide-vue-next'
+import { Download, FileArchive, FileInput, FileSearch, ScanSearch } from 'lucide-vue-next'
 import type { AcceptableValue } from 'reka-ui'
 import { computed, ref } from 'vue'
 import { Button } from '@/components/ui/button'
@@ -30,8 +30,16 @@ import type { DocumentMetadata } from '@designo/core'
 
 const editor = useEditorStore()
 const exporter = useExportStore()
-const { settings, isExporting, error, atsReport, isCheckingAts, isImportingPdf, importReport } =
-  storeToRefs(exporter)
+const {
+  settings,
+  isExporting,
+  error,
+  frameTargets,
+  atsReport,
+  isCheckingAts,
+  isImportingPdf,
+  importReport
+} = storeToRefs(exporter)
 
 const pdfFileInput = ref<HTMLInputElement>()
 const pdfImportInput = ref<HTMLInputElement>()
@@ -68,6 +76,13 @@ const COLOR_SPACES: { value: ExportSettings['colorSpace']; label: string }[] = [
 
 const targetCount = computed(() =>
   editor.document ? getExportTargetIds(editor.document, editor.selection).length : 0
+)
+// Images only: a ZIP of code files would need a folder for each frame to keep their names apart.
+const canExportFrames = computed(
+  () =>
+    editor.selection.length === 0 &&
+    frameTargets.value.length > 0 &&
+    (settings.value.format === 'svg' || settings.value.format === 'png')
 )
 const targetLabel = computed(() => {
   if (settings.value.format === 'pdf') return 'Exports every page as one PDF.'
@@ -255,6 +270,15 @@ const setScale = (value: AcceptableValue): void => {
         <Download /> Export {{ settings.format.toUpperCase() }}
       </Button>
       <p class="text-muted-foreground">{{ targetLabel }}</p>
+      <Button
+        v-if="canExportFrames"
+        size="sm"
+        variant="outline"
+        :disabled="isExporting"
+        @click="exporter.runFrames"
+      >
+        <FileArchive /> All frames ({{ frameTargets.length }}) as ZIP
+      </Button>
       <p v-if="error" role="alert" class="text-destructive">{{ error }}</p>
     </div>
   </SidebarSection>
