@@ -81,6 +81,7 @@ import { useRatioLock } from '../composables/useRatioLock.ts'
 import { useRecentColours } from '../composables/useRecentColours.ts'
 import ColourSwatches from './ColourSwatches.vue'
 import EyedropperButton from './EyedropperButton.vue'
+import FramePresetSelect from './FramePresetSelect.vue'
 import ExportSection from './ExportSection.vue'
 import FontPicker from './FontPicker.vue'
 import PageSetupSection from './PageSetupSection.vue'
@@ -397,6 +398,12 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                 "
               />
             </div>
+            <FramePresetSelect
+              v-if="node.type === 'frame'"
+              :width="node.width"
+              :height="node.height"
+              @pick="update($event)"
+            />
             <Button
               variant="outline"
               size="sm"

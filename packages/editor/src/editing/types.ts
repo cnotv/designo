@@ -484,3 +484,10 @@ export interface DeletedLayers {
   /** Grows with every delete, so two deletes of the same size are still two events. */
   serial: number
 }
+
+export interface FramePreset {
+  id: string
+  label: string
+  width: number
+  height: number
+}
