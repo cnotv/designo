@@ -4,6 +4,8 @@ import { expect, fn, spyOn, waitFor, within } from 'storybook/test'
 import { userEvent } from '../testing/userEvent.ts'
 import { drag, wheelAt } from '../testing/canvasGestures.ts'
 import { drawRectangle, nodeOf } from '../testing/storyDocument.ts'
+import { wheelAt } from '../testing/canvasGestures.ts'
+import { drawRectangle, nodeOf, openDocument } from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
 
@@ -141,6 +143,21 @@ export const GridDrawsLinesOverTheCanvasAndRemembersItsSize: Story = {
     await userEvent.click(await screen().findByRole('menuitemcheckbox', { name: 'Grid' }))
     await waitFor(() => expect(overlayInk()).toBe(0))
     localStorage.removeItem('designo.grid')
+  }
+}
+
+export const OutlineDrawsEveryShapeAsALineAndGoesBack: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const before = openDocument()
+    await userEvent.click(button(/^Zoom/))
+    await userEvent.click(await screen().findByRole('menuitemcheckbox', { name: 'Outline' }))
+    await gone('menu')
+    await expect(await screen().findByText('Outline: on')).toBeVisible()
+    await expect(openDocument()).toEqual(before)
+    await userEvent.click(button(/^Zoom/))
+    await userEvent.click(await screen().findByRole('menuitemcheckbox', { name: 'Outline' }))
+    await waitFor(() => expect(screen().queryByText('Outline: on')).toBeNull())
   }
 }
 

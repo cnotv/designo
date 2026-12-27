@@ -89,13 +89,21 @@ describe('buildScene', () => {
   })
 
   it('draws every layer outside an isolated one faintly and leaves the document alone', () => {
-    const items = buildScene(source, view, { width: 800, height: 600 }, undefined, 'frame')
+    const items = buildScene(source, view, { width: 800, height: 600 }, { isolatedId: 'frame' })
     const opacityOf = (id: string): number | undefined =>
       items.find((item) => item.node.id === id)?.node.opacity
     expect(opacityOf('frame')).toBe(1)
     expect(opacityOf('inside')).toBe(1)
     expect(opacityOf('top')).toBeLessThan(0.2)
     expect(nodeById('top').opacity).toBe(1)
+  })
+
+  it('draws every shape as an outline when asked, and leaves the document alone', () => {
+    const items = buildScene(source, view, { width: 800, height: 600 }, { outline: true })
+    const frame = items.find((item) => item.node.id === 'frame')?.node
+    expect(frame).toMatchObject({ fill: null, strokeWidth: 1 })
+    expect(frame?.stroke).toBeTruthy()
+    expect(nodeById('frame').fill).not.toBeNull()
   })
 
   it('leaves out nodes outside the viewport', () => {
@@ -114,9 +122,9 @@ describe('buildScene', () => {
   })
 
   it('leaves out the node being edited in place', () => {
-    expect(ids(buildScene(source, view, { width: 800, height: 600 }, 'label'))).not.toContain(
-      'label'
-    )
+    expect(
+      ids(buildScene(source, view, { width: 800, height: 600 }, { hiddenNodeId: 'label' }))
+    ).not.toContain('label')
   })
 
   it('carries the frames that clip each node', () => {

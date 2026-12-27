@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { Crosshair, Grid3x3, Maximize, Percent, ZoomIn, ZoomOut } from 'lucide-vue-next'
+import {
+  Crosshair,
+  Grid3x3,
+  Maximize,
+  Percent,
+  SquareDashed,
+  ZoomIn,
+  ZoomOut
+} from 'lucide-vue-next'
 import {
   DropdownMenuCheckboxItem,
   DropdownMenuItem,
@@ -12,6 +20,7 @@ import {
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
 import { GRID_SIZES, useGrid } from '../composables/useGrid.ts'
+import { useOutlineView } from '../composables/useOutlineView.ts'
 import { useEditorStore } from '../stores/editor.ts'
 
 // One step of Zoom in and Zoom out, so three steps double the view.
@@ -20,6 +29,7 @@ const ACTUAL_SIZE = 1
 
 const editor = useEditorStore()
 const grid = useGrid()
+const outlineView = useOutlineView()
 </script>
 
 <template>
@@ -70,5 +80,8 @@ const grid = useGrid()
     @update:model-value="editor.toggleSnapping"
   >
     Snap to layers
+  <DropdownMenuCheckboxItem v-model="outlineView">
+    <SquareDashed />
+    Outline
   </DropdownMenuCheckboxItem>
 </template>
