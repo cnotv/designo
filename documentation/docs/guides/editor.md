@@ -400,7 +400,9 @@ shadow.
   are drawn by the browser with your system fonts. The editor needs to reach `api.fontsource.org`
   and `cdn.jsdelivr.net`; while it cannot, text is drawn by the browser.
 - **Hide and show:** the eye beside a layer in the layers panel.
-- **Delete:** Delete or Backspace.
+- **Delete:** Delete or Backspace. A toast at the bottom, "Layer deleted" or "N layers deleted", has a
+  **Restore** button for a few seconds; Undo from the top bar or Ctrl/Cmd Z works as always. Cut does not
+  show it.
 - **Duplicate:** Ctrl/Cmd D copies the selection with everything in it, 10 px down and right, and
   selects the copies.
 - **Copy, cut, paste:** Ctrl/Cmd C, X and V. A paste goes into the layer's original parent, or the

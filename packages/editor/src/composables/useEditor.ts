@@ -65,6 +65,7 @@ import type {
   AlignKind,
   ClipboardContent,
   CreatedNodes,
+  DeletedLayers,
   DistributeAxis,
   HistoryState,
   LayerOrderMode,
@@ -254,6 +255,7 @@ const writeSystemClipboard = (content: ClipboardContent): void => {
 type SelectionActions = Pick<
   Editor,
   | 'deleteSelection'
+  | 'lastDeletion'
   | 'nudgeSelection'
   | 'duplicateSelection'
   | 'copySelection'
@@ -279,6 +281,7 @@ const useSelectionActions = (
   commit: Editor['commit']
 ): SelectionActions => {
   const clipboard = ref<ClipboardState>()
+  const lastDeletion = ref<DeletedLayers>()
 
   const withDocument = (action: (current: DesignDocument) => void): void => {
     if (document.value) action(document.value)
@@ -297,14 +300,22 @@ const useSelectionActions = (
     return content
   }
 
-  const deleteSelection = (): void =>
-    withDocument((current) => {
-      commit(createDeleteOperations(current, selection.value))
-      selection.value = []
-    })
+  // A cut also removes layers but puts them on the clipboard, so only a delete is announced.
+  const removeSelection = (): number => {
+    const removed = document.value ? createDeleteOperations(document.value, selection.value) : []
+    if (removed.length > 0) commit(removed)
+    selection.value = []
+    return removed.length
+  }
+
+  const deleteSelection = (): void => {
+    const count = removeSelection()
+    if (count > 0) lastDeletion.value = { count, serial: (lastDeletion.value?.serial ?? 0) + 1 }
+  }
 
   return {
     deleteSelection,
+    lastDeletion,
     nudgeSelection: (deltaX: number, deltaY: number) =>
       withDocument((current) =>
         commit(createMoveOperations(current, selection.value, deltaX, deltaY))
@@ -317,7 +328,7 @@ const useSelectionActions = (
       copySelection()
     },
     cutSelection: () => {
-      if (copySelection()) deleteSelection()
+      if (copySelection()) removeSelection()
     },
     canPaste: computed(() => clipboard.value !== undefined),
     paste: () =>

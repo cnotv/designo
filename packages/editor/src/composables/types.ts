@@ -28,6 +28,7 @@ import type {
   Bounds,
   ComponentEntry,
   ConnectedAgent,
+  DeletedLayers,
   DistributeAxis,
   ExportSettings,
   GateScreen,
@@ -166,6 +167,8 @@ export interface Editor {
   goToComponent: () => void
   /** Deletes a page with its layers; the only page is kept. */
   deletePage: (pageId: string) => void
+  /** The latest delete of layers, which changes each time one is deleted; a cut does not set it. */
+  lastDeletion: Readonly<Ref<DeletedLayers | undefined>>
   selection: Ref<string[]>
   tool: Ref<Tool>
   viewport: Ref<Viewport>

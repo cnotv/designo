@@ -455,3 +455,10 @@ export interface ShortcutGroup {
   title: string
   entries: readonly ShortcutEntry[]
 }
+
+export interface DeletedLayers {
+  /** How many layers went, counting a group or a frame as one. */
+  count: number
+  /** Grows with every delete, so two deletes of the same size are still two events. */
+  serial: number
+}
