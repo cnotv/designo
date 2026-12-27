@@ -31,8 +31,20 @@ const listed = (): (string | undefined)[] =>
 const loaded = (): Promise<void> =>
   waitFor(() => expect(listed().length).toBeGreaterThan(1), { timeout: 10_000 })
 
+// The samples fill more than a page, so a file is found by its name, as a person would; the search
+// is debounced, so it arrives a moment later.
+const findInList = async (file: string): Promise<void> => {
+  const field = screen().getByRole('searchbox', { name: 'Search files' })
+  await userEvent.clear(field)
+  await userEvent.type(field, file)
+  await waitFor(() => expect(listed()).toContain(file), { timeout: 10_000 })
+}
+
+const clearSearch = (): Promise<void> =>
+  userEvent.clear(screen().getByRole('searchbox', { name: 'Search files' }))
+
 const fromMenu = async (file: string, item: string): Promise<void> => {
-  // The list is paged and its search is debounced, so the file may arrive a moment later.
+  await findInList(file)
   await userEvent.click(await list().findByRole('button', { name: `Actions for ${file}` }))
   await userEvent.click(await screen().findByRole('menuitem', { name: item }))
   await waitFor(() => expect(screen().queryByRole('menu')).toBeNull())
@@ -68,6 +80,7 @@ export const OpenAFile: Story = {
       createFeatureSampleDocuments().length
     )
     await expect(storyStores().files.activeDocument).toBeUndefined()
+    await findInList(SCRATCH)
     await userEvent.click(list().getByRole('button', { name: `Open ${SCRATCH}` }))
     await expect(storyStores().route.fileId).toBe('file-c52e96f4')
     await expect(await screen().findByTestId('design-canvas')).toBeVisible()
@@ -112,6 +125,7 @@ const rename = (end: 'enter' | 'blur'): Story => ({
     await userEvent.type(field, 'Poster')
     if (end === 'enter') await userEvent.keyboard('{Enter}')
     else await userEvent.tab()
+    await clearSearch()
     await waitFor(() => expect(listed()).toContain('Poster'))
     await expect(listed()).not.toContain(SCRATCH)
   }
@@ -123,6 +137,7 @@ export const RenameByLeaving = rename('blur')
 export const RenameByDoubleClickThenEscape: Story = {
   play: async () => {
     await loaded()
+    await findInList(SCRATCH)
     await userEvent.dblClick(list().getByText(SCRATCH))
     await userEvent.type(list().getByRole('textbox'), 'Dropped{Escape}')
     await expect(listed()).toContain(SCRATCH)
@@ -289,6 +304,7 @@ export const ARenameIsTrimmedAndNeverBlank: Story = {
     await retitle(SCRATCH, '   ')
     await expect(listed()).toContain(SCRATCH)
     await retitle(SCRATCH, '  Poster ')
+    await clearSearch()
     await waitFor(() => expect(listed()).toContain('Poster'))
     // The new name is still there after the file was opened and left again.
     await userEvent.click(list().getByRole('button', { name: 'Open Poster' }))
@@ -316,11 +332,13 @@ export const AnotherFileStartsWithNothingSelected: Story = {
   play: async () => {
     await loaded()
     const { editor } = storyStores()
+    await findInList(SCRATCH)
     await userEvent.click(list().getByRole('button', { name: `Open ${SCRATCH}` }))
     await expect(await screen().findByTestId('design-canvas')).toBeVisible()
     editor.select(['note'])
     await expect(editor.selection).toEqual(['note'])
     await backToTheList()
+    await findInList(PALETTE)
     await userEvent.click(list().getByRole('button', { name: `Open ${PALETTE}` }))
     await waitFor(() => expect(editor.selection).toEqual([]))
   }
