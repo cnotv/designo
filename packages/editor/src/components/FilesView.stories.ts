@@ -377,22 +377,26 @@ export const AnEmptyListSaysWhatToDo: Story = {
   }
 }
 
-const tick = (file: string): Promise<void> =>
-  list()
-    .findByRole('checkbox', { name: `Select ${file}` })
-    .then((box) => userEvent.click(box))
+// The first two files on the page, whichever the samples' order puts there.
+const tickTwo = async (): Promise<string[]> => {
+  const boxes = (await list().findAllByRole('checkbox')).slice(0, 2)
+  await boxes.reduce<Promise<unknown>>(
+    (previous, box) => previous.then(() => userEvent.click(box)),
+    Promise.resolve()
+  )
+  return boxes.map((box) => (box.getAttribute('aria-label') ?? '').replace('Select ', ''))
+}
 
 export const DuplicateSeveralFilesAtOnce: Story = {
   play: async () => {
     await loaded()
-    await tick(SCRATCH)
-    await tick(PALETTE)
+    const [first = '', second = ''] = await tickTwo()
     const bar = within(await screen().findByRole('toolbar', { name: 'Selected files' }))
     await expect(bar.getByText('2 selected')).toBeVisible()
     await userEvent.click(bar.getByRole('button', { name: 'Duplicate' }))
     const names = () => storyStores().files.documentSummaries.map((file) => file.name)
-    await waitFor(() => expect(names()).toContain(`${SCRATCH} copy`))
-    await expect(names()).toContain(`${PALETTE} copy`)
+    await waitFor(() => expect(names()).toContain(`${first} copy`))
+    await expect(names()).toContain(`${second} copy`)
     await expect(screen().queryByRole('toolbar', { name: 'Selected files' })).toBeNull()
   }
 }
@@ -400,15 +404,15 @@ export const DuplicateSeveralFilesAtOnce: Story = {
 export const DeleteSeveralFilesAtOnce: Story = {
   play: async () => {
     await loaded()
-    await tick(SCRATCH)
-    await tick(PALETTE)
+    const [first = '', second = ''] = await tickTwo()
     const bar = within(await screen().findByRole('toolbar', { name: 'Selected files' }))
     await userEvent.click(bar.getByRole('button', { name: 'Delete' }))
     const dialog = within(await screen().findByRole('dialog'))
     await waitFor(() => expect(dialog.getByText('Delete 2 files?')).toBeVisible())
     await userEvent.click(dialog.getByRole('button', { name: 'Delete' }))
     await dialogGone()
-    await waitFor(() => expect(listed()).not.toContain(SCRATCH))
-    await expect(listed()).not.toContain(PALETTE)
+    const names = () => storyStores().files.documentSummaries.map((file) => file.name)
+    await waitFor(() => expect(names()).not.toContain(first))
+    await expect(names()).not.toContain(second)
   }
 }
