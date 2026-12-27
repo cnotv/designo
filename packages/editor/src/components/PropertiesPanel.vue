@@ -31,6 +31,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Toggle } from '@/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import AlignmentControls from './AlignmentControls.vue'
+import ContrastBadge from './ContrastBadge.vue'
 import NodeRoleNotice from './NodeRoleNotice.vue'
 import { useEditorStore } from '../stores/editor.ts'
 import { useFilesStore } from '../stores/files.ts'
@@ -442,6 +443,7 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                 @pick="update({ fill: $event })"
               />
             </div>
+            <ContrastBadge v-if="node.type === 'text'" :node-id="node.id" />
             <Button
               v-if="node.fill && !node.gradient"
               variant="outline"

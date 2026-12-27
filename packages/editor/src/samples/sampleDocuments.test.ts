@@ -20,6 +20,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   ratio: ['wide-card', 'square', 'title'],
   flip: ['wedge', 'pair', 'tilted-card', 'title'],
   isolate: ['backdrop', 'photo', 'circle', 'title'],
+  contrast: ['quiet', 'large', 'clear', 'title'],
   samefill: ['swatch-0', 'swatch-2', 'swatch-4', 'title'],
   style: ['styled', 'plain-small', 'plain-wide', 'title'],
   text: ['format-weight', 'format-style', 'format-size', 'format-family'],
