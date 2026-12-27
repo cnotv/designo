@@ -473,7 +473,9 @@ layers inside them do not bury the layers drawn by hand. Opening one is kept per
 layer in **Layers** to reorder it: the top quarter of a row drops in front of that layer, the bottom
 quarter behind it, and the middle of a frame or group drops inside it. Double-click a layer's name,
 or choose **Rename** in its right-click or tap-and-hold menu, to rename it in place: Enter keeps the
-name, Escape leaves it and a blank name is refused.
+name, Escape leaves it and a blank name is refused. The **Search layers** field above the list
+narrows it to the layers whose name contains what you type, at any depth and even inside a folded
+frame; Escape or an empty field brings the whole tree back.
 
 Component pages are never printed to PDF or read by the ATS check. A file always keeps one design
 page.

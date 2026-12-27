@@ -39,22 +39,41 @@ export const isLayerCollapsed = (
  * @param toggled - Ids of the layers whose fold differs from the one they start with.
  * @param parentId - Where to start; the root page by default.
  * @param depth - How deep the start is.
+ * @param ignoreFolds - Lists every layer, folded or not.
  * @returns One row per shown layer, page excluded.
  */
 export const getLayerRows = (
   document: DesignDocument,
   toggled: ReadonlySet<string> = new Set(),
   parentId: string = document.rootId,
-  depth = 0
+  depth = 0,
+  ignoreFolds = false
 ): LayerRow[] =>
   getChildren(document, parentId)
     .toReversed()
     .flatMap((node) => {
       const hasChildren = getChildren(document, node.id).length > 0
-      const collapsed = isLayerCollapsed(document, node, toggled)
+      const collapsed = !ignoreFolds && isLayerCollapsed(document, node, toggled)
       const row = { node, depth, hasChildren, collapsed }
-      return collapsed ? [row] : [row, ...getLayerRows(document, toggled, node.id, depth + 1)]
+      return collapsed
+        ? [row]
+        : [row, ...getLayerRows(document, toggled, node.id, depth + 1, ignoreFolds)]
     })
+
+/**
+ * Lists the layers whose name contains the text, wherever they sit, drawn-on-top first within each
+ * parent. Folds are ignored, so a match inside a folded frame is still found.
+ * @param document - The document.
+ * @param query - What was typed; case does not matter and blanks around it are dropped.
+ * @returns One flat row per match, page excluded; none for an empty query.
+ */
+export const findLayerRows = (document: DesignDocument, query: string): LayerRow[] => {
+  const wanted = query.trim().toLowerCase()
+  if (wanted === '') return []
+  return getLayerRows(document, new Set(), document.rootId, 0, true)
+    .filter((row) => row.node.name.toLowerCase().includes(wanted))
+    .map((row) => ({ ...row, depth: 0, hasChildren: false, collapsed: false }))
+}
 
 /**
  * Names the layers a layer sits inside.
