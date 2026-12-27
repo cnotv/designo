@@ -80,6 +80,7 @@ const outlineView = useOutlineView()
     @update:model-value="editor.toggleSnapping"
   >
     Snap to layers
+  </DropdownMenuCheckboxItem>
   <DropdownMenuCheckboxItem v-model="outlineView">
     <SquareDashed />
     Outline
