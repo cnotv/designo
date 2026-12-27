@@ -23,6 +23,7 @@ import { createAltDragDocument } from './altDragDocument.ts'
 import { createContrastDocument } from './contrastDocument.ts'
 import { createAlignToDocument } from './alignToDocument.ts'
 import { createFramesDocument } from './framesDocument.ts'
+import { createRulersDocument } from './rulersDocument.ts'
 import { createGapsDocument } from './gapsDocument.ts'
 import { createGridDocument } from './gridDocument.ts'
 import { createOutlineDocument } from './outlineDocument.ts'
@@ -107,7 +108,8 @@ const featureSamples = (): SampleSource[] => [
   { prefix: 'copyas', label: 'Copy as', look: 'panel', document: createCopyAsDocument() },
   { prefix: 'frames', label: 'Export frames', look: 'panel', document: createFramesDocument() },
   { prefix: 'present', label: 'Present', look: 'panel', document: createPresentDocument() },
-  { prefix: 'gaps', label: 'Measure gaps', look: 'panel', document: createGapsDocument() }
+  { prefix: 'gaps', label: 'Measure gaps', look: 'panel', document: createGapsDocument() },
+  { prefix: 'rulers', label: 'Rulers', look: 'panel', document: createRulersDocument() }
 ]
 
 /**

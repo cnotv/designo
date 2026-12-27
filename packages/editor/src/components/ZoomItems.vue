@@ -3,6 +3,7 @@ import {
   Crosshair,
   Grid3x3,
   Maximize,
+  MoveHorizontal,
   Percent,
   Ruler,
   SquareDashed,
@@ -23,6 +24,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { GRID_SIZES, useGrid } from '../composables/useGrid.ts'
 import { useMeasureGaps } from '../composables/useMeasureGaps.ts'
+import { useRulerGuides } from '../composables/useRulerGuides.ts'
 import { useOutlineView } from '../composables/useOutlineView.ts'
 import { usePresent } from '../composables/usePresent.ts'
 import { useEditorStore } from '../stores/editor.ts'
@@ -36,6 +38,7 @@ const grid = useGrid()
 const outlineView = useOutlineView()
 const { startPresenting } = usePresent()
 const { alwaysMeasuring } = useMeasureGaps()
+const { rulersVisible, canUse: canUseRulers } = useRulerGuides(editor)
 </script>
 
 <template>
@@ -96,8 +99,12 @@ const { alwaysMeasuring } = useMeasureGaps()
     <SquareDashed />
     Outline
   </DropdownMenuCheckboxItem>
-  <DropdownMenuCheckboxItem v-model="alwaysMeasuring">
+  <DropdownMenuCheckboxItem v-model="rulersVisible" :disabled="!canUseRulers">
     <Ruler />
+    Rulers
+  </DropdownMenuCheckboxItem>
+  <DropdownMenuCheckboxItem v-model="alwaysMeasuring">
+    <MoveHorizontal />
     Measure gaps
   </DropdownMenuCheckboxItem>
 </template>
