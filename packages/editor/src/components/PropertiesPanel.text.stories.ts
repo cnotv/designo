@@ -6,14 +6,14 @@ import { nextTick } from 'vue'
 import { userEvent } from '../testing/userEvent.ts'
 import { listTextStyles } from '../editing/styleLibrary.ts'
 import { clickAt } from '../testing/canvasGestures.ts'
-import { chooseOption, commitField, pressInPanel } from '../testing/panelFields.ts'
+import { chooseOption, commitField, pressInPanel, properties } from '../testing/panelFields.ts'
 import {
   drawRectangle,
   expectUndoRedo,
   openDocument,
   selectedNode
 } from '../testing/storyDocument.ts'
-import { SAMPLES, waitForCanvas } from '../testing/storyHarness.ts'
+import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
 
 const meta = {
@@ -165,5 +165,28 @@ export const AShapeKeepsNoTextWrap: Story = {
     await commitField('W', '150')
     await expect(selectedNode().width).toBe(150)
     await expect(selectedNode().textWrap).toBeFalsy()
+  }
+}
+
+// Fonts are listed by the font API; a family it does not have is said so, and one click replaces it.
+const fontList = {
+  'GET https://api.fontsource.org/v1/fonts': () =>
+    Response.json([
+      { id: 'inter', family: 'Inter', category: 'sans-serif', weights: [400], styles: ['normal'] }
+    ])
+}
+
+export const AMissingFontIsSaidAndReplaced: Story = {
+  parameters: { server: fontList },
+  play: async () => {
+    await selectNote()
+    const { id } = selectedNode()
+    storyStores().editor.updateNode(id, { fontFamily: '"Nonexistent Font", serif' })
+    await expect(await properties().findByText('Nonexistent Font is not available')).toBeVisible()
+    const before = openDocument()
+    await pressInPanel('Use Inter instead')
+    await expect(selectedNode()).toMatchObject({ fontFamily: 'Inter' })
+    await expect(properties().queryByText(/is not available/)).toBeNull()
+    await expectUndoRedo(before)
   }
 }

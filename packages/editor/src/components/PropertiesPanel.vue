@@ -89,6 +89,7 @@ import FillOpacityField from './FillOpacityField.vue'
 import SharedStyleControls from './SharedStyleControls.vue'
 import ExportSection from './ExportSection.vue'
 import FontPicker from './FontPicker.vue'
+import MissingFontNotice from './MissingFontNotice.vue'
 import PageSetupSection from './PageSetupSection.vue'
 import SidebarSection from './SidebarSection.vue'
 
@@ -856,6 +857,7 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                 :font-family="node.fontFamily"
                 @pick="update({ fontFamily: $event })"
               />
+              <MissingFontNotice :node-id="node.id" />
             </div>
             <div class="flex gap-2">
               <Select :model-value="String(node.fontWeight)" @update:model-value="updateFontWeight">

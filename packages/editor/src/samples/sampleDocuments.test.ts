@@ -23,6 +23,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   tabstep: ['card', 'badge', 'lone', 'title'],
   addautolayout: ['one', 'two', 'three', 'title'],
   clipcontent: ['clipped', 'clipped-circle', 'open', 'open-circle', 'title'],
+  missingfont: ['missing', 'present', 'title'],
   layergap: ['one', 'two', 'three', 'four', 'title'],
   layerlink: ['first', 'second', 'title'],
   isolate: ['backdrop', 'photo', 'circle', 'title'],
