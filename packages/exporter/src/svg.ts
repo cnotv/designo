@@ -492,6 +492,11 @@ const renderFrame = (
   const shadowFilter = castsFrameShadow(node) ? [`filter="url(#${toEffectsId(node.id)})"`] : []
   const background = `${renderDefinitions(node)}${renderRectangleShape(node, [paintAttributes(node), ...shadowFilter])}`
   const clip = `<clipPath id="${clipId}">${renderRectangleShape(node, [])}</clipPath>`
+  if (node.clipContent === false)
+    return wrapInGroup(
+      presentationAttributes(node),
+      `${background}${renderChildren(document, node, region, options)}`
+    )
   const childRegion = intersectBounds(region, node)
   const children = `<g clip-path="url(#${clipId})">${renderChildren(document, node, childRegion, options)}</g>`
   return wrapInGroup(presentationAttributes(node), `${background}${clip}${children}`)

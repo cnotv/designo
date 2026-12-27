@@ -18,6 +18,7 @@ import { createFlipDocument } from './flipDocument.ts'
 import { createIsolateDocument } from './isolateDocument.ts'
 import { createTabStepDocument } from './tabStepDocument.ts'
 import { createAddAutoLayoutDocument } from './addAutoLayoutDocument.ts'
+import { createClipContentDocument } from './clipContentDocument.ts'
 import { createLayerGapDocument } from './layerGapDocument.ts'
 import { createLayerLinkDocument } from './layerLinkDocument.ts'
 import { createAltDragDocument } from './altDragDocument.ts'
@@ -92,6 +93,12 @@ const featureSamples = (): SampleSource[] => [
     label: 'Add auto layout',
     look: 'panel',
     document: createAddAutoLayoutDocument()
+  },
+  {
+    prefix: 'clipcontent',
+    label: 'Clip content',
+    look: 'panel',
+    document: createClipContentDocument()
   },
   { prefix: 'layergap', label: 'Layer gap', look: 'panel', document: createLayerGapDocument() },
   { prefix: 'layerlink', label: 'Layer link', look: 'panel', document: createLayerLinkDocument() },

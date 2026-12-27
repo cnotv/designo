@@ -51,6 +51,17 @@ const change = (act: () => Promise<unknown>, expected: object, setUp?: () => Pro
   }
 })
 
+// The box is the frame's: off lets what lies beyond it show, and the switch comes back on.
+export const ClipContentOff: Story = {
+  play: async () => {
+    const id = await drawFrame()
+    const before = openDocument()
+    await userEvent.click(properties().getByRole('checkbox', { name: 'Clip content' }))
+    await expect(nodeOf(id)).toMatchObject({ clipContent: false })
+    await expectUndoRedo(before)
+  }
+}
+
 const inRow = (): Promise<void> => pressInPanel('Row')
 
 export const Row: Story = change(inRow, { layoutMode: 'horizontal' })
