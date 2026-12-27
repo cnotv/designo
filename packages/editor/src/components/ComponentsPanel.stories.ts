@@ -135,3 +135,17 @@ export const UnlinkALibraryCopy: Story = {
     await expectUndoRedo(before)
   }
 }
+
+export const EmptyTabInvitesTheFirstStep: Story = {
+  parameters: { sample: SAMPLES.scratch, leftTab: 'components' },
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    await showLeftTab('Components')
+    await expect(panel().getByText(/^No components yet/)).toBeVisible()
+    const before = openDocument()
+    const pageCount = storyStores().editor.pages.length
+    await userEvent.click(panel().getByRole('button', { name: 'Add a component page' }))
+    await expect(storyStores().editor.pages).toHaveLength(pageCount + 1)
+    await expectUndoRedo(before)
+  }
+}
