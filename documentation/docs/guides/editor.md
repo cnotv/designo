@@ -357,6 +357,9 @@ shadow.
 - **Eyedropper:** the pipette button beside a Fill or Stroke colour opens the browser's picker, and the
   colour clicked anywhere on screen becomes the fill or stroke. It shows only in browsers that have an
   eyedropper, which today means Chromium ones such as Chrome and Edge.
+- **Colour swatches:** under Fill and Stroke, a row of **Recent colours** (the last six applied, kept per
+  browser) and a row of **Colours in this file** (the plain colours already used, most used first).
+  Click a swatch to apply it; hover for its value.
 - **Lock proportions:** the toggle under Position and size makes a typed width set the height in
   proportion, and a typed height set the width, so a layer keeps its shape. It is off by default,
   holds for the layer until the page is reloaded, and does not change the file.
