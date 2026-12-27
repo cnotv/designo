@@ -443,3 +443,15 @@ export type PastedNode =
 
 /** What the editor shows of a file: every page side by side, or one page. */
 export type PageView = { kind: 'all' } | { kind: 'page'; pageId: string }
+
+/** One line of the keyboard shortcuts sheet: what a shortcut does and the keys that run it. */
+export interface ShortcutEntry {
+  label: string
+  keys: string
+}
+
+/** A titled run of shortcuts that belong together. */
+export interface ShortcutGroup {
+  title: string
+  entries: readonly ShortcutEntry[]
+}

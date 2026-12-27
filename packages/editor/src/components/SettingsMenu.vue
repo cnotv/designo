@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Github, Settings, Share2 } from 'lucide-vue-next'
+import { Github, Keyboard, Settings, Share2 } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -16,7 +16,7 @@ import ZoomItems from './ZoomItems.vue'
 // has no keyboard, so this is how it reaches a readable zoom.
 defineProps<{ canShare: boolean; isCompact: boolean }>()
 const REPOSITORY_URL = 'https://github.com/cnotv/designo'
-const emit = defineEmits<{ share: [] }>()
+const emit = defineEmits<{ share: []; shortcuts: [] }>()
 </script>
 
 <template>
@@ -38,6 +38,10 @@ const emit = defineEmits<{ share: [] }>()
       <DropdownMenuLabel>Theme</DropdownMenuLabel>
       <ThemeChoices />
       <DropdownMenuSeparator />
+      <DropdownMenuItem @select="emit('shortcuts')">
+        <Keyboard />
+        Keyboard shortcuts
+      </DropdownMenuItem>
       <DropdownMenuItem as-child>
         <a :href="REPOSITORY_URL" target="_blank" rel="noopener noreferrer">
           <Github />

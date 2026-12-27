@@ -753,6 +753,8 @@ same PDF through `export_pdf`, and the same code through `export_code`.
 
 ## Shortcuts
 
+Press `?`, or choose **Keyboard shortcuts** in Settings, to see every shortcut in a sheet.
+
 | Keys                     | Does                                               |
 | ------------------------ | -------------------------------------------------- |
 | Ctrl/Cmd Z               | Undo                                               |
