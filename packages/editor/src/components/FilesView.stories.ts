@@ -346,3 +346,15 @@ export const ThemeFromTheNavbar: Story = {
     await waitFor(() => expect(screen().queryByRole('menu')).toBeNull())
   }
 }
+
+export const AnEmptyListSaysWhatToDo: Story = {
+  play: async () => {
+    await loaded()
+    const { files } = storyStores()
+    await Promise.all(files.documentSummaries.map((summary) => files.deleteFile(summary.id)))
+    const empty = await screen().findByRole('region', { name: 'No files yet' })
+    await expect(within(empty).getByRole('button', { name: 'Import a PDF' })).toBeVisible()
+    await userEvent.click(within(empty).getByRole('button', { name: 'Create your first file' }))
+    await waitFor(() => expect(screen().queryByRole('region', { name: 'No files yet' })).toBeNull())
+  }
+}
