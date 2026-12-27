@@ -38,6 +38,8 @@ export const shortcutGroups = (isMac: boolean): readonly ShortcutGroup[] => {
         { label: 'Flip vertical', keys: `${shift}V` },
         { label: 'Duplicate', keys: `${command}D` },
         { label: 'Select all', keys: `${command}A` },
+        { label: 'Select next layer', keys: 'Tab' },
+        { label: 'Select previous layer', keys: `${shift}Tab` },
         { label: 'Delete', keys: '⌫' },
         { label: 'Opacity 10% to 90%', keys: '1 to 9' },
         { label: 'Opacity 100%', keys: '0' }

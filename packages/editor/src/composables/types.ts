@@ -242,6 +242,12 @@ export interface Editor {
   isolatedId: Readonly<Ref<string | undefined>>
   /** Isolates the first selected layer. */
   isolateSelection: () => void
+  /** Selects the layer after or before the selected one in the layers panel, wrapping round. */
+  selectSteppedLayer: (step: 'next' | 'previous') => void
+  /** Selects the layer the first selected layer sits in. */
+  selectParentLayer: () => void
+  /** Whether the first selected layer sits in another layer. */
+  canSelectParentLayer: () => boolean
   /** Ends isolation. */
   exitIsolation: () => void
   /** Copies a link that opens the file on the first selected layer, and says so in a toast. */

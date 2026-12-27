@@ -70,6 +70,24 @@ const MENU_SECTIONS: readonly (readonly MenuEntry[])[] = [
     }
   ],
   [
+    {
+      label: 'Select next layer',
+      shortcut: 'Tab',
+      run: (target) => target.selectSteppedLayer('next')
+    },
+    {
+      label: 'Select previous layer',
+      shortcut: `${shiftKey}Tab`,
+      run: (target) => target.selectSteppedLayer('previous')
+    },
+    {
+      label: 'Select parent',
+      shortcut: '',
+      run: (target) => target.selectParentLayer(),
+      reason: (target) => (target.canSelectParentLayer() ? undefined : 'On the page')
+    }
+  ],
+  [
     { label: 'Isolate', shortcut: '', run: (target) => target.isolateSelection() },
     { label: 'Copy link to layer', shortcut: '', run: (target) => void target.copyLayerLink() }
   ],

@@ -16,6 +16,7 @@ import { createStyleDocument } from './styleDocument.ts'
 import { createFillOpacityDocument } from './fillOpacityDocument.ts'
 import { createFlipDocument } from './flipDocument.ts'
 import { createIsolateDocument } from './isolateDocument.ts'
+import { createTabStepDocument } from './tabStepDocument.ts'
 import { createLayerLinkDocument } from './layerLinkDocument.ts'
 import { createAltDragDocument } from './altDragDocument.ts'
 import { createContrastDocument } from './contrastDocument.ts'
@@ -72,6 +73,12 @@ const featureSamples = (): SampleSource[] => [
   },
   { prefix: 'altdrag', label: 'Alt-drag', look: 'panel', document: createAltDragDocument() },
   { prefix: 'flip', label: 'Flip', look: 'panel', document: createFlipDocument() },
+  {
+    prefix: 'tabstep',
+    label: 'Tab through layers',
+    look: 'panel',
+    document: createTabStepDocument()
+  },
   { prefix: 'layerlink', label: 'Layer link', look: 'panel', document: createLayerLinkDocument() },
   { prefix: 'isolate', label: 'Isolate', look: 'panel', document: createIsolateDocument() },
   { prefix: 'contrast', label: 'Contrast', look: 'panel', document: createContrastDocument() },

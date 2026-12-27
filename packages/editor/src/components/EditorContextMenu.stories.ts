@@ -40,6 +40,9 @@ const ENTRIES = [
   'Paste style',
   'Flip horizontal',
   'Flip vertical',
+  'Select next layer',
+  'Select previous layer',
+  'Select parent',
   'Isolate',
   'Copy link to layer',
   'Group',
@@ -129,7 +132,8 @@ export const WhatOneShapeCannotDo: Story = {
       'New instance': 'Pick a component',
       'Go to component': 'Pick an instance',
       'Reset overrides': 'Pick an instance',
-      'Detach instance': 'Pick an instance'
+      'Detach instance': 'Pick an instance',
+      'Select parent': 'On the page'
     }
     await expect(ENTRIES.filter(isDisabled).toSorted()).toEqual(Object.keys(reasons).toSorted())
     await Object.entries(reasons).reduce<Promise<void>>(async (previous, [label, reason]) => {

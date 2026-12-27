@@ -20,6 +20,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   ratio: ['wide-card', 'square', 'title'],
   altdrag: ['card', 'title'],
   flip: ['wedge', 'pair', 'tilted-card', 'title'],
+  tabstep: ['card', 'badge', 'lone', 'title'],
   layerlink: ['first', 'second', 'title'],
   isolate: ['backdrop', 'photo', 'circle', 'title'],
   contrast: ['quiet', 'large', 'clear', 'title'],
