@@ -8,6 +8,8 @@ import {
   Italic,
   List,
   ListOrdered,
+  Lock,
+  LockOpen,
   Minus,
   Plus,
   Trash2
@@ -73,6 +75,8 @@ import {
   textWidthModeOf
 } from '../editing/textProperties.ts'
 import EffectsSection from './EffectsSection.vue'
+import { sizePatchKeepingRatio } from '../editing/ratioLock.ts'
+import { useRatioLock } from '../composables/useRatioLock.ts'
 import ExportSection from './ExportSection.vue'
 import FontPicker from './FontPicker.vue'
 import PageSetupSection from './PageSetupSection.vue'
@@ -249,10 +253,16 @@ const applyTextStyle = (choice: unknown): void => {
 const inputValue = (event: Event): string => (event.target as HTMLInputElement).value
 
 // An empty or half-typed number leaves the property as it was.
+const { isRatioLocked, toggleRatioLock } = useRatioLock()
+
 const updateNumber = (key: NumberKey, event: Event, minimum = Number.NEGATIVE_INFINITY): void => {
   const value = Number(inputValue(event))
-  if (inputValue(event).trim() !== '' && Number.isFinite(value))
-    update({ [key]: Math.max(minimum, value) })
+  if (inputValue(event).trim() === '' || !Number.isFinite(value)) return
+  const next = Math.max(minimum, value)
+  const isSize = key === 'width' || key === 'height'
+  if (node.value && isSize && isRatioLocked(node.value.id))
+    update(sizePatchKeepingRatio(node.value, key, next))
+  else update({ [key]: next })
 }
 
 const updateRepeatNumber = (key: 'repeatCount' | 'repeatColumns', event: Event): void => {
@@ -376,6 +386,16 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                 "
               />
             </div>
+            <Button
+              variant="outline"
+              size="sm"
+              class="col-span-2 h-8 gap-1.5 text-xs"
+              :aria-pressed="isRatioLocked(node.id)"
+              @click="toggleRatioLock(node.id)"
+            >
+              <component :is="isRatioLocked(node.id) ? Lock : LockOpen" class="size-4" />
+              {{ isRatioLocked(node.id) ? 'Proportions locked' : 'Lock proportions' }}
+            </Button>
           </div>
         </div>
       </SidebarSection>

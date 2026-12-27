@@ -16,6 +16,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   themes: ['themes-frame', 'themes-title'],
   overlay: ['overlay-button', 'overlay-canvas', 'overlay-label', 'overlay-title'],
   opacity: ['swatch-10', 'swatch-50', 'swatch-100', 'title'],
+  ratio: ['wide-card', 'square', 'title'],
   samefill: ['swatch-0', 'swatch-2', 'swatch-4', 'title'],
   style: ['styled', 'plain-small', 'plain-wide', 'title'],
   text: ['format-weight', 'format-style', 'format-size', 'format-family'],
