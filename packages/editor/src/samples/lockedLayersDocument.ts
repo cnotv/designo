@@ -16,7 +16,7 @@ const operations = (): DesignOperation[] => [
     properties: {
       x: 32,
       y: 24,
-      text: 'The green panel is locked: clicking it picks nothing. Unlock it in Layers.',
+      text: 'The green panel is locked: a click goes through to what is behind. Unlock it in Layers.',
       fill: '#111111'
     }
   },
