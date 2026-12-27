@@ -148,6 +148,10 @@ const handleEditKey = (editor: EditorStore, event: KeyboardEvent): boolean => {
     return true
   }
   if (event.key !== 'Escape') return false
+  if (editor.isolatedId !== undefined) {
+    editor.exitIsolation()
+    return true
+  }
   editor.select([])
   editor.setTool('select')
   return true

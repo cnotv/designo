@@ -9,6 +9,7 @@ import {
   type DesignNode,
   type Gradient
 } from '@designo/core'
+import { createIsolationOpacity } from '../editing/isolation.ts'
 import { getClippingFrames } from '../editing/selection.ts'
 import { searchSpatialIndex } from '../editing/spatialIndex.ts'
 import type { SpatialIndex, Viewport } from '../editing/types.ts'
@@ -52,13 +53,15 @@ export const createSceneSource = (document: DesignDocument, index: SpatialIndex)
  * @param viewport - Pan and zoom.
  * @param size - The canvas size in CSS pixels.
  * @param hiddenNodeId - A node to leave out, because an overlay is editing it.
+ * @param isolatedId - A layer to show alone: every layer outside it is drawn faintly.
  * @returns The items to draw, back to front.
  */
 export const buildScene = (
   source: SceneSource,
   viewport: Viewport,
   size: CanvasSize,
-  hiddenNodeId?: string
+  hiddenNodeId?: string,
+  isolatedId?: string
 ): SceneItem[] => {
   const margin = CULL_MARGIN_PIXELS / viewport.scale + source.maxEffectReach
   const area = {
@@ -67,6 +70,7 @@ export const buildScene = (
     width: size.width / viewport.scale + margin * 2,
     height: size.height / viewport.scale + margin * 2
   }
+  const opacityOf = createIsolationOpacity(source.document, isolatedId)
   const paintPositionOf = (nodeId: string): number => source.paintPosition.get(nodeId) ?? 0
   return searchSpatialIndex(source.index, area)
     .filter((nodeId) => nodeId !== hiddenNodeId)
@@ -74,7 +78,9 @@ export const buildScene = (
     .flatMap((nodeId) => {
       const node = source.document.nodes[nodeId]
       if (!node) return []
-      const item = { node, clipFrames: getClippingFrames(source.document, nodeId) }
+      const drawn =
+        opacityOf(nodeId) === node.opacity ? node : { ...node, opacity: opacityOf(nodeId) }
+      const item = { node: drawn, clipFrames: getClippingFrames(source.document, nodeId) }
       return [item, ...getPageGuideItems(item, viewport.scale)]
     })
 }

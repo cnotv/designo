@@ -69,6 +69,7 @@ const MENU_SECTIONS: readonly (readonly MenuEntry[])[] = [
       run: (target) => target.flipSelection('vertical')
     }
   ],
+  [{ label: 'Isolate', shortcut: '', run: (target) => target.isolateSelection() }],
   [
     { label: 'Group', shortcut: `${commandKey}G`, run: (target) => target.groupSelection() },
     {
