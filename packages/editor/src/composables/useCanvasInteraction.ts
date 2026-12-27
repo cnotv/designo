@@ -510,7 +510,9 @@ const useSnapThreshold = (
   snapDisabled: Ref<boolean>
 ) =>
   computed(() =>
-    snapDisabled.value || (shiftHeld.value && interaction.value.kind === 'resizing')
+    snapDisabled.value ||
+    !editor.snapEnabled ||
+    (shiftHeld.value && interaction.value.kind === 'resizing')
       ? undefined
       : SNAP_THRESHOLD_PX / editor.viewport.scale
   )

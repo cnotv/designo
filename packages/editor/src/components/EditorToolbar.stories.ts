@@ -2,7 +2,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, fn, spyOn, waitFor, within } from 'storybook/test'
 import { userEvent } from '../testing/userEvent.ts'
-import { wheelAt } from '../testing/canvasGestures.ts'
+import { drag, wheelAt } from '../testing/canvasGestures.ts'
 import { drawRectangle, nodeOf } from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
@@ -169,6 +169,42 @@ export const ZoomToSelection: Story = {
     await expect(centre.y * editor.viewport.scale + editor.viewport.offsetY).toBeCloseTo(
       editor.canvasSize.height / 2
     )
+  }
+}
+
+// The mover's left edge ends 3 short of the neighbour's, which is close enough to be pulled in.
+const dragMoverBesideNeighbour = async (): Promise<string> => {
+  await drawRectangle({ x: 300, y: 450 }, { x: 380, y: 500 })
+  const mover = await drawRectangle({ x: 40, y: 420 }, { x: 100, y: 470 })
+  await drag({ x: 70, y: 445 }, { x: 327, y: 445 })
+  return mover
+}
+
+const toggleSnapping = async (): Promise<void> => {
+  await userEvent.click(button(/^Zoom/))
+  await userEvent.click(await screen().findByRole('menuitemcheckbox', { name: 'Snap to layers' }))
+  await gone('menu')
+}
+
+export const SnapToLayersCanBeTurnedOffFromTheZoomMenu: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const { editor } = storyStores()
+    await userEvent.click(button(/^Zoom/))
+    await expect(
+      await screen().findByRole('menuitemcheckbox', { name: 'Snap to layers' })
+    ).toBeChecked()
+    await userEvent.keyboard('{Escape}')
+    await gone('menu')
+    await toggleSnapping()
+    await expect(editor.snapEnabled).toBe(false)
+    const mover = await dragMoverBesideNeighbour()
+    await expect(nodeOf(mover)?.x).toBeCloseTo(297)
+    await toggleSnapping()
+    await expect(editor.snapEnabled).toBe(true)
+    await drag({ x: 327, y: 445 }, { x: 70, y: 445 })
+    await drag({ x: 70, y: 445 }, { x: 327, y: 445 })
+    await expect(nodeOf(mover)?.x).toBe(300)
   }
 }
 

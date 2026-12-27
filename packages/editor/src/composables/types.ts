@@ -234,6 +234,10 @@ export interface Editor {
   pasteStyle: () => void
   /** Mirrors each selected layer in place, left to right or top to bottom, as one undo step. */
   flipSelection: (axis: FlipAxis) => void
+  /** Whether dragging a layer pulls it into line with its neighbours. */
+  snapEnabled: Readonly<Ref<boolean>>
+  /** Turns the pull on or off. It is a view setting, so it is not in the file or the history. */
+  toggleSnapping: () => void
   /** The layer shown alone while the rest is drawn faintly, if any. */
   isolatedId: Readonly<Ref<string | undefined>>
   /** Isolates the first selected layer. */
