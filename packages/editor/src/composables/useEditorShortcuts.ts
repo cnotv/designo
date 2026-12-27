@@ -162,6 +162,14 @@ const handleZoomKey = (editor: EditorStore, event: KeyboardEvent): boolean => {
   return true
 }
 
+// Shift H and Shift V mirror the selection; Shift keeps them apart from the Hand tool's H.
+const handleFlipKey = (editor: EditorStore, event: KeyboardEvent): boolean => {
+  const key = event.key.toLowerCase()
+  if (!event.shiftKey || event.altKey || (key !== 'h' && key !== 'v')) return false
+  editor.flipSelection(key === 'h' ? 'horizontal' : 'vertical')
+  return true
+}
+
 const handleToolKey = (editor: EditorStore, event: KeyboardEvent): boolean => {
   const tool = TOOL_BY_KEY[event.key.toLowerCase()]
   if (!tool || event.shiftKey) return false
@@ -184,6 +192,7 @@ const PLAIN_KEY_HANDLERS = [
   handleArrowKey,
   handleEditKey,
   handleZoomKey,
+  handleFlipKey,
   handleToolKey,
   handleOpacityKey
 ]

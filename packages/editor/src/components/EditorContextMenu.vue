@@ -58,6 +58,18 @@ const MENU_SECTIONS: readonly (readonly MenuEntry[])[] = [
     }
   ],
   [
+    {
+      label: 'Flip horizontal',
+      shortcut: `${shiftKey}H`,
+      run: (target) => target.flipSelection('horizontal')
+    },
+    {
+      label: 'Flip vertical',
+      shortcut: `${shiftKey}V`,
+      run: (target) => target.flipSelection('vertical')
+    }
+  ],
+  [
     { label: 'Group', shortcut: `${commandKey}G`, run: (target) => target.groupSelection() },
     {
       label: 'Ungroup',

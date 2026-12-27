@@ -351,6 +351,10 @@ shadow.
 - **Lock proportions:** the toggle under Position and size makes a typed width set the height in
   proportion, and a typed height set the width, so a layer keeps its shape. It is off by default,
   holds for the layer until the page is reloaded, and does not change the file.
+- **Flip:** Flip horizontal (Shift H) and Flip vertical (Shift V) in the layer menu mirror each
+  selected layer in place. A group's or frame's children trade sides, a path's outline, a gradient
+  and a shadow turn over, and a turned layer turns the other way. Text and pictures are moved but
+  not mirrored, so they still read the right way round.
 - **Select same fill:** the button under a layer's Fill selects every shown layer on the page with
   the same plain colour, so one edit changes them all. A layer with a gradient or no fill has none.
 - **Text layout:** a text layer's properties also hold its **Line height**, a multiple of the font
@@ -425,7 +429,7 @@ shadow.
 - **Group:** Ctrl/Cmd G wraps the selected layers, which must share a parent, in a group sized to
   them. Shift Ctrl/Cmd G ungroups, lifting the children out in place.
 - **Context menu:** right-click a layer in the layers panel, or the canvas, for Duplicate, Copy,
-  Cut, Paste, Copy style, Paste style, Group, Ungroup, the four layer-order commands and Delete, each with its shortcut.
+  Cut, Paste, Copy style, Paste style, Flip horizontal, Flip vertical, Group, Ungroup, the four layer-order commands and Delete, each with its shortcut.
   A right-click on a layer selects it unless it is already selected. An entry that would change
   nothing is greyed, and says why in place of its shortcut, such as **No group** for Ungroup. The
   menu is shadcn-vue's ContextMenu.

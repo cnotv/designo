@@ -18,6 +18,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   locked: ['locked-panel', 'inside-button', 'free-button', 'title'],
   opacity: ['swatch-10', 'swatch-50', 'swatch-100', 'title'],
   ratio: ['wide-card', 'square', 'title'],
+  flip: ['wedge', 'pair', 'tilted-card', 'title'],
   samefill: ['swatch-0', 'swatch-2', 'swatch-4', 'title'],
   style: ['styled', 'plain-small', 'plain-wide', 'title'],
   text: ['format-weight', 'format-style', 'format-size', 'format-family'],

@@ -45,7 +45,8 @@ import type {
   TextBoxMeasurer,
   TextEditSession,
   Tool,
-  Viewport
+  Viewport,
+  FlipAxis
 } from '../editing/types.ts'
 
 /** The open file's live connection to the sync server. */
@@ -228,6 +229,8 @@ export interface Editor {
   copyStyle: () => void
   /** Sets the held style on every selected layer, as one undo step. */
   pasteStyle: () => void
+  /** Mirrors each selected layer in place, left to right or top to bottom, as one undo step. */
+  flipSelection: (axis: FlipAxis) => void
   /** Whether a style has been copied to paste. */
   canPasteStyle: Readonly<Ref<boolean>>
   /** Whether anything has been copied or cut to paste. */

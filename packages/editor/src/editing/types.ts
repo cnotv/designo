@@ -195,6 +195,9 @@ export interface ClipboardContent {
 /** The look of a layer held for pasting onto others: its colours, corners, opacity and effects. */
 export type StyleClipboard = DesignNodePatch
 
+/** Which way a flip mirrors a layer: left to right, or top to bottom. */
+export type FlipAxis = 'horizontal' | 'vertical'
+
 /** A batch that adds copies, and the ids of the copies at the top of each subtree. */
 export interface CreatedNodes {
   operations: DesignOperation[]

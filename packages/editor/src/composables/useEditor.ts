@@ -58,7 +58,7 @@ import {
 import { useRouteStore } from '../stores/route.ts'
 import { createLayerOrderOperations } from '../editing/stacking.ts'
 import { usePathActions } from './usePathEdit.ts'
-import { useStyleClipboard } from './useStyleClipboard.ts'
+import { useSelectionLook } from './useSelectionLook.ts'
 import {
   createDeleteOperations,
   createMoveOperations,
@@ -707,7 +707,7 @@ export const useEditor = (files: FilesStore, measureTextBox: TextBoxMeasurer): E
       selection.value = [...nodeIds]
     },
     ...usePathActions(document, tool, selection, commit),
-    ...useStyleClipboard(document, selection, commit),
+    ...useSelectionLook(document, selection, commit),
     setCanvasSize: (size: { width: number; height: number }) => {
       canvasSize.value = size
     },
