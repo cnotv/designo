@@ -1,4 +1,4 @@
-import type { DesignNode } from '@designo/core'
+import { hasTextDecoration, type DesignNode } from '@designo/core'
 import { bucketGlyphZoom } from '../text/glyphAtlasKeys.ts'
 import type { AtlasGlyph, PlacedGlyph, TextLayout } from '@designo/text'
 import { parseHexColor } from '../scene.ts'
@@ -349,8 +349,10 @@ export const buildTextDrawList = ({
 }: TextDrawListInput): TextDrawList => {
   const builder = createVertexBuilder()
   items.forEach(({ node }) => {
+    // The atlas draws glyphs only; a line under or through them is drawn by the Canvas 2D path.
     const layout =
-      getLargestFontSize(node) * view.devicePixelsPerUnit <= MAX_GLYPH_PIXELS_PER_EM
+      getLargestFontSize(node) * view.devicePixelsPerUnit <= MAX_GLYPH_PIXELS_PER_EM &&
+      !hasTextDecoration(node)
         ? engine.getNodeLayout(node)
         : undefined
     const isPlaced = layout !== undefined && placeNode(builder, node, layout, view, atlas)

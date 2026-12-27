@@ -25,6 +25,9 @@ export interface TextSpan {
   fontStyle?: FontStyle
   fill?: string
 }
+/** How a text's letters are cased when drawn; the stored text is left as it was typed. */
+export type TextCase = 'none' | 'uppercase' | 'lowercase' | 'capitalize'
+
 export type DesignNodeType =
   'page' | 'frame' | 'group' | 'rectangle' | 'ellipse' | 'path' | 'text' | 'image'
 
@@ -213,6 +216,12 @@ export interface DesignNodeProperties {
   /** A CSS weight from 100 to 900; the family's nearest weight draws it. */
   fontWeight: number
   fontStyle: FontStyle
+  /** Text only: draws a line under every line of text. Absent reads as off. */
+  underline?: boolean
+  /** Text only: draws a line through every line of text. Absent reads as off. */
+  strikethrough?: boolean
+  /** Text only: draws the letters in upper, lower or title case without changing the text. Absent reads as none. */
+  textCase?: TextCase
   /** Extra space after every character, as a multiple of the font size. May be negative. */
   letterSpacing: number
   textAlign: TextAlign

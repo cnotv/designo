@@ -1,5 +1,7 @@
 import {
   getCornerRadii,
+  getDisplayText,
+  hasTextDecoration,
   getRoundedBoxPath,
   hasUniformCorners,
   DEFAULT_NODE_PROPERTIES,
@@ -298,17 +300,21 @@ const lineOffsets = (
 const splitIntoLines = (node: DesignNode, options: SvgExportOptions): string[] => {
   const ranges = node.textWrap ? options.getTextLines?.(node) : undefined
   return ranges
-    ? ranges.map((range) => node.text.slice(range.start, range.end))
-    : node.text.split('\n')
+    ? ranges.map((range) => getDisplayText(node).slice(range.start, range.end))
+    : getDisplayText(node).split('\n')
 }
 
 const toLineRanges = (node: DesignNode, options: SvgExportOptions): TextLineRange[] => {
   const ranges = node.textWrap ? options.getTextLines?.(node) : undefined
   if (ranges) return [...ranges]
-  return node.text.split('\n').map((line, index, lines) => {
-    const start = lines.slice(0, index).reduce((total, previous) => total + previous.length + 1, 0)
-    return { start, end: start + line.length }
-  })
+  return getDisplayText(node)
+    .split('\n')
+    .map((line, index, lines) => {
+      const start = lines
+        .slice(0, index)
+        .reduce((total, previous) => total + previous.length + 1, 0)
+      return { start, end: start + line.length }
+    })
 }
 
 const getSpanAttributes = (span: TextSpan): string[] =>
@@ -335,7 +341,7 @@ const renderLineSegments = (node: DesignNode, range: TextLineRange): string => {
       const start = cuts[index] ?? range.start
       const span = node.spans.find((candidate) => candidate.start <= start && end <= candidate.end)
       const attributes = span ? getSpanAttributes(span) : []
-      const text = escapeXml(node.text.slice(start, end))
+      const text = escapeXml(getDisplayText(node).slice(start, end))
       return attributes.length === 0 ? text : `<tspan ${attributes.join(' ')}>${text}</tspan>`
     })
     .join('')
@@ -411,6 +417,11 @@ const textStyleAttributes = (node: DesignNode): string[] => [
     ? []
     : [`font-weight="${formatNumber(node.fontWeight)}"`]),
   ...(node.fontStyle === 'normal' ? [] : [`font-style="${node.fontStyle}"`]),
+  ...(hasTextDecoration(node)
+    ? [
+        `text-decoration="${[node.underline === true ? 'underline' : '', node.strikethrough === true ? 'line-through' : ''].filter(Boolean).join(' ')}"`
+      ]
+    : []),
   ...(node.letterSpacing === 0
     ? []
     : [`letter-spacing="${formatNumber(node.letterSpacing * node.fontSize)}"`])
@@ -434,7 +445,8 @@ const renderTextOutlines = (node: DesignNode, glyphs: readonly OutlinedGlyph[]):
 }
 
 const renderText = (node: DesignNode, options: SvgExportOptions): string => {
-  const glyphs = options.getTextGlyphs?.(node)
+  // Outlined glyphs carry no line geometry, so a decorated text stays SVG text, which can underline.
+  const glyphs = hasTextDecoration(node) ? undefined : options.getTextGlyphs?.(node)
   if (glyphs) return renderTextOutlines(node, glyphs)
   const { firstLine, hanging } = lineOffsets(node, options)
   return `<text ${joinAttributes([

@@ -214,6 +214,15 @@ export const nodePatchSchema = z
       .max(MAX_FONT_WEIGHT)
       .describe('Text only: a CSS weight from 100 to 900; 400 is regular, 700 bold. Default 400.'),
     fontStyle: z.enum(FONT_STYLES).describe('Text only: normal or italic. Default normal.'),
+    underline: z.boolean().describe('Text only: a line under every line of text. Default off.'),
+    strikethrough: z
+      .boolean()
+      .describe('Text only: a line through every line of text. Default off.'),
+    textCase: z
+      .enum(['none', 'uppercase', 'lowercase', 'capitalize'])
+      .describe(
+        'Text only: draws the letters in uppercase, lowercase or title case (capitalize) while the stored text stays as typed. Default none.'
+      ),
     letterSpacing: z
       .number()
       .min(MIN_LETTER_SPACING)
@@ -436,6 +445,9 @@ const storedNodeSchema = nodePatchSchema
     locked: z.boolean().optional(),
     clipContent: z.boolean().optional(),
     cornerRadii: cornerRadiiSchema.nullable().optional(),
+    underline: z.boolean().optional(),
+    strikethrough: z.boolean().optional(),
+    textCase: z.enum(['none', 'uppercase', 'lowercase', 'capitalize']).optional(),
     spans: textSpansSchema.default([]),
     listStyle: z.enum(LIST_STYLES).default(DEFAULT_NODE_PROPERTIES.listStyle),
     listIndent: z

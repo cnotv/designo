@@ -80,6 +80,7 @@ import {
   textWidthModeOf
 } from '../editing/textProperties.ts'
 import CornerRadiiFields from './CornerRadiiFields.vue'
+import TextDecorationFields from './TextDecorationFields.vue'
 import EffectsSection from './EffectsSection.vue'
 import GradientFill from './GradientFill.vue'
 import { sizePatchKeepingRatio } from '../editing/ratioLock.ts'
@@ -846,6 +847,7 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                 </SelectContent>
               </Select>
             </div>
+            <TextDecorationFields :node="node" @update="update" />
             <div class="flex flex-col gap-1.5">
               <Label for="property-font-family">Font</Label>
               <FontPicker

@@ -1,6 +1,8 @@
 import PDFDocument from 'pdfkit'
 import {
   getChildren,
+  getDisplayText,
+  getTextDecorationRects,
   getCornerRadii,
   getRoundedBoxPath,
   hasUniformCorners,
@@ -384,7 +386,7 @@ const drawLayoutText = (
   opacity: number
 ): void =>
   lines.forEach((line) =>
-    getLineRuns(node.text, line).forEach((run) => drawRun(context, node, run, opacity))
+    getLineRuns(getDisplayText(node), line).forEach((run) => drawRun(context, node, run, opacity))
   )
 
 // A heading, paragraph or list item is marked content of its own, which the structure tree points
@@ -435,6 +437,11 @@ const drawText = (context: ExportContext, node: DesignNode, opacity: number): vo
     )
   }
   drawLayoutText(context, node, layout.lines, opacity)
+  layout.lines
+    .flatMap((line) => getTextDecorationRects(node, line))
+    .forEach((rect) =>
+      context.pdf.rect(node.x + rect.x, node.y + rect.y, rect.width, rect.height).fill()
+    )
 }
 
 const drawRaster = (context: ExportContext, node: DesignNode, image: Uint8Array): void => {

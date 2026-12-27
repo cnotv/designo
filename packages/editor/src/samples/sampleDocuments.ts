@@ -20,6 +20,7 @@ import { createTabStepDocument } from './tabStepDocument.ts'
 import { createAddAutoLayoutDocument } from './addAutoLayoutDocument.ts'
 import { createClipContentDocument } from './clipContentDocument.ts'
 import { createMissingFontDocument } from './missingFontDocument.ts'
+import { createTextDecorationDocument } from './textDecorationDocument.ts'
 import { createCornerRadiiDocument } from './cornerRadiiDocument.ts'
 import { createLayerGapDocument } from './layerGapDocument.ts'
 import { createLayerLinkDocument } from './layerLinkDocument.ts'
@@ -110,6 +111,12 @@ const featureSamples = (): SampleSource[] => [
     label: 'Missing font',
     look: 'panel',
     document: createMissingFontDocument()
+  },
+  {
+    prefix: 'textlines',
+    label: 'Text lines and case',
+    look: 'panel',
+    document: createTextDecorationDocument()
   },
   { prefix: 'corners', label: 'Each corner', look: 'panel', document: createCornerRadiiDocument() },
   { prefix: 'layergap', label: 'Layer gap', look: 'panel', document: createLayerGapDocument() },

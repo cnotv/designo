@@ -1,4 +1,4 @@
-import type { DesignNode } from '@designo/core'
+import { getDisplayText, type DesignNode } from '@designo/core'
 import type { FallbackTextLayout } from '@designo/text'
 import type { TextRasterSize } from '../types.ts'
 
@@ -54,7 +54,9 @@ export const measureTextRaster = (layout: FallbackTextLayout): TextRasterSize =>
  */
 export const textRasterKey = (node: DesignNode, rasterScale: number): string =>
   JSON.stringify([
-    node.text,
+    getDisplayText(node),
+    node.underline === true,
+    node.strikethrough === true,
     node.fontFamily,
     node.fontWeight,
     node.fontStyle,

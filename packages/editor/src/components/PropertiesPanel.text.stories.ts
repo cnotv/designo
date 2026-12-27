@@ -54,6 +54,21 @@ export const Weight: Story = change(() => chooseOption('Font weight', 'Bold'), {
   fontWeight: 700
 })
 export const Italic: Story = change(() => pressInPanel('Italic'), { fontStyle: 'italic' })
+export const Underline: Story = change(() => pressInPanel('Underline'), { underline: true })
+export const Strikethrough: Story = change(() => pressInPanel('Strikethrough'), {
+  strikethrough: true
+})
+export const UppercaseThenOff: Story = {
+  play: async () => {
+    await selectNote()
+    const before = openDocument()
+    await pressInPanel('Uppercase')
+    await expect(selectedNode()).toMatchObject({ textCase: 'uppercase' })
+    await pressInPanel('Uppercase')
+    await expect(selectedNode()).toMatchObject({ textCase: 'none' })
+    await expectUndoRedo(before, 2)
+  }
+}
 export const Size: Story = change(() => commitField('Font size', '28'), { fontSize: 28 })
 export const LineHeight: Story = change(() => commitField('Line height', '2'), { lineHeight: 2 })
 export const LetterSpacing: Story = change(() => commitField('Letter spacing (%)', '10'), {

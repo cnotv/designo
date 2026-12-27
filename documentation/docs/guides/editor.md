@@ -434,6 +434,14 @@ shadow.
   right, bottom right and bottom left. Typing in the single field again, or pressing the button
   again, puts every corner back on one radius. Agents set `cornerRadii` the same way through
   `update_node`.
+- **Underline, strikethrough and letter case:** a row above **Font** in a text's properties has
+  **Underline** and **Strikethrough** toggles, which draw a line under or through every line of the
+  text, and **Aa**, **AA** and **aa** for title, upper and lower case; pressing the case that is on
+  turns it off. The case is only how the text is drawn: the stored text, spans and the caret stay as
+  typed, and a letter whose other case is longer, such as the German sharp s, stays as it is. A
+  decorated text is drawn by the browser's text engine, not the glyph atlas. An SVG export keeps a
+  decorated text as text, since outlined glyphs carry no line position. Agents set `underline`,
+  `strikethrough` and `textCase` through `update_node`.
 - **Grid:** the zoom menu, and the settings menu on a phone, has a **Grid** item that draws a square
   grid over the canvas, on the page origin so it stays with the design as the view pans and zooms,
   and a **Grid size** of 8, 16, 24 or 48 px. It is a view aid: it is remembered in the browser, is
