@@ -17,11 +17,13 @@ import FileNameField from './FileNameField.vue'
 import PanelToggle from './PanelToggle.vue'
 import { useRouteStore } from '../stores/route.ts'
 import ShareDialog from './ShareDialog.vue'
+import ShortcutsDialog from './ShortcutsDialog.vue'
 import SettingsMenu from './SettingsMenu.vue'
 import ZoomMenu from './ZoomMenu.vue'
 
 const props = defineProps<{ account?: SignedInAccount }>()
 const isShareOpen = ref(false)
+const isShortcutsOpen = ref(false)
 const emit = defineEmits<{ signOut: []; accessRefused: [] }>()
 const route = useRouteStore()
 const isLeftPanelOpen = defineModel<boolean>('leftPanelOpen', { required: true })
@@ -92,7 +94,13 @@ const canShare = computed(() => Boolean((props.account || isDemo.value) && files
       >
         <Share2 /> Share
       </Button>
-      <SettingsMenu :can-share="canShare" :is-compact="isNarrow" @share="isShareOpen = true" />
+      <SettingsMenu
+        :can-share="canShare"
+        :is-compact="isNarrow"
+        @share="isShareOpen = true"
+        @shortcuts="isShortcutsOpen = true"
+      />
+      <ShortcutsDialog v-model:open="isShortcutsOpen" />
       <ShareDialog
         v-if="canShare && files.selectedFileId"
         v-model:open="isShareOpen"
