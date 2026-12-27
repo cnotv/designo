@@ -294,7 +294,8 @@ The shape tools (Rectangle, Ellipse, Line, Pen and Polygon) share one toolbar bu
 button shows the shape used last. Drag to draw; a click without a drag draws at a default size. Hold Shift for a square or a
 circle. After drawing, the editor returns to Move.
 
-The Hand never selects or changes anything. On a touch screen it moves the canvas with one finger,
+A line at the bottom of the canvas says what the chosen tool does and how to leave it (Esc, or the
+Move tool); the Move tool shows none. The Hand never selects or changes anything. On a touch screen it moves the canvas with one finger,
 and with any tool two fingers pinch to zoom and move the view.
 
 ## Paths and boolean operations
