@@ -62,7 +62,7 @@ export const NumberKeysDoNothingWithoutASelection: Story = {
     await waitForCanvas(SAMPLES.scratch)
     const id = await drawRectangle({ x: 60, y: 310 }, { x: 140, y: 380 })
     storyStores().editor.select([])
-    await drag({ x: 400, y: 600 }, { x: 402, y: 602 })
+    await drag({ x: 300, y: 430 }, { x: 302, y: 432 })
     await userEvent.keyboard('5')
     await expect(opacityOf(id)).toBe(1)
   }
