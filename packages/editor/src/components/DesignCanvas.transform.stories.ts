@@ -8,6 +8,7 @@ import { rotatePoint } from '../editing/rotation.ts'
 import type { Bounds, Point, ResizeHandle } from '../editing/types.ts'
 import {
   cancelAt,
+  clickAt,
   drag,
   isMarkedAt,
   moveHeld,
@@ -345,3 +346,16 @@ export const ResizingSnapsToTheFrame = snapResize(
   { x: 0, y: -47 },
   { x: 50, y: 300, width: 40, height: 90 }
 )
+
+// A click is no move: a neighbour 3 short of the box's edge must not pull it when the pointer
+// went nowhere.
+export const AClickDoesNotMoveALayer: Story = {
+  play: async () => {
+    const { mover } = await setUpSnapping()
+    await drawRectangle({ x: 93, y: 420 }, { x: 140, y: 470 })
+    await userEvent.keyboard('v')
+    const before = { x: nodeOf(mover)?.x, y: nodeOf(mover)?.y }
+    await clickAt({ x: 70, y: 370 })
+    await expect(nodeOf(mover)).toMatchObject({ x: before.x, y: before.y })
+  }
+}
