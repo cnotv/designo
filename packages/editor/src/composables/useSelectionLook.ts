@@ -2,6 +2,7 @@ import type { Ref } from 'vue'
 import type { DesignDocument } from '@designo/core'
 import { createFlipOperations } from '../editing/flip.ts'
 import type { Editor } from './types.ts'
+import { useLayerLink } from './useLayerLink.ts'
 import { useIsolation } from './useIsolation.ts'
 import { useSnapping } from './useSnapping.ts'
 import { useStyleClipboard } from './useStyleClipboard.ts'
@@ -29,10 +30,12 @@ export const useSelectionLook = (
   | 'exitIsolation'
   | 'snapEnabled'
   | 'toggleSnapping'
+  | 'copyLayerLink'
 > => ({
   ...useStyleClipboard(document, selection, commit),
   ...useIsolation(document, selection),
   ...useSnapping(),
+  ...useLayerLink(selection),
   flipSelection: (axis) => {
     if (document.value) commit(createFlipOperations(document.value, selection.value, axis))
   }

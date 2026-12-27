@@ -195,3 +195,16 @@ export const initialPageView = (
   if (linked?.kind === 'all' || pages.length > 1) return { kind: 'all' }
   return { kind: 'page', pageId: resolveActivePageId(document, undefined) }
 }
+
+/**
+ * Finds the design page that holds a layer.
+ * @param document - The file.
+ * @param nodeId - The layer.
+ * @returns The page's id, or undefined when the layer is not in the file.
+ */
+export const pageOfNode = (document: DesignDocument, nodeId: string): string | undefined => {
+  const node = document.nodes[nodeId]
+  if (!node) return undefined
+  if (node.type === 'page') return node.id
+  return node.parentId === null ? undefined : pageOfNode(document, node.parentId)
+}

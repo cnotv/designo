@@ -16,6 +16,7 @@ import { createStyleDocument } from './styleDocument.ts'
 import { createFillOpacityDocument } from './fillOpacityDocument.ts'
 import { createFlipDocument } from './flipDocument.ts'
 import { createIsolateDocument } from './isolateDocument.ts'
+import { createLayerLinkDocument } from './layerLinkDocument.ts'
 import { createContrastDocument } from './contrastDocument.ts'
 import { createAlignToDocument } from './alignToDocument.ts'
 import { createGridDocument } from './gridDocument.ts'
@@ -69,6 +70,7 @@ const featureSamples = (): SampleSource[] => [
     document: createLockedLayersDocument()
   },
   { prefix: 'flip', label: 'Flip', look: 'panel', document: createFlipDocument() },
+  { prefix: 'layerlink', label: 'Layer link', look: 'panel', document: createLayerLinkDocument() },
   { prefix: 'isolate', label: 'Isolate', look: 'panel', document: createIsolateDocument() },
   { prefix: 'contrast', label: 'Contrast', look: 'panel', document: createContrastDocument() },
   { prefix: 'alignto', label: 'Align to', look: 'panel', document: createAlignToDocument() },

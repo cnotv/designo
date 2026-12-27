@@ -244,6 +244,8 @@ export interface Editor {
   isolateSelection: () => void
   /** Ends isolation. */
   exitIsolation: () => void
+  /** Copies a link that opens the file on the first selected layer, and says so in a toast. */
+  copyLayerLink: () => Promise<void>
   /** Whether a style has been copied to paste. */
   canPasteStyle: Readonly<Ref<boolean>>
   /** Whether anything has been copied or cut to paste. */

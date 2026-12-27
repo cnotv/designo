@@ -376,6 +376,8 @@ shadow.
   and a shadow turn over, and a turned layer turns the other way. Text and pictures are moved but
   not mirrored, so they still read the right way round; a lone text or picture greys both entries
   and says **Text and pictures stay**.
+- **Copy link to layer:** the layer menu's Copy link to layer puts a link on the clipboard that opens the
+  file on that layer's page with the layer selected, and a toast says it was copied.
 - **Isolate:** Isolate in the layer menu draws every layer outside the chosen one faintly, and a
   banner names it with an **Exit** button; Escape also leaves it. It changes only the view: nothing
   is hidden in the file, it is not an undo step, and it ends when the page is reloaded.
@@ -466,7 +468,7 @@ shadow.
 - **Group:** Ctrl/Cmd G wraps the selected layers, which must share a parent, in a group sized to
   them. Shift Ctrl/Cmd G ungroups, lifting the children out in place.
 - **Context menu:** right-click a layer in the layers panel, or the canvas, for Duplicate, Copy,
-  Cut, Paste, Copy style, Paste style, Isolate, Flip horizontal, Flip vertical, Group, Ungroup, the four layer-order commands and Delete, each with its shortcut.
+  Cut, Paste, Copy style, Paste style, Isolate, Copy link to layer, Flip horizontal, Flip vertical, Group, Ungroup, the four layer-order commands and Delete, each with its shortcut.
   A right-click on a layer selects it unless it is already selected. An entry that would change
   nothing is greyed, and says why in place of its shortcut, such as **No group** for Ungroup. The
   menu is shadcn-vue's ContextMenu.

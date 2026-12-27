@@ -10,6 +10,7 @@ import {
   createAddComponentPageOperations,
   createDuplicatePageOperations,
   initialPageView,
+  pageOfNode,
   resolveActivePageId,
   resolveSharedPageId,
   showPage
@@ -91,5 +92,21 @@ describe('duplicate a page', () => {
 
   it('does nothing for something that is not a page', () => {
     expect(createDuplicatePageOperations(withContent, 'f', ids)).toEqual([])
+  })
+})
+
+describe('the page of a layer', () => {
+  it('is the page itself for a page, and undefined for a layer that is not in the file', () => {
+    expect(pageOfNode(three, 'b')).toBe('b')
+    expect(pageOfNode(three, 'missing')).toBeUndefined()
+  })
+
+  it('walks up from a layer to its page', () => {
+    const withBox = unwrap(
+      applyOperations(three, [
+        { kind: 'create', id: 'box', type: 'rectangle', parentId: 'c', properties: { x: 0, y: 0 } }
+      ])
+    )
+    expect(pageOfNode(withBox, 'box')).toBe('c')
   })
 })

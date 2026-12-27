@@ -52,6 +52,7 @@ import {
   createRenamePageOperations,
   getPageToShowAfterDelete,
   initialPageView,
+  pageOfNode,
   resolveActivePageId,
   showPage
 } from '../editing/pages.ts'
@@ -578,6 +579,26 @@ const resetOnFileChange = (
   )
 }
 
+// A link to a layer opens on that layer's page with it selected; a layer that is gone is ignored.
+const goToLinkedLayer = (
+  document: DesignDocument,
+  route: ReturnType<typeof useRouteStore>,
+  state: {
+    chosenPageId: Ref<string | undefined>
+    isAllPages: Ref<boolean>
+    selection: Ref<string[]>
+  }
+): void => {
+  const layerId = route.layerId
+  if (!layerId || !route.fileId) return
+  const pageId = pageOfNode(document, layerId)
+  if (pageId && pageId !== layerId) {
+    if (!state.isAllPages.value) state.chosenPageId.value = pageId
+    state.selection.value = [layerId]
+  }
+  route.finishLayerLink()
+}
+
 // A file opens on the view its address names, else on every page when it has several; switching
 // pages afterwards writes the view back to the address, so a copied link opens on it.
 const followPageAddress = (
@@ -586,6 +607,7 @@ const followPageAddress = (
     chosenPageId: Ref<string | undefined>
     isAllPages: Ref<boolean>
     activePageId: Readonly<Ref<string>>
+    selection: Ref<string[]>
   }
 ): void => {
   const route = useRouteStore()
@@ -597,6 +619,7 @@ const followPageAddress = (
       state.isAllPages.value = view.kind === 'all'
       if (view.kind === 'page') state.chosenPageId.value = view.pageId
       if (route.fileId) route.showPageView(view)
+      goToLinkedLayer(wholeDocument.value, route, state)
     },
     { immediate: true }
   )
@@ -678,7 +701,7 @@ export const useEditor = (files: FilesStore, measureTextBox: TextBoxMeasurer): E
   }
 
   resetOnFileChange(files, { chosenPageId, selection, history, isAllPages })
-  followPageAddress(wholeDocument, { chosenPageId, isAllPages, activePageId })
+  followPageAddress(wholeDocument, { chosenPageId, isAllPages, activePageId, selection })
 
   // Nodes an agent or an undo removed drop out of the selection.
   watch(document, (current) => {
