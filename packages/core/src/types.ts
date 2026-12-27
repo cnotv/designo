@@ -178,6 +178,8 @@ export interface DesignNodeProperties {
   visible: boolean
   /** A locked layer, and everything in it, cannot be picked on the canvas; the layers panel still can. */
   locked?: boolean
+  /** Frames only: whether what lies beyond the frame's box is cut off. Absent reads as on. */
+  clipContent?: boolean
   fill: string | null
   /** When set, paints the node's fill instead of `fill`. */
   gradient: Gradient | null

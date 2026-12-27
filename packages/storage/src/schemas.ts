@@ -169,6 +169,11 @@ export const nodePatchSchema = z
       .describe(
         'A locked layer, and everything in it, cannot be picked or moved by clicking on the canvas.'
       ),
+    clipContent: z
+      .boolean()
+      .describe(
+        'Frames only: false lets children show beyond the frame; true, the default, cuts them off.'
+      ),
     fill: colorSchema,
     gradient: gradientSchema,
     blur: z.number().min(0).describe('A layer blur as a standard deviation in pixels. 0 is sharp.'),
@@ -417,6 +422,7 @@ const storedNodeSchema = nodePatchSchema
   .extend({
     // Absent in files from before locking, which read as unlocked.
     locked: z.boolean().optional(),
+    clipContent: z.boolean().optional(),
     spans: textSpansSchema.default([]),
     listStyle: z.enum(LIST_STYLES).default(DEFAULT_NODE_PROPERTIES.listStyle),
     listIndent: z

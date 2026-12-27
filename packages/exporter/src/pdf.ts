@@ -558,8 +558,10 @@ const drawNode = (context: ExportContext, node: DesignNode, inheritedOpacity: nu
       paintStroke(context, node, opacity)
       if (node.type === 'frame') {
         pdf.save()
-        traceShape(context, reach)
-        pdf.clip()
+        if (node.clipContent !== false) {
+          traceShape(context, reach)
+          pdf.clip()
+        }
         drawChildren(context, node, opacity)
         pdf.restore()
       }

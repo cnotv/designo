@@ -14,6 +14,24 @@ const build = (operations: DesignOperation[]): DesignDocument => {
 }
 
 describe('exportNodeToSvg', () => {
+  it('writes no clip for a frame that lets its content show', () => {
+    const frame = (clipContent: boolean) =>
+      exportNodeToSvg(
+        build([
+          {
+            kind: 'create',
+            id: 'box',
+            type: 'frame',
+            parentId: 'page',
+            properties: { x: 0, y: 0, width: 50, height: 50, clipContent }
+          }
+        ]),
+        'box'
+      )
+    expect(frame(true)).toContain('clip-path=')
+    expect(frame(false)).not.toContain('clip-path=')
+  })
+
   it('shadows a text with a filter on the text itself', () => {
     const document = build([
       {

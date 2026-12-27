@@ -31,7 +31,7 @@ const ancestorIds = (document: DesignDocument, nodeId: string): string[] => {
 export const getClippingFrames = (document: DesignDocument, nodeId: string): DesignNode[] =>
   ancestorIds(document, nodeId).flatMap((ancestorId) => {
     const ancestor = document.nodes[ancestorId]
-    return ancestor?.type === 'frame' ? [ancestor] : []
+    return ancestor?.type === 'frame' && ancestor.clipContent !== false ? [ancestor] : []
   })
 
 const nodeContainsPoint = (node: DesignNode, point: Point): boolean =>

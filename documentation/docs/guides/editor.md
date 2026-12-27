@@ -407,6 +407,8 @@ shadow.
   moves layers to: each layer to the frame that holds it, or the selected layers to each other.
   With one layer it starts on Frame and with several on Selection; once you pick, it stays.
   A layer outside any frame has no frame to align to, and one layer has no selection to align to.
+- **Clip content:** a frame's checkbox. On, as it always was, what lies beyond the frame's box is cut
+  off; off, children show beyond it, on the canvas, in SVG and in PDF. A file without the setting reads as on.
 - **Grid:** the zoom menu, and the settings menu on a phone, has a **Grid** item that draws a square
   grid over the canvas, on the page origin so it stays with the design as the view pans and zooms,
   and a **Grid size** of 8, 16, 24 or 48 px. It is a view aid: it is remembered in the browser, is

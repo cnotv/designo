@@ -17,6 +17,7 @@ import {
 import { useLocalStorage } from '@vueuse/core'
 import { computed, nextTick, ref, useTemplateRef, watch, type Component } from 'vue'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -638,6 +639,14 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
               </div>
             </div>
             <template v-if="node.type === 'frame'">
+              <div class="flex min-h-8 items-center gap-2">
+                <Checkbox
+                  id="frame-clip-content"
+                  :model-value="node.clipContent !== false"
+                  @update:model-value="update({ clipContent: $event === true })"
+                />
+                <Label for="frame-clip-content">Clip content</Label>
+              </div>
               <div v-if="node.repeatOf === undefined" class="flex flex-col gap-1.5">
                 <ToggleGroup
                   type="single"
