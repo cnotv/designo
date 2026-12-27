@@ -915,6 +915,10 @@ middle of the view when nothing is selected. Pins show on the canvas with their 
 pin to read it. Resolve a comment with the tick or delete it with the bin. Adding, resolving and
 deleting a comment are edits like any other, so Undo takes them back.
 
+The **Open** and **Resolved** switch above the list chooses which comments it shows; a resolved one has a
+**Reopen** button. The arrows beside the count step to the previous or next comment, wrapping round: the
+row is marked, the layer it is on is selected and the view moves to bring it to the middle.
+
 ## Not yet
 
 The canvas draws shapes with WebGL2 and falls back to Canvas 2D where WebGL2 is missing; add

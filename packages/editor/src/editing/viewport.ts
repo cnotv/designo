@@ -184,3 +184,22 @@ export const keepCenterOnResize = (
   offsetX: viewport.offsetX + (nextSize.width - previousSize.width) / 2,
   offsetY: viewport.offsetY + (nextSize.height - previousSize.height) / 2
 })
+
+/**
+ * Pans so a world point is in the middle of the canvas, at the same zoom.
+ * @param viewport - The current pan and zoom.
+ * @param canvasSize - The canvas's size in CSS pixels.
+ * @param canvasSize.width - Its width.
+ * @param canvasSize.height - Its height.
+ * @param world - The point to bring to the middle.
+ * @returns The new viewport.
+ */
+export const centerViewportOn = (
+  viewport: Viewport,
+  canvasSize: { width: number; height: number },
+  world: Point
+): Viewport => ({
+  ...viewport,
+  offsetX: canvasSize.width / 2 - world.x * viewport.scale,
+  offsetY: canvasSize.height / 2 - world.y * viewport.scale
+})

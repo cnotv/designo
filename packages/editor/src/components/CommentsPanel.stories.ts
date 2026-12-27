@@ -91,3 +91,35 @@ export const Delete: Story = {
     await expectUndoRedo(before)
   }
 }
+
+export const StepThroughComments: Story = {
+  play: async () => {
+    await open()
+    await write('First{Enter}')
+    await write('Second{Enter}')
+    await expect(panel().getByText('2 of 2')).toBeVisible()
+    await userEvent.click(panel().getByRole('button', { name: 'Next comment' }))
+    await expect(panel().getByText('1 of 2')).toBeVisible()
+    await expect(panel().getByText('First').closest('li')).toHaveAttribute('aria-current', 'true')
+    await userEvent.click(panel().getByRole('button', { name: 'Next comment' }))
+    await expect(panel().getByText('2 of 2')).toBeVisible()
+    // Past the last it goes round to the first, and Previous goes back from there.
+    await userEvent.click(panel().getByRole('button', { name: 'Next comment' }))
+    await expect(panel().getByText('1 of 2')).toBeVisible()
+    await userEvent.click(panel().getByRole('button', { name: 'Previous comment' }))
+    await expect(panel().getByText('2 of 2')).toBeVisible()
+  }
+}
+
+export const ResolvedCommentsHaveTheirOwnList: Story = {
+  play: async () => {
+    await addOne()
+    await userEvent.click(panel().getByRole('button', { name: 'Resolve comment 1' }))
+    await expect(panel().getByText('No open comments.')).toBeVisible()
+    await userEvent.click(panel().getByRole('button', { name: 'Resolved' }))
+    await expect(panel().getByText('Looks good')).toBeVisible()
+    await userEvent.click(panel().getByRole('button', { name: 'Reopen comment 1' }))
+    await expect(comments()).toMatchObject([{ resolved: false }])
+    await expect(panel().getByText('No resolved comments.')).toBeVisible()
+  }
+}
