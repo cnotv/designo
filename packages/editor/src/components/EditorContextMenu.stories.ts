@@ -444,6 +444,8 @@ export const CopyALinkToTheLayer: Story = {
     await expect(editor.selection).toEqual([back])
     await userEvent.click(menu().getByRole('menuitem', { name: /^Copy link to layer/ }))
     await expect(copy).toHaveBeenCalledWith(expect.stringContaining(`layer=${back}`))
+    // The menu hides the page from assistive technology until it has fully closed.
+    await waitFor(() => expect(menu().queryByRole('menu')).toBeNull())
     copy.mockRestore()
   }
 }

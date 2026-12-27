@@ -206,14 +206,16 @@ export const ChangePage: Story = {
   play: async () => {
     await loaded()
     const { files } = storyStores()
-    const missing = PAGE_SIZE + 1 - files.documentSummaries.length
+    const missing = Math.max(0, PAGE_SIZE + 1 - files.documentSummaries.length)
     await Array.from({ length: missing }).reduce<Promise<unknown>>(
       (previous, _, position) => previous.then(() => files.createFile(`Extra ${position}`)),
       Promise.resolve()
     )
     await waitFor(() => expect(listed()).toHaveLength(PAGE_SIZE))
+    // The bundled samples grow with every feature, so the second page holds whatever is left over.
+    const onSecondPage = files.documentSummaries.length - PAGE_SIZE
     await userEvent.click(screen().getByRole('button', { name: 'Page 2' }))
-    await waitFor(() => expect(listed()).toHaveLength(1))
+    await waitFor(() => expect(listed()).toHaveLength(onSecondPage))
     await userEvent.click(screen().getByRole('button', { name: 'Previous Page' }))
     await waitFor(() => expect(listed()).toHaveLength(PAGE_SIZE))
   }
