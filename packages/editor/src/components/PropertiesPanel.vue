@@ -85,6 +85,7 @@ import ColourSwatches from './ColourSwatches.vue'
 import EyedropperButton from './EyedropperButton.vue'
 import FramePresetSelect from './FramePresetSelect.vue'
 import FillOpacityField from './FillOpacityField.vue'
+import SharedStyleControls from './SharedStyleControls.vue'
 import ExportSection from './ExportSection.vue'
 import FontPicker from './FontPicker.vue'
 import PageSetupSection from './PageSetupSection.vue'
@@ -1066,7 +1067,7 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
     </template>
 
     <div v-else-if="editor.selection.length > 1" class="flex flex-col gap-2">
-      <p>{{ editor.selection.length }} layers selected</p>
+      <SharedStyleControls />
       <AlignmentControls />
       <Button variant="outline" size="sm" @click="editor.deleteSelection"><Trash2 /> Delete</Button>
     </div>

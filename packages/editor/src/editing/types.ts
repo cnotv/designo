@@ -498,3 +498,9 @@ export interface FramePreset {
   width: number
   height: number
 }
+
+/** A style field the Properties panel edits for several layers at once. */
+export type SharedStyleKey = 'fill' | 'stroke'
+
+/** What several layers hold for one field: the value they share, or that they differ. */
+export type SharedValue = { kind: 'same'; value: string | null } | { kind: 'mixed' }

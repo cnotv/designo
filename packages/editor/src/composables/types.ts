@@ -277,6 +277,8 @@ export interface Editor {
   distributeSelection: (axis: DistributeAxis) => void
   /** Sets the opacity of every selected layer, as one undo step. */
   setSelectionOpacity: (percent: number) => void
+  /** Sets the fill or stroke colour of every selected layer, as one undo step. */
+  setSelectionColour: (key: 'fill' | 'stroke', colour: string) => void
   undo: () => void
   redo: () => void
   zoomToFit: () => void
