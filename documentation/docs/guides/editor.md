@@ -558,8 +558,7 @@ canvas, the layers, selection and export all work on the page you pick; the othe
   type over. The page is one undo step.
 - **Rename:** double-click a page, or choose **Rename** from its menu; Enter keeps the name and
   Escape drops it.
-- **Duplicate:** **Duplicate** in the page's menu copies the page with everything on it, names it
-  "<name> copy", puts it right after the original and shows it.
+- **Duplicate:** **Duplicate** in the page's menu copies the page with everything on it, adds "copy" to its name, puts it right after the original and shows it.
 - **Reorder:** **Move earlier** and **Move later** in the page's menu.
 - **Delete:** **Delete** in the menu removes the page with everything on it. A file keeps at least
   one page, so the last cannot be deleted.
