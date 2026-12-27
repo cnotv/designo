@@ -2,6 +2,8 @@
 import { storeToRefs } from 'pinia'
 import { Download, FileArchive, FileInput, FileSearch, ScanSearch } from 'lucide-vue-next'
 import type { AcceptableValue } from 'reka-ui'
+import { exportNodeToSvg } from '@designo/exporter'
+import { resolveMasters } from '@designo/core'
 import { computed, ref } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -23,6 +25,7 @@ import {
   getExportTargetIds,
   isCodeFormat
 } from '../editing/export.ts'
+import { describeExportSize, toSvgDataAddress } from '../editing/exportPreview.ts'
 import { createMetadataOperations } from '../editing/pdfMetadata.ts'
 import AtsReportList from './AtsReportList.vue'
 import SidebarSection from './SidebarSection.vue'
@@ -96,6 +99,19 @@ const targetLabel = computed(() => {
     ? 'Exports the selected layer.'
     : `Exports ${targetCount.value} layers, one file each.`
 })
+
+// Pictures are left out of the small preview: they load asynchronously, and the file keeps them.
+const previewSvg = computed(() => {
+  const stored = editor.document
+  const isPicture = settings.value.format === 'svg' || settings.value.format === 'png'
+  if (!stored || !isPicture) return undefined
+  const resolved = resolveMasters(stored)
+  const [firstId] = getExportTargetIds(resolved, editor.selection)
+  return firstId ? exportNodeToSvg(resolved, firstId) : undefined
+})
+const previewSize = computed(() =>
+  previewSvg.value ? describeExportSize(previewSvg.value, settings.value) : ''
+)
 
 const METADATA_FIELDS: { field: keyof DocumentMetadata; label: string }[] = [
   { field: 'title', label: 'Title' },
@@ -299,6 +315,14 @@ const fileCount = computed(
             : `Export ${settings.format.toUpperCase()}`
         }}
       </Button>
+      <div v-if="previewSvg" class="flex items-center gap-2 rounded-md border p-2">
+        <img
+          :src="toSvgDataAddress(previewSvg)"
+          alt="Preview of the export"
+          class="bg-muted size-14 shrink-0 rounded-sm object-contain"
+        />
+        <span class="text-muted-foreground">{{ previewSize }}</span>
+      </div>
       <p class="text-muted-foreground">{{ targetLabel }}</p>
       <Button
         v-if="canExportFrames"

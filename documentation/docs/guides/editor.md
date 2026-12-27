@@ -800,6 +800,7 @@ exports at once with the format and scale chosen there, so a design is one click
 
 - **What it exports:** each selected layer, one file apiece, or the whole page when nothing is
   selected. A layer is drawn with everything inside it.
+- **Preview:** with SVG or PNG chosen, a small picture of the first layer to be exported (or the page) sits above the button, with the size of the file in pixels. Pictures inside the layer are left out of the preview, not of the file.
 - **All frames:** with nothing selected and SVG or PNG chosen, **All frames (N) as ZIP** downloads
   one `frames.zip` holding a file for each frame that sits directly on a page, named after the frame
   (a repeated name gets 2, 3 and so on). On a page it takes that page's frames; in the all pages view

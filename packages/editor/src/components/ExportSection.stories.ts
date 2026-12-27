@@ -94,6 +94,26 @@ export const SeveralSizesInOneZip: Story = {
   }
 }
 
+const selectedSize = (id: string): { width: number; height: number } => {
+  const node = openDocument().nodes[id]
+  return { width: Math.round(node?.width ?? 0), height: Math.round(node?.height ?? 0) }
+}
+
+// The preview shows the first layer to be exported, and its size follows the scale.
+export const APreviewShowsWhatIsExported: Story = {
+  play: async () => {
+    await waitForCanvas(SAMPLES.scratch)
+    const drawn = await drawRectangle({ x: 40, y: 290 }, { x: 140, y: 360 })
+    await chooseOption('Format', 'PNG')
+    await chooseOption('Scale', '3x')
+    const { width, height } = selectedSize(drawn)
+    await expect(properties().getByRole('img', { name: 'Preview of the export' })).toBeVisible()
+    await expect(properties().getByText(`${width * 3} x ${height * 3} px`)).toBeVisible()
+    await chooseOption('Format', 'PDF')
+    await expect(properties().queryByRole('img', { name: 'Preview of the export' })).toBeNull()
+  }
+}
+
 const openPdf = async (): Promise<void> => {
   await waitForCanvas(SAMPLES.scratch)
   await chooseOption('Format', 'PDF')
