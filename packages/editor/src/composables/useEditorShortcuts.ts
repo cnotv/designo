@@ -2,6 +2,7 @@ import { onBeforeUnmount, onMounted, type Ref } from 'vue'
 import type { LayerOrderMode, Tool } from '../editing/types.ts'
 import { opacityForKey } from '../editing/opacityKeys.ts'
 import type { EditorStore } from '../stores/types.ts'
+import { usePastedPicture } from './usePastedPicture.ts'
 
 const PERCENT = 100
 const NUDGE_DISTANCE = 1
@@ -58,8 +59,7 @@ const handleArrangeKey = (editor: EditorStore, event: KeyboardEvent): boolean =>
 const COMMAND_ACTIONS: Record<string, (editor: EditorStore) => void> = {
   d: (editor) => editor.duplicateSelection(),
   c: (editor) => editor.copySelection(),
-  x: (editor) => editor.cutSelection(),
-  v: (editor) => editor.paste()
+  x: (editor) => editor.cutSelection()
 }
 
 // Alt turns Copy and Paste into Copy style and Paste style.
@@ -70,6 +70,17 @@ const handleStyleKey = (editor: EditorStore, event: KeyboardEvent): boolean => {
   else editor.pasteStyle()
   return true
 }
+
+// Escape leaves a panel field, so the next shortcut reaches the canvas.
+const leaveFieldOnEscape = (event: KeyboardEvent): void => {
+  if (event.key === 'Escape' && event.target instanceof HTMLElement) event.target.blur()
+}
+
+const isPasteKey = (event: KeyboardEvent): boolean =>
+  (event.metaKey || event.ctrlKey) &&
+  !event.altKey &&
+  !event.shiftKey &&
+  event.key.toLowerCase() === 'v'
 
 const handleCommandKey = (
   editor: EditorStore,
@@ -229,10 +240,10 @@ export const useEditorShortcuts = (
   spaceHeld: Ref<boolean>,
   exportSelection: () => void
 ): void => {
+  const { pasteKeyPressed } = usePastedPicture(editor, (target) => isInsideOverlay(target))
   const onKeyDown = (event: KeyboardEvent): void => {
     if (isTypingTarget(event.target)) {
-      // Escape leaves a panel field, so the next shortcut reaches the canvas.
-      if (event.key === 'Escape' && event.target instanceof HTMLElement) event.target.blur()
+      leaveFieldOnEscape(event)
       return
     }
     if (isInsideOverlay(event.target)) return
@@ -242,6 +253,11 @@ export const useEditorShortcuts = (
       return
     }
     const commandHeld = event.metaKey || event.ctrlKey
+    // Paste is left to the browser, whose paste event says whether the clipboard holds a picture.
+    if (isPasteKey(event)) {
+      pasteKeyPressed()
+      return
+    }
     const handled = commandHeld
       ? handleStyleKey(editor, event) || handleCommandKey(editor, event, exportSelection)
       : handlePlainKey(editor, event)

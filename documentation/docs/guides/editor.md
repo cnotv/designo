@@ -405,6 +405,9 @@ shadow.
   and a **Grid size** of 8, 16, 24 or 48 px. It is a view aid: it is remembered in the browser, is
   not in the file, never appears in an export, and is left out when the lines would be closer than
   4 px on screen.
+- **Paste a picture:** Ctrl or Cmd V with a picture on the system clipboard, such as a screenshot,
+  adds it to the page in the middle of the view, selected, as **Add image** does. With layers on the
+  clipboard instead, they paste as before. It needs a server, like every picture.
 - **Select several files:** each file card has a checkbox on its picture, always shown. With files
   ticked a bar shows **N selected** with **Duplicate**, **Delete** (which asks first) and **Clear**.
 - **Empty files list:** with no files, the list says **No files yet** and offers **Create your first

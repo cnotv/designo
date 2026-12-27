@@ -309,6 +309,22 @@ export const AddImage: Story = {
   }
 }
 
+export const PasteAPicture: Story = {
+  parameters: { server: serveDocument(createScratchDocument()) },
+  play: async () => {
+    await open()
+    const before = openDocument()
+    const clipboardData = new DataTransfer()
+    clipboardData.items.add(await pictureFile())
+    document.body.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true })
+    )
+    await waitFor(() => expect(nodeIds()).toHaveLength(Object.keys(before.nodes).length + 1))
+    await expect(selectedNode()).toMatchObject({ type: 'image', width: 40, height: 20 })
+    await expectUndoRedo(before)
+  }
+}
+
 export const AddImageNeedsAServer: Story = {
   play: async ({ canvasElement }) => {
     await open()
