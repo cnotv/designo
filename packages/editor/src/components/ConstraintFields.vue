@@ -70,12 +70,20 @@ const isPinned = (axis: ConstraintAxis, edge: 'start' | 'end'): boolean =>
           :key="button.label"
           :class="button.place"
           class="size-8 p-0"
-          :variant="isPinned(button.axis, button.edge) ? 'default' : 'ghost'"
+          variant="ghost"
           :aria-label="button.label"
           :aria-pressed="isPinned(button.axis, button.edge)"
           @click="pin(button.axis, button.edge)"
-        />
-        <div class="col-start-2 row-start-2 m-1.5 rounded-sm border bg-background" />
+        >
+          <span
+            class="rounded-full"
+            :class="[
+              button.axis === 'horizontal' ? 'h-5 w-1' : 'h-1 w-5',
+              isPinned(button.axis, button.edge) ? 'bg-primary' : 'bg-muted-foreground/40'
+            ]"
+          />
+        </Button>
+        <div class="col-start-2 row-start-2 m-1 rounded-sm border bg-background" />
       </div>
       <div class="flex min-w-0 flex-1 flex-col gap-1.5">
         <Select :model-value="horizontal()" @update:model-value="choose('horizontal', $event)">
