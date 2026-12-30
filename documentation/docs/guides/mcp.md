@@ -291,6 +291,14 @@ and ends with a check on the node geometry, not only a screenshot. The component
 how a design fills the editor's sections: each printed page, poster or screen is its own design page
 holding one artboard, and every repeated part is a component on a component page.
 
+Three more skills cover screens and styles. `designo-research` is the method for studying apps, sites and
+current styles before designing: a brief, six to eight references with a link and a date, the same
+fields taken from each, and a Reference page written into the file. `designo-style-kit` turns that
+into colour variables with dark values, number variables and text styles, so every node binds to the
+kit. `designo-ui-screen` builds app and web screens with auto layout on an 8 pt grid, shows every
+state, and ends with a check on touch targets, text sizes and contrast. The server instructions tell an agent to load
+them in that order.
+
 The built-in skill covers a short style brief, so it works alone. For deeper design craft (style
 directions, layout, colour, review), add a design skill pack next to it; the
 [agent-base](https://github.com/cnotv/agent-base) plugin has `visual-design-craft` and a router
