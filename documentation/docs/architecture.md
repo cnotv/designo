@@ -266,7 +266,7 @@ is how the pieces fit.
 
 ```mermaid
 flowchart LR
-  button[Editor button, planned] -->|POST /api/files/:id/app| route[Server]
+  button[Editor: Create app on GitHub] -->|POST /api/files/:id/app| route[Server]
   agent[Agent] -->|create_github_app| mcp[MCP server]
   route --> generate[exportGithubApp]
   mcp --> generate
@@ -301,6 +301,10 @@ flowchart LR
   in `POST /api/files/:id/app`. A token is never an argument of a tool or part of a result or an
   error. `canWriteToFolders` is set only by
   the stdio server: on a shared server a folder path would name the server's own disk.
+- **One route set, three servers.** The same routes (`/api/github-token`, `/api/files/:id/app`) are
+  answered by a server with sign-in (the account's token), by the production server with no sign-in
+  and by the Vite dev server (both for the one person: a token saved under the name `local` in
+  `github-tokens.json`, or `DESIGNO_GITHUB_TOKEN`).
 - **Known limit.** Pictures are not copied into the project; the result warns when the design has
   some.
 

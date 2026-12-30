@@ -21,7 +21,7 @@ import { handleConnectionsRoute, isConnectionsRoute } from './connectionsRoutes.
 import { handleOAuthRoute } from './oauthRoutes.ts'
 import { FILES_ROUTE, handleFilesRequest } from './filesApi.ts'
 import { sendError, sendOk } from './http.ts'
-import { handleGithubRoute, isGithubRoute } from './githubRoutes.ts'
+import { handleGithubRoute, handleLocalGithubRoute, isGithubRoute } from './githubRoutes.ts'
 import { handleImageUpload, IMAGE_UPLOADS_ROUTE } from './imageUploadRoute.ts'
 import {
   handleShareSettingRoute,
@@ -179,6 +179,10 @@ const routeWithoutSignIn = async (
   const pathname = pathnameOf(request)
   if (pathname === ME_ROUTE) {
     sendOk(response, { authEnabled: false })
+    return
+  }
+  if (isGithubRoute(pathname)) {
+    await handleLocalGithubRoute(options.dataDirectory, request, response, pathname)
     return
   }
   if (isFilesRoute(pathname)) {

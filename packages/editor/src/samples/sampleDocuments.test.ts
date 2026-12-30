@@ -23,6 +23,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   tabstep: ['card', 'badge', 'lone', 'title'],
   addautolayout: ['one', 'two', 'three', 'title'],
   clipcontent: ['clipped', 'clipped-circle', 'open', 'open-circle', 'title'],
+  githubapp: ['app-home', 'app-menu', 'app-cart', 'title'],
   missingfont: ['missing', 'present', 'title'],
   textlines: ['underlined', 'struck', 'upper', 'lower', 'capitalised', 'title'],
   corners: ['one-corner', 'two-corners', 'four-corners', 'title'],

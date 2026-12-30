@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { Download, FileArchive, FileInput, FileSearch, ScanSearch } from 'lucide-vue-next'
+import {
+  Download,
+  FileArchive,
+  FileInput,
+  FileSearch,
+  Github,
+  Info,
+  ScanSearch
+} from 'lucide-vue-next'
 import type { AcceptableValue } from 'reka-ui'
 import { exportNodeToSvg } from '@designo/exporter'
 import { resolveMasters } from '@designo/core'
@@ -9,6 +17,8 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Separator } from '@/components/ui/separator'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   Select,
   SelectContent,
@@ -18,6 +28,7 @@ import {
 } from '@/components/ui/select'
 import { useEditorStore } from '../stores/editor.ts'
 import { useExportStore } from '../stores/export.ts'
+import { useFilesStore } from '../stores/files.ts'
 import {
   clampExportScale,
   EXPORT_SCALES,
@@ -28,11 +39,14 @@ import {
 import { describeExportSize, toSvgDataAddress } from '../editing/exportPreview.ts'
 import { createMetadataOperations } from '../editing/pdfMetadata.ts'
 import AtsReportList from './AtsReportList.vue'
+import CreateAppDialog from './CreateAppDialog.vue'
 import SidebarSection from './SidebarSection.vue'
 import type { ExportFormat, ExportSettings } from '../editing/types.ts'
 import type { DocumentMetadata } from '@designo/core'
 
 const editor = useEditorStore()
+const files = useFilesStore()
+const isCreateAppOpen = ref(false)
 const exporter = useExportStore()
 const {
   settings,
@@ -334,6 +348,31 @@ const fileCount = computed(
         <FileArchive /> All frames ({{ frameTargets.length }}) as ZIP
       </Button>
       <p v-if="error" role="alert" class="text-destructive">{{ error }}</p>
+      <template v-if="!files.isDemo && files.selectedFileId && editor.document">
+        <Separator />
+        <div class="flex items-center gap-1">
+          <Label>App</Label>
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <Button variant="ghost" size="icon-sm" aria-label="About creating an app">
+                <Info />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent class="max-w-60">
+              Builds a Vue, React or plain JavaScript app from this file, with tests and the
+              pipelines that check and deploy it, and pushes it to a new GitHub repository.
+            </TooltipContent>
+          </Tooltip>
+        </div>
+        <Button size="sm" variant="outline" @click="isCreateAppOpen = true">
+          <Github /> Create app on GitHub
+        </Button>
+        <CreateAppDialog
+          v-model:open="isCreateAppOpen"
+          :file-id="files.selectedFileId"
+          :file-name="editor.document.name"
+        />
+      </template>
     </div>
   </SidebarSection>
 </template>

@@ -4,6 +4,7 @@ import { resolveDataDirectory } from '@designo/storage'
 import { createSyncHub } from '@designo/sync/server'
 import type { Plugin } from 'vite'
 import { FILES_ROUTE, handleFilesRequest } from './filesApi.ts'
+import { handleLocalGithubRoute, isGithubRoute } from './githubRoutes.ts'
 import { handleSyncUpgrade, isSyncUpgrade } from './syncRoute.ts'
 
 /**
@@ -16,6 +17,15 @@ export const designoFilesPlugin = (): Plugin => ({
   configureServer: (server) => {
     const dataDirectory = resolveDataDirectory(process.env)
     const syncHub = createSyncHub()
+    // Publishing an app: a route of its own, since it lives under the files route's path.
+    server.middlewares.use((request, response, next) => {
+      const pathname = (request.url ?? '').split('?')[0] ?? ''
+      if (!isGithubRoute(pathname)) {
+        next()
+        return
+      }
+      void handleLocalGithubRoute(dataDirectory, request, response, pathname)
+    })
     // Connect strips the mount path, so the handler sees only what follows the route.
     server.middlewares.use(FILES_ROUTE, (request, response) => {
       void handleFilesRequest(dataDirectory, request, response, request.url ?? '', {

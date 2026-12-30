@@ -19,6 +19,7 @@ import { createIsolateDocument } from './isolateDocument.ts'
 import { createTabStepDocument } from './tabStepDocument.ts'
 import { createAddAutoLayoutDocument } from './addAutoLayoutDocument.ts'
 import { createClipContentDocument } from './clipContentDocument.ts'
+import { createGithubAppDocument } from './githubAppDocument.ts'
 import { createMissingFontDocument } from './missingFontDocument.ts'
 import { createTextDecorationDocument } from './textDecorationDocument.ts'
 import { createStrokeStyleDocument } from './strokeStyleDocument.ts'
@@ -111,6 +112,12 @@ const earlierFeatureSamples = (): SampleSource[] => [
     label: 'Clip content',
     look: 'panel',
     document: createClipContentDocument()
+  },
+  {
+    prefix: 'githubapp',
+    label: 'Create app on GitHub',
+    look: 'panel',
+    document: createGithubAppDocument()
   },
   {
     prefix: 'missingfont',

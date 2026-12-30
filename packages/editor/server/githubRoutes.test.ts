@@ -9,6 +9,7 @@ import {
   createBrowser,
   obtainAgentTokens,
   startOAuthServer,
+  startServerWithoutSignIn,
   type OAuthServer
 } from './oauthTestSupport.ts'
 
@@ -199,5 +200,47 @@ describe('create_github_app over /mcp', () => {
     })
     expect(result.isError).toBe(true)
     expect(JSON.stringify(result.content)).toContain('GitHub token in Designo Settings')
+  })
+})
+
+describe('a local server with no sign-in', () => {
+  it('keeps one token for the one person and publishes from the data folder', async () => {
+    const local = await startServerWithoutSignIn()
+    try {
+      const send = (route: string, method: string, body?: unknown) =>
+        fetch(`${local.origin}${route}`, {
+          method,
+          headers: { Origin: local.origin, 'Content-Type': 'application/json' },
+          body: body === undefined ? undefined : JSON.stringify(body)
+        })
+      expect(await (await send('/api/github-token', 'GET')).json()).toEqual({ hasToken: false })
+      expect((await send('/api/github-token', 'PUT', { token: 'ghp_local' })).status).toBe(200)
+      expect(await (await send('/api/github-token', 'GET')).json()).toEqual({ hasToken: true })
+      await writeDocument(
+        local.dataDirectory,
+        withOneFrame(createDocument('file-1', 'Shop', 'page'))
+      )
+      const realFetch = globalThis.fetch
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        const url = String(input)
+        if (!url.startsWith('https://api.github.com')) return realFetch(input, init)
+        const { pathname } = new URL(url)
+        const answers: Record<string, unknown> = {
+          '/user': { login: 'ada' },
+          '/user/repos': { default_branch: 'main' },
+          '/repos/ada/shop/git/ref/heads/main': { object: { sha: 's' } }
+        }
+        return new Response(JSON.stringify(answers[pathname] ?? { sha: 'x' }))
+      })
+      const response = await send('/api/files/file-1/app', 'POST', {
+        framework: 'react',
+        repositoryName: 'shop',
+        isPrivate: false
+      })
+      expect(response.status).toBe(200)
+      expect(await response.json()).toMatchObject({ repositoryUrl: 'https://github.com/ada/shop' })
+    } finally {
+      await local.close()
+    }
   })
 })

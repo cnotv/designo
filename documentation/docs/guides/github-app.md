@@ -49,6 +49,14 @@ Use a fine-grained token with read and write access to repository contents and a
 The token is read once, is not an argument of any tool and never appears in a result or an error.
 A folder is refused on a shared server, where it would name the server's disk.
 
+## From the editor
+
+**Create app on GitHub** in the Export section opens a dialog for the framework, the repository
+name and Private or Public; the first time it also takes the GitHub token. The editor calls the
+routes below, and works the same on a server with sign-in, where the token belongs to the account,
+and on a local one with no sign-in, where it belongs to the one person (or comes from
+`DESIGNO_GITHUB_TOKEN`).
+
 ## Self-hosted
 
 On a server with sign-in, each account keeps its own GitHub token, so repositories land under
@@ -66,4 +74,4 @@ never sent back. Then either way works:
 ## Limits
 
 - Pictures are not copied; image elements point at `assets/<asset id>`. The result warns.
-- The editor button and a token field in Settings are not built yet; today the workflow is the MCP tool or the routes above.
+- A folder is only for the local stdio MCP server; the editor always pushes to GitHub.
