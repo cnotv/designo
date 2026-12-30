@@ -398,7 +398,8 @@ export const SettingsMenuHoldsShortcutsAndSource: Story = {
   play: async () => {
     await loaded()
     await userEvent.click(screen().getByRole('button', { name: 'Settings' }))
-    await expect(await screen().findByRole('menuitem', { name: 'Designo on GitHub' })).toBeVisible()
+    const source = await screen().findByRole('menuitem', { name: 'Designo on GitHub' })
+    await waitFor(() => expect(source).toBeVisible())
     await userEvent.click(await screen().findByRole('menuitem', { name: 'Keyboard shortcuts' }))
     const dialog = await screen().findByRole('dialog', { name: 'Keyboard shortcuts' })
     await waitFor(() => expect(dialog).toBeVisible())
