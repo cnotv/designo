@@ -96,6 +96,11 @@ describe('the bundled sample file', () => {
     expect(sample?.rootId).toBe('palette-page')
   })
 
+  it('points each masked layer at its prefixed mask', () => {
+    expect(sample?.nodes['masks-photo']?.maskedBy).toBe('masks-circle')
+    expect(sample?.nodes['masks-circle']?.isMask).toBe(true)
+  })
+
   it('gives every design page its own order', () => {
     const orders = (sample ? getDesignPages(sample) : []).map((page) => page.order)
     expect(new Set(orders).size).toBe(orders.length)

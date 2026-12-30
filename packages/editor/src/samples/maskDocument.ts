@@ -14,9 +14,9 @@ export const createMaskDocument = (): DesignDocument =>
       properties: {
         name: 'Photo',
         x: 32,
-        y: 100,
+        y: 80,
         width: 180,
-        height: 110,
+        height: 150,
         gradient: {
           kind: 'linear',
           angle: 45,
