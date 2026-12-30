@@ -78,7 +78,7 @@ export const getMenuBlockers = (
     Ungroup: when(createUngroupOperations(document, selection).operations.length === 0, 'No group'),
     'Use as mask': when(
       createUseAsMaskOperations(document, selection).length === 0,
-      'Top layer a shape, others under it'
+      'Pick layers under a shape'
     ),
     'Release mask': when(createReleaseMaskOperations(document, selection).length === 0, 'No mask'),
     Union: combine('union'),

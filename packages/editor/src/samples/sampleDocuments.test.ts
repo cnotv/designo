@@ -26,6 +26,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   missingfont: ['missing', 'present', 'title'],
   textlines: ['underlined', 'struck', 'upper', 'lower', 'capitalised', 'title'],
   corners: ['one-corner', 'two-corners', 'four-corners', 'title'],
+  masks: ['photo', 'circle', 'bar', 'pill', 'title'],
   strokestyle: [
     'inside',
     'centre',

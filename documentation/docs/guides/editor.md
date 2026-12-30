@@ -434,6 +434,14 @@ shadow.
   right, bottom right and bottom left. Typing in the single field again, or pressing the button
   again, puts every corner back on one radius. Agents set `cornerRadii` the same way through
   `update_node`.
+- **Masks:** pick a rectangle or an ellipse and the layers it should cut, then choose **Use as mask**
+  in the layer menu (or the command palette). The topmost picked layer becomes the mask: it is not
+  drawn, and the others show only where it covers, so a photo can sit in a circle. The mask keeps a
+  **Mask** badge in the layers panel, the layers it cuts sit one step in under it, and you can still
+  select, move, resize and turn it. **Release mask** on the mask or on a cut layer brings every
+  layer back whole. A mask works in the editor, SVG, PDF and screenshots; **Copy as** code leaves
+  the mask out and does not cut. Paths, text and frames cannot be masks, and clicking a cut layer
+  picks it only where its box and the mask's box overlap.
 - **Underline, strikethrough and letter case:** a row above **Font** in a text's properties has
   **Underline** and **Strikethrough** toggles, which draw a line under or through every line of the
   text, and **Aa**, **AA** and **aa** for title, upper and lower case; pressing the case that is on
