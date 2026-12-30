@@ -346,7 +346,7 @@ const chatIdOfFile = computed(
     </header>
     <div class="flex flex-wrap items-center gap-2 border-b px-3 py-3 sm:px-4">
       <h1 class="text-lg font-semibold">Files</h1>
-      <span class="text-muted-foreground text-sm">{{ total }}</span>
+      <span v-if="filesPage" class="text-muted-foreground text-sm">{{ total }}</span>
       <!-- On a phone the search and sort take a row of their own, under the title. -->
       <div class="flex w-full gap-2 sm:ml-auto sm:w-auto">
         <div class="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
