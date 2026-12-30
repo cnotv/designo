@@ -41,6 +41,14 @@ const isJsonResponse = (response: Response): boolean =>
 const isServerAbsent = (response: Response): boolean =>
   response.status === 404 || (response.ok && !isJsonResponse(response))
 
+const classifyListResponse = (
+  response: Response | undefined
+): 'unreachable' | 'absent' | 'listed' => {
+  if (!response) return 'unreachable'
+  if (isServerAbsent(response)) return 'absent'
+  return isJsonResponse(response) ? 'listed' : 'unreachable'
+}
+
 const readError = async (response: Response): Promise<string> => {
   const body: unknown = await response.json().catch(() => undefined)
   const parsed = errorBodySchema.safeParse(body)
@@ -413,13 +421,11 @@ export const useDesignoFiles = (): DesignoFiles => {
   const refreshList = async (): Promise<boolean> => {
     const listResponse = await fetch('/api/files').catch(() => undefined)
     if (refusedAccess(listResponse)) return false
-    if (!listResponse || (!isJsonResponse(listResponse) && !isServerAbsent(listResponse))) {
-      // The next poll tries again, with the files already on screen kept as they are.
-      isReconnecting.value = true
-      return false
-    }
-    isReconnecting.value = false
-    if (isServerAbsent(listResponse)) {
+    const answer = classifyListResponse(listResponse)
+    isReconnecting.value = answer === 'unreachable'
+    // The next poll tries again, with the files already on screen kept as they are.
+    if (!listResponse || answer === 'unreachable') return false
+    if (answer === 'absent') {
       isDemo.value = true
       demo.start()
     } else documentSummaries.value = documentSummaryListSchema.parse(await listResponse.json())
