@@ -114,6 +114,19 @@ describe('the bundled skills over MCP', () => {
     expect(JSON.stringify(loaded.content)).toContain('# Designo Template')
   })
 
+  it('serves the research, style kit and screen skills in the order an agent uses them', async () => {
+    const client = await connect()
+    const names = ['designo-research', 'designo-style-kit', 'designo-ui-screen']
+    const listed = JSON.stringify(
+      (await client.callTool({ name: 'get_skill', arguments: {} })).content
+    )
+    names.forEach((name) => expect(listed).toContain(name))
+    const instructions = client.getInstructions() ?? ''
+    const positions = names.map((name) => instructions.indexOf(name))
+    expect(positions.every((position) => position >= 0)).toBe(true)
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions)
+  })
+
   it('tells every agent to read the rules before any design, a correction included', async () => {
     const client = await connect()
     expect(client.getInstructions()).toContain('designo-rules')
