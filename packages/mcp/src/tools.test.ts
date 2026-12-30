@@ -1077,6 +1077,50 @@ describe('text properties on the node tools', () => {
     })
   })
 
+  it('apply_ops wraps a layout frame and pads each side', async () => {
+    const { fileId, pageId } = await createFileTool(context, { name: 'Wrapped' })
+    const client = await connectClient()
+    const applied = await client.callTool({
+      name: 'apply_ops',
+      arguments: {
+        fileId,
+        operations: [
+          {
+            kind: 'create',
+            id: 'tags',
+            type: 'frame',
+            parentId: pageId,
+            properties: {
+              x: 0,
+              y: 0,
+              width: 100,
+              height: 100,
+              layoutMode: 'horizontal',
+              layoutWrap: true,
+              layoutPaddings: [4, 0, 0, 10]
+            }
+          },
+          {
+            kind: 'create',
+            id: 'one',
+            type: 'rectangle',
+            parentId: 'tags',
+            properties: { width: 60, height: 20 }
+          },
+          {
+            kind: 'create',
+            id: 'two',
+            type: 'rectangle',
+            parentId: 'tags',
+            properties: { width: 60, height: 20 }
+          }
+        ]
+      }
+    })
+    expect(applied.isError).toBeFalsy()
+    expect(await getNodeTool(context, { fileId, nodeId: 'two' })).toMatchObject({ x: 10, y: 24 })
+  })
+
   it('create_node, update_node and apply_ops take the three properties and save them', async () => {
     const { fileId, pageId } = await createFileTool(context, { name: 'Set' })
     const client = await connectClient()

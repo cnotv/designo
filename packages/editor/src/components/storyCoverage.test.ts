@@ -16,6 +16,7 @@ const COVERED_BY: Readonly<Record<string, string>> = {
   NodeRoleIcon: 'NodeRoleNotice.stories.ts',
   PageActionsMenu: 'PagesPanel.stories.ts',
   PageList: 'PagesPanel.stories.ts',
+  PaddingFields: 'PropertiesPanel.layout.stories.ts',
   PanelToggle: 'EditorToolbar.stories.ts',
   StrokeStyleFields: 'PropertiesPanel.stories.ts',
   SidebarSection: 'LayersPanel.stories.ts',

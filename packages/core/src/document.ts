@@ -172,7 +172,7 @@ const checkParent = (document: DesignDocument, parentId: string): string | undef
 const checkLayout = (node: DesignNode): string | undefined => {
   if (node.layoutMode !== 'none' && node.type !== 'frame')
     return `Node ${node.id} is a ${node.type}; only a frame can have auto-layout`
-  if (node.layoutGap < 0 || node.layoutPadding < 0)
+  if (node.layoutGap < 0 || node.layoutPadding < 0 || node.layoutPaddings?.some((side) => side < 0))
     return `Node ${node.id} needs a gap and padding of 0 or more`
   return undefined
 }

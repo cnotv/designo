@@ -68,9 +68,28 @@ export const Row: Story = change(inRow, { layoutMode: 'horizontal' })
 export const Column: Story = change(() => pressInPanel('Column'), { layoutMode: 'vertical' })
 export const LayoutOff: Story = change(() => pressInPanel('Off'), { layoutMode: 'none' }, inRow)
 export const Gap: Story = change(() => commitField('Gap', '12'), { layoutGap: 12 }, inRow)
-export const Padding: Story = change(
-  () => commitField('Padding', '16'),
-  { layoutPadding: 16 },
+// Four sides typed alike are one padding again, so a variable may still drive it.
+export const PaddingEverySide: Story = {
+  play: async () => {
+    const id = await drawFrame()
+    await inRow()
+    await commitField('Top padding', '16')
+    await expect(nodeOf(id)).toMatchObject({ layoutPaddings: [16, 0, 0, 0] })
+    await commitField('Right padding', '16')
+    await commitField('Bottom padding', '16')
+    await commitField('Left padding', '16')
+    await expect(nodeOf(id)).toMatchObject({ layoutPadding: 16, layoutPaddings: null })
+  }
+}
+
+export const PaddingOneSide: Story = change(
+  () => commitField('Left padding', '24'),
+  { layoutPaddings: [0, 0, 0, 24] },
+  inRow
+)
+export const Wrap: Story = change(
+  () => userEvent.click(properties().getByRole('checkbox', { name: 'Wrap' })),
+  { layoutWrap: true },
   inRow
 )
 export const AlignAlong: Story = change(

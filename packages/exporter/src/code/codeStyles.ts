@@ -1,5 +1,6 @@
 import {
   getCornerRadii,
+  getLayoutPadding,
   hasUniformCorners,
   getFillGradient,
   getSizing,
@@ -49,7 +50,7 @@ const pixels = (value: number): string => (value === 0 ? '0' : `${formatCssNumbe
 // One radius when every corner has it; otherwise the four, from the top left clockwise.
 const cornerRadiusValue = (node: DesignNode): string => {
   const radii = getCornerRadii(node)
-  return hasUniformCorners(radii) ? pixels(radii[0]) : radii.map(pixels).join(' ')
+  return hasUniformCorners(radii) ? pixels(radii[0]) : radii.map((side) => pixels(side)).join(' ')
 }
 
 const gradientStops = (gradient: Gradient): string =>
@@ -102,6 +103,14 @@ const size = (node: DesignNode, parent: DesignNode | undefined): CssDeclaration[
   ...when(parent?.layoutMode !== undefined && parent.layoutMode !== 'none', [['flex-shrink', '0']])
 ]
 
+// One value when every side matches, the four sides top first as CSS reads them when they differ.
+const paddingStyle = (node: DesignNode): CssDeclaration[] => {
+  const { top, right, bottom, left } = getLayoutPadding(node)
+  if (top === right && right === bottom && bottom === left)
+    return when(top !== 0, [['padding', pixels(top)]])
+  return [['padding', [top, right, bottom, left].map((side) => pixels(side)).join(' ')]]
+}
+
 const autoLayout = (node: DesignNode): CssDeclaration[] =>
   when(node.layoutMode !== 'none', [
     ['display', 'flex'],
@@ -109,7 +118,11 @@ const autoLayout = (node: DesignNode): CssDeclaration[] =>
     ['justify-content', JUSTIFY[node.layoutAlign]],
     ['align-items', ALIGN[node.layoutCrossAlign]],
     ...when(node.layoutGap !== 0, [['gap', pixels(node.layoutGap)]]),
-    ...when(node.layoutPadding !== 0, [['padding', pixels(node.layoutPadding)]]),
+    ...when(node.layoutWrap === true, [
+      ['flex-wrap', 'wrap'],
+      ['align-content', 'flex-start']
+    ]),
+    ...paddingStyle(node),
     ['box-sizing', 'border-box']
   ])
 

@@ -280,6 +280,17 @@ export interface DesignNodeProperties {
   layoutGap: number
   /** The space between a layout frame's edge and its children, on all four sides. */
   layoutPadding: number
+  /**
+   * Frames only: the space between the frame's edge and its children, top, right, bottom and left,
+   * which replaces `layoutPadding`. Null or absent leaves every side on `layoutPadding`.
+   */
+  layoutPaddings?: readonly [number, number, number, number] | null
+  /**
+   * Frames only: children that do not fit along the main axis start a new line, and `layoutGap`
+   * also separates the lines. Absent reads as off. A frame that hugs along its main axis has no
+   * edge to wrap at, so it keeps one line.
+   */
+  layoutWrap?: boolean
   layoutAlign: LayoutAlign
   layoutCrossAlign: LayoutCrossAlign
   widthSizing: LayoutSizing

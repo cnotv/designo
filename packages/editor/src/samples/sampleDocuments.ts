@@ -23,6 +23,7 @@ import { createMissingFontDocument } from './missingFontDocument.ts'
 import { createTextDecorationDocument } from './textDecorationDocument.ts'
 import { createStrokeStyleDocument } from './strokeStyleDocument.ts'
 import { createMaskDocument } from './maskDocument.ts'
+import { createLayoutWrapDocument } from './layoutWrapDocument.ts'
 import { createConstraintDocument } from './constraintDocument.ts'
 import { createGradientStopsDocument } from './gradientStopsDocument.ts'
 import { createCornerRadiiDocument } from './cornerRadiiDocument.ts'
@@ -143,6 +144,12 @@ const earlierFeatureSamples = (): SampleSource[] => [
     label: 'Gradient stops',
     look: 'panel',
     document: createGradientStopsDocument()
+  },
+  {
+    prefix: 'layoutwrap',
+    label: 'Wrapping layout',
+    look: 'panel',
+    document: createLayoutWrapDocument()
   }
 ]
 

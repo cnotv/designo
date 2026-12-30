@@ -12,6 +12,41 @@ interface AxisNames {
 const WIDTH_AXIS: AxisNames = { size: 'width', position: 'x', sizing: 'widthSizing' }
 const HEIGHT_AXIS: AxisNames = { size: 'height', position: 'y', sizing: 'heightSizing' }
 
+/** The space between a layout frame's edge and its children, on each side. */
+export interface LayoutPadding {
+  top: number
+  right: number
+  bottom: number
+  left: number
+}
+
+/**
+ * Reads a frame's padding on each side.
+ * @param frame - A node with `layoutPadding`, and `layoutPaddings` when the sides differ.
+ * @returns The four sides.
+ */
+export const getLayoutPadding = (
+  frame: Pick<DesignNode, 'layoutPadding' | 'layoutPaddings'>
+): LayoutPadding => {
+  const [top, right, bottom, left] = frame.layoutPaddings ?? [
+    frame.layoutPadding,
+    frame.layoutPadding,
+    frame.layoutPadding,
+    frame.layoutPadding
+  ]
+  return { top, right, bottom, left }
+}
+
+// The padding at each end of one axis, and what both take together.
+const paddingOn = (
+  frame: DesignNode,
+  axis: AxisNames
+): { start: number; end: number; total: number } => {
+  const { top, right, bottom, left } = getLayoutPadding(frame)
+  const [start, end] = axis === WIDTH_AXIS ? [left, right] : [top, bottom]
+  return { start, end, total: start + end }
+}
+
 const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0)
 
 // Keeps the same object when nothing changes, so an untouched document stays the same document.
@@ -82,10 +117,12 @@ const measureGrid = (nodes: NodeMap, frame: DesignNode, childIds: readonly strin
   const tracks = getGridTracks(shownChildren(nodes, childIds), gridColumnsOf(frame))
   const hugged: Partial<DesignNode> = {
     ...(frame.widthSizing === 'hug'
-      ? { width: trackExtent(tracks.columns, frame.layoutGap) + 2 * frame.layoutPadding }
+      ? {
+          width: trackExtent(tracks.columns, frame.layoutGap) + paddingOn(frame, WIDTH_AXIS).total
+        }
       : {}),
     ...(frame.heightSizing === 'hug'
-      ? { height: trackExtent(tracks.rows, frame.layoutGap) + 2 * frame.layoutPadding }
+      ? { height: trackExtent(tracks.rows, frame.layoutGap) + paddingOn(frame, HEIGHT_AXIS).total }
       : {})
   }
   return { ...nodes, [frame.id]: withValues(frame, hugged) }
@@ -95,19 +132,69 @@ const placeGrid = (nodes: NodeMap, frame: DesignNode, childIds: readonly string[
   const columnCount = gridColumnsOf(frame)
   const children = shownChildren(nodes, childIds)
   const tracks = getGridTracks(children, columnCount)
-  const start = (sizes: readonly number[], index: number): number =>
-    sum(sizes.slice(0, index)) + frame.layoutGap * index + frame.layoutPadding
+  const start = (sizes: readonly number[], index: number, padding: number): number =>
+    sum(sizes.slice(0, index)) + frame.layoutGap * index + padding
   return children.reduce(
     (current, child, index) => ({
       ...current,
       [child.id]: withValues(child, {
-        x: frame.x + start(tracks.columns, index % columnCount),
-        y: frame.y + start(tracks.rows, Math.floor(index / columnCount))
+        x: frame.x + start(tracks.columns, index % columnCount, paddingOn(frame, WIDTH_AXIS).start),
+        y:
+          frame.y +
+          start(tracks.rows, Math.floor(index / columnCount), paddingOn(frame, HEIGHT_AXIS).start)
       })
     }),
     nodes
   )
 }
+
+// A wrapping frame breaks its children into lines at its own main size. One that hugs along that
+// axis has no edge to break at, so it keeps a single line.
+const isWrapping = (frame: DesignNode): boolean =>
+  frame.layoutWrap === true && frame[axesOf(frame).main.sizing] !== 'hug'
+
+// In a wrapped line a child keeps its own size, because there is no free space to share.
+const mainExtentOf = (child: DesignNode, main: AxisNames, wrapping: boolean): number =>
+  wrapping ? child[main.size] : hugExtent(child, main)
+
+const splitIntoLines = (
+  children: readonly DesignNode[],
+  main: AxisNames,
+  frame: DesignNode
+): DesignNode[][] => {
+  if (!isWrapping(frame)) return [[...children]]
+  const room = Math.max(0, frame[main.size] - paddingOn(frame, main).total)
+  return children.reduce<{ lines: DesignNode[][]; used: number }>(
+    (state, child) => {
+      const last = state.lines.at(-1)
+      const needed = child[main.size] + (last && last.length > 0 ? frame.layoutGap : 0)
+      if (!last || (last.length > 0 && state.used + needed > room))
+        return { lines: [...state.lines, [child]], used: child[main.size] }
+      return {
+        lines: [...state.lines.slice(0, -1), [...last, child]],
+        used: state.used + needed
+      }
+    },
+    { lines: [[]], used: 0 }
+  ).lines
+}
+
+const lineMainExtent = (
+  line: readonly DesignNode[],
+  main: AxisNames,
+  gap: number,
+  wrapping: boolean
+): number =>
+  sum(line.map((child) => mainExtentOf(child, main, wrapping))) + gap * Math.max(line.length - 1, 0)
+
+const lineCrossExtent = (line: readonly DesignNode[], cross: AxisNames): number =>
+  Math.max(0, ...line.map((child) => hugExtent(child, cross)))
+
+const shownIn = (nodes: NodeMap, childIds: readonly string[]): DesignNode[] =>
+  childIds.flatMap((id) => {
+    const child = nodes[id]
+    return child?.visible ? [child] : []
+  })
 
 const measure = (document: DesignDocument, nodes: NodeMap, frameId: string): NodeMap => {
   const childIds = childIdsOf(document, frameId)
@@ -116,16 +203,17 @@ const measure = (document: DesignDocument, nodes: NodeMap, frameId: string): Nod
   if (!frame || !isLaidOut(frame)) return measured
   if (isGrid(frame)) return measureGrid(measured, frame, childIds)
   const { main, cross } = axesOf(frame)
-  const children = childIds.flatMap((id) => {
-    const child = measured[id]
-    return child?.visible ? [child] : []
-  })
-  const mainContent =
-    sum(children.map((child) => hugExtent(child, main))) +
-    frame.layoutGap * Math.max(children.length - 1, 0)
-  const crossContent = Math.max(0, ...children.map((child) => hugExtent(child, cross)))
+  const wrapping = isWrapping(frame)
+  const lines = splitIntoLines(shownIn(measured, childIds), main, frame)
+  const mainContent = Math.max(
+    0,
+    ...lines.map((line) => lineMainExtent(line, main, frame.layoutGap, wrapping))
+  )
+  const crossContent =
+    sum(lines.map((line) => lineCrossExtent(line, cross))) +
+    frame.layoutGap * Math.max(lines.length - 1, 0)
   const hugged = (axis: AxisNames, content: number): Partial<DesignNode> =>
-    frame[axis.sizing] === 'hug' ? { [axis.size]: content + 2 * frame.layoutPadding } : {}
+    frame[axis.sizing] === 'hug' ? { [axis.size]: content + paddingOn(frame, axis).total } : {}
   return {
     ...measured,
     [frameId]: withValues(frame, { ...hugged(main, mainContent), ...hugged(cross, crossContent) })
@@ -146,6 +234,56 @@ const mainStart = (
   return { start, step: gap }
 }
 
+interface LineSpace {
+  /** Where the line starts across the frame, in world units. */
+  crossStart: number
+  /** The room the line has across the frame: the frame's inside, or the line's own height. */
+  crossRoom: number
+}
+
+const placeLine = (
+  nodes: NodeMap,
+  frame: DesignNode,
+  line: readonly DesignNode[],
+  space: LineSpace
+): NodeMap => {
+  const { main, cross } = axesOf(frame)
+  const wrapping = isWrapping(frame)
+  const innerMain = Math.max(0, frame[main.size] - paddingOn(frame, main).total)
+  const fillCount = wrapping ? 0 : line.filter((child) => child[main.sizing] === 'fill').length
+  const gaps = frame.layoutGap * Math.max(line.length - 1, 0)
+  const fixedMain = sum(line.map((child) => mainExtentOf(child, main, wrapping)))
+  const fillSize = fillCount > 0 ? Math.max(0, (innerMain - fixedMain - gaps) / fillCount) : 0
+  const mainSizeOf = (child: DesignNode): number =>
+    !wrapping && child[main.sizing] === 'fill' ? fillSize : child[main.size]
+  const free = fillCount > 0 ? 0 : innerMain - fixedMain - gaps
+  const { start, step } = mainStart(
+    frame.layoutAlign,
+    Math.max(0, free),
+    line.length,
+    frame.layoutGap
+  )
+  const mainOrigin = frame[main.position] + paddingOn(frame, main).start
+  return line.reduce(
+    (state, child) => {
+      const mainSize = mainSizeOf(child)
+      const crossSize = child[cross.sizing] === 'fill' ? space.crossRoom : child[cross.size]
+      const placed = withValues(child, {
+        [main.position]: mainOrigin + start + state.cursor,
+        [cross.position]:
+          space.crossStart + crossOffset(frame.layoutCrossAlign, space.crossRoom - crossSize),
+        [main.size]: mainSize,
+        [cross.size]: crossSize
+      })
+      return {
+        cursor: state.cursor + mainSize + step,
+        nodes: { ...state.nodes, [child.id]: placed }
+      }
+    },
+    { cursor: 0, nodes }
+  ).nodes
+}
+
 const placeChildren = (
   document: DesignDocument,
   nodes: NodeMap,
@@ -153,40 +291,22 @@ const placeChildren = (
   childIds: readonly string[]
 ): NodeMap => {
   const { main, cross } = axesOf(frame)
-  const children = childIds.flatMap((id) => {
-    const child = nodes[id]
-    return child?.visible ? [child] : []
-  })
-  const innerMain = Math.max(0, frame[main.size] - 2 * frame.layoutPadding)
-  const innerCross = Math.max(0, frame[cross.size] - 2 * frame.layoutPadding)
-  const fillCount = children.filter((child) => child[main.sizing] === 'fill').length
-  const gaps = frame.layoutGap * Math.max(children.length - 1, 0)
-  const fixedMain = sum(children.map((child) => hugExtent(child, main)))
-  const fillSize = fillCount > 0 ? Math.max(0, (innerMain - fixedMain - gaps) / fillCount) : 0
-  const mainSizeOf = (child: DesignNode): number =>
-    child[main.sizing] === 'fill' ? fillSize : child[main.size]
-  const free = fillCount > 0 ? 0 : innerMain - fixedMain - gaps
-  const { start, step } = mainStart(
-    frame.layoutAlign,
-    Math.max(0, free),
-    children.length,
-    frame.layoutGap
-  )
-  const origin = (axis: AxisNames): number => frame[axis.position] + frame.layoutPadding
-  return children.reduce(
-    (state, child) => {
-      const mainSize = mainSizeOf(child)
-      const crossSize = child[cross.sizing] === 'fill' ? innerCross : child[cross.size]
-      const placed = withValues(child, {
-        [main.position]: origin(main) + start + state.cursor,
-        [cross.position]:
-          origin(cross) + crossOffset(frame.layoutCrossAlign, innerCross - crossSize),
-        [main.size]: mainSize,
-        [cross.size]: crossSize
-      })
+  const lines = splitIntoLines(shownIn(nodes, childIds), main, frame)
+  const crossPadding = paddingOn(frame, cross)
+  const crossOrigin = frame[cross.position] + crossPadding.start
+  if (!isWrapping(frame)) {
+    const crossRoom = Math.max(0, frame[cross.size] - crossPadding.total)
+    return placeLine(nodes, frame, lines[0] ?? [], { crossStart: crossOrigin, crossRoom })
+  }
+  return lines.reduce(
+    (state, line) => {
+      const crossRoom = lineCrossExtent(line, cross)
       return {
-        cursor: state.cursor + mainSize + step,
-        nodes: { ...state.nodes, [child.id]: placed }
+        cursor: state.cursor + crossRoom + frame.layoutGap,
+        nodes: placeLine(state.nodes, frame, line, {
+          crossStart: crossOrigin + state.cursor,
+          crossRoom
+        })
       }
     },
     { cursor: 0, nodes }
@@ -216,6 +336,18 @@ const place = (document: DesignDocument, nodes: NodeMap, nodeId: string): NodeMa
 const usesAutoLayout = (document: DesignDocument): boolean =>
   Object.values(document.nodes).some(isLaidOut)
 
+const layoutOnce = (document: DesignDocument): DesignDocument => {
+  const nodes = getPageNodes(document).reduce(
+    (current, page) => place(document, measure(document, current, page.id), page.id),
+    document.nodes as NodeMap
+  )
+  const changed = Object.keys(nodes).some((id) => nodes[id] !== document.nodes[id])
+  return changed ? { ...document, nodes } : document
+}
+
+const usesWrap = (document: DesignDocument): boolean =>
+  Object.values(document.nodes).some((node) => node.layoutWrap === true)
+
 /**
  * Lays out every auto-layout frame: hugging frames take the size of their children from the
  * inside out, then each frame positions its children and sizes those that fill, from the outside
@@ -226,12 +358,10 @@ const usesAutoLayout = (document: DesignDocument): boolean =>
 export const layoutDocument = (document: DesignDocument): DesignDocument => {
   // ponytail: a full pass per operation, O(nodes); scope it to the changed subtrees if a drag on a huge document lags.
   if (!usesAutoLayout(document)) return document
-  const nodes = getPageNodes(document).reduce(
-    (current, page) => place(document, measure(document, current, page.id), page.id),
-    document.nodes as NodeMap
-  )
-  const changed = Object.keys(nodes).some((id) => nodes[id] !== document.nodes[id])
-  return changed ? { ...document, nodes } : document
+  const laidOut = layoutOnce(document)
+  // A wrapping frame that fills its parent learns its width only when the parent places it, after it
+  // measured its height, so one more pass settles the height.
+  return usesWrap(laidOut) && laidOut !== document ? layoutOnce(laidOut) : laidOut
 }
 
 /**
