@@ -174,6 +174,13 @@ export interface ShareStore {
   disable: (accountId: string, fileId: string) => Promise<void>
 }
 
+/** The GitHub token each account pasted in Settings, for publishing a generated app. */
+export interface GithubTokenStore {
+  find: (accountId: string) => Promise<string | undefined>
+  save: (accountId: string, token: string) => Promise<void>
+  remove: (accountId: string) => Promise<void>
+}
+
 /** The uploads agents have asked for and not made yet. */
 export interface ImageUploadStore {
   /**
