@@ -24,6 +24,7 @@ import { createTextDecorationDocument } from './textDecorationDocument.ts'
 import { createStrokeStyleDocument } from './strokeStyleDocument.ts'
 import { createMaskDocument } from './maskDocument.ts'
 import { createConstraintDocument } from './constraintDocument.ts'
+import { createGradientStopsDocument } from './gradientStopsDocument.ts'
 import { createCornerRadiiDocument } from './cornerRadiiDocument.ts'
 import { createLayerGapDocument } from './layerGapDocument.ts'
 import { createLayerLinkDocument } from './layerLinkDocument.ts'
@@ -136,6 +137,12 @@ const earlierFeatureSamples = (): SampleSource[] => [
     label: 'Constraints',
     look: 'panel',
     document: createConstraintDocument()
+  },
+  {
+    prefix: 'gradientstops',
+    label: 'Gradient stops',
+    look: 'panel',
+    document: createGradientStopsDocument()
   }
 ]
 

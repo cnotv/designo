@@ -691,9 +691,14 @@ The properties panel has an effects section below Stroke.
 ![Selecting each effect in the sample file: a gradient, a radial gradient, a blur, a shadow and two multiplied circles](/img/effects.gif)
 
 - **Gradient:** the **Solid** and **Gradient** switch in the Fill row, under the colour, turns the
-  fill into a two colour gradient that starts on the current fill, and back. Pick linear or radial, set the angle of a linear one, and change the colour of each
-  stop. A gradient can fill a rectangle, an ellipse or a frame. More than two stops, or stops at
-  other positions, come through the MCP tools.
+  fill into a two colour gradient that starts on the current fill, and back. Pick linear or radial,
+  and set the angle of a linear one. A gradient can fill a rectangle, an ellipse or a frame.
+- **Gradient stops:** a bar shows the gradient with a handle under each stop. Click the bar to add a
+  stop in the colour already there, drag a handle to move it (it stays between its neighbours), and
+  drag it well away from the bar to remove it. Arrow keys nudge a focused handle by 1%. The list
+  below the bar holds each stop's exact position in percent and its colour, with a minus button to
+  remove it; **Add stop** adds one in the widest gap. A gradient keeps at least two stops and takes
+  at most 16. Agents set the same stops through `update_node`.
 - **Blur:** a number, in pixels, for the standard deviation of a gaussian blur. Rectangles and
   ellipses only.
 - **Blend:** how a rectangle or ellipse combines with what is behind it: Normal, Multiply, Screen,
