@@ -817,6 +817,15 @@ describe('export tools', () => {
     expect((await listFilesTool(context)).find((file) => file.id === fileId)?.name).toBe('Poster')
   })
 
+  it('apply_ops puts a file in a folder, and list_files shows it', async () => {
+    const { fileId } = await createFileTool(context, { name: 'Untitled' })
+    await applyOperationsTool(context, {
+      fileId,
+      operations: [{ kind: 'setDocumentFolder', folder: 'Games' }]
+    })
+    expect((await listFilesTool(context)).find((file) => file.id === fileId)?.folder).toBe('Games')
+  })
+
   it('export_pdf carries the metadata and the tags apply_ops saved', async () => {
     const { fileId, pageId } = await createFileTool(context, { name: 'Résumé' })
     await applyOperationsTool(context, {

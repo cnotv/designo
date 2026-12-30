@@ -6,6 +6,7 @@ import {
   Check,
   Ellipsis,
   FileInput,
+  FolderInput,
   Copy,
   Github,
   History,
@@ -60,7 +61,7 @@ import { useFileActions } from '../composables/useFileActions.ts'
 import { useFileSelection } from '../composables/useFileSelection.ts'
 import { Checkbox } from '@/components/ui/checkbox'
 import FileVersionsDialog from './FileVersionsDialog.vue'
-import { fileNameOfPdf } from '../editing/fileNames.ts'
+import { fileNameOfPdf, listFolders } from '../editing/fileNames.ts'
 import type { SignedInAccount } from '../editing/types.ts'
 import { useFilesStore } from '../stores/files.ts'
 import { usePendingPdfImportStore } from '../stores/pendingPdfImport.ts'
@@ -207,11 +208,49 @@ const groups = computed(() => {
     pinnedIds.value,
     debouncedQuery.value
   )
+  const inFolders = listFolders(rest).map((folder) => ({
+    label: folder,
+    listLabel: `${folder} folder`,
+    items: rest.filter((summary) => summary.folder === folder)
+  }))
+  const unfiled = rest.filter((summary) => summary.folder === undefined)
   return [
     ...(pinned.length > 0 ? [{ label: 'Pinned', listLabel: 'Pinned files', items: pinned }] : []),
-    { label: 'All files', listLabel: 'File list', items: rest }
+    ...inFolders,
+    ...(unfiled.length > 0 || inFolders.length === 0
+      ? [
+          {
+            label: inFolders.length > 0 ? 'No folder' : 'All files',
+            listLabel: 'File list',
+            items: unfiled
+          }
+        ]
+      : [])
   ]
 })
+
+// The files being moved into a folder, one from its menu or the ticked ones, and the name typed.
+const folderTarget = ref<{ ids: string[]; label: string }>()
+const draftFolder = ref('')
+const isFolderOpen = computed({
+  get: () => folderTarget.value !== undefined,
+  set: (open: boolean) => {
+    if (!open) folderTarget.value = undefined
+  }
+})
+const everyFolder = computed(() => listFolders(documentSummaries.value))
+const askFolder = (ids: string[], label: string): void => {
+  const current = documentSummaries.value.find((summary) => summary.id === ids[0])?.folder
+  draftFolder.value = ids.length === 1 ? (current ?? '') : ''
+  folderTarget.value = { ids, label }
+}
+const moveToFolder = (folder: string): void => {
+  const target = folderTarget.value
+  folderTarget.value = undefined
+  if (!target) return
+  target.ids.forEach((fileId) => files.moveFileToFolder(fileId, folder))
+  selection.clear()
+}
 const chat = useAiChatStore()
 const pageHref = window.location.href
 // The chat each listed file came from, looked up once per list rather than once per use.
@@ -386,6 +425,14 @@ const chatIdOfFile = computed(
         <Copy />
         Duplicate
       </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        @click="askFolder(selection.tickedIds.value, `${selection.tickedIds.value.length} files`)"
+      >
+        <FolderInput />
+        Move to folder
+      </Button>
       <Button variant="destructive" size="sm" @click="selection.isDeleteOpen.value = true">
         <Trash2 />
         Delete
@@ -394,7 +441,10 @@ const chatIdOfFile = computed(
     </div>
 
     <template v-for="group in groups" :key="group.label">
-      <h2 v-if="groups.length > 1" class="text-muted-foreground px-4 pt-3 text-xs font-medium">
+      <h2
+        v-if="groups.length > 1 || group.listLabel !== 'File list'"
+        class="text-muted-foreground px-4 pt-3 text-xs font-medium"
+      >
         {{ group.label }}
       </h2>
       <ul
@@ -497,6 +547,10 @@ const chatIdOfFile = computed(
                     <History />
                     Versions
                   </DropdownMenuItem>
+                  <DropdownMenuItem @select="askFolder([summary.id], summary.name)">
+                    <FolderInput />
+                    Move to folder
+                  </DropdownMenuItem>
                   <DropdownMenuItem @select="copyLink(summary.id)">
                     <Link />
                     Copy link
@@ -564,6 +618,41 @@ const chatIdOfFile = computed(
         <DialogFooter>
           <Button variant="outline" @click="selection.isDeleteOpen.value = false">Cancel</Button>
           <Button variant="destructive" @click="selection.deleteTicked()">Delete</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+    <Dialog v-model:open="isFolderOpen">
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Move {{ folderTarget?.label }} to a folder</DialogTitle>
+          <DialogDescription>
+            Pick a folder, or type a new name. Leave it blank to take the files out of their folder.
+          </DialogDescription>
+        </DialogHeader>
+        <div v-if="everyFolder.length > 0" class="flex flex-wrap gap-2">
+          <Button
+            v-for="folder in everyFolder"
+            :key="folder"
+            variant="outline"
+            size="sm"
+            @click="moveToFolder(folder)"
+          >
+            {{ folder }}
+          </Button>
+        </div>
+        <Input
+          v-model="draftFolder"
+          placeholder="Folder name"
+          aria-label="Folder name"
+          maxlength="100"
+          @keydown.enter="moveToFolder(draftFolder)"
+        />
+        <DialogFooter>
+          <Button variant="outline" @click="folderTarget = undefined">Cancel</Button>
+          <Button @click="moveToFolder(draftFolder)">
+            {{ draftFolder.trim() === '' ? 'Remove from folder' : 'Move' }}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

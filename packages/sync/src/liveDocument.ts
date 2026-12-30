@@ -9,7 +9,15 @@ import type { ChangeOrigin, LiveApplyResult } from './types.ts'
 const NODES_KEY = 'nodes'
 const META_KEY = 'meta'
 const RECORD_KEYS = ['variables', 'textStyles', 'comments', 'libraries'] as const
-const META_FIELDS = ['formatVersion', 'id', 'name', 'rootId', 'metadata', 'sharedLibrary'] as const
+const META_FIELDS = [
+  'formatVersion',
+  'id',
+  'name',
+  'folder',
+  'rootId',
+  'metadata',
+  'sharedLibrary'
+] as const
 
 type RecordKey = (typeof RECORD_KEYS)[number]
 type JsonRecord = Readonly<Record<string, unknown>>

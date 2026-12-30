@@ -52,3 +52,44 @@ export const renameSummary = (
  */
 export const fileNameOfPdf = (pdfName: string): string | undefined =>
   pdfName.replace(/\.pdf$/i, '').trim() || undefined
+
+/**
+ * Turns the folder typed or picked for a file into an operation, or nothing when the file is
+ * already there, so choosing the folder it is in saves nothing.
+ * @param currentFolder - The folder the file is in now, if any.
+ * @param typedFolder - The folder name; blank takes the file out of its folder.
+ * @returns The operation, or undefined when there is nothing to save.
+ */
+export const folderOperationFor = (
+  currentFolder: string | undefined,
+  typedFolder: string
+): Extract<DesignOperation, { kind: 'setDocumentFolder' }> | undefined => {
+  const folder = typedFolder.trim()
+  return folder === (currentFolder ?? '') ? undefined : { kind: 'setDocumentFolder', folder }
+}
+
+/**
+ * Shows a file in its new folder in the list before the server has saved it.
+ * @param summaries - The file list.
+ * @param fileId - The moved file.
+ * @param folder - Its folder; blank for none.
+ * @returns The list with that file moved.
+ */
+export const moveSummaryToFolder = (
+  summaries: readonly DocumentSummary[],
+  fileId: string,
+  folder: string
+): DocumentSummary[] =>
+  summaries.map((summary) =>
+    summary.id === fileId ? { ...summary, folder: folder === '' ? undefined : folder } : summary
+  )
+
+/**
+ * The folders the files are in, once each and by name.
+ * @param summaries - The file list.
+ * @returns The folder names.
+ */
+export const listFolders = (summaries: readonly DocumentSummary[]): string[] =>
+  [...new Set(summaries.flatMap((summary) => (summary.folder ? [summary.folder] : [])))].toSorted(
+    (first, second) => first.localeCompare(second)
+  )

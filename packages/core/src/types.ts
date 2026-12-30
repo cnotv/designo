@@ -489,6 +489,8 @@ export interface DesignDocument {
   formatVersion: typeof CURRENT_FORMAT_VERSION
   id: string
   name: string
+  /** The folder the file is listed under, such as `Games`; absent for a file in no folder. */
+  folder?: string
   /** Written to the exported PDF; the title falls back to `name`. */
   metadata?: DocumentMetadata
   variables?: Readonly<Record<string, DesignVariable>>
@@ -541,6 +543,8 @@ export type DesignOperation =
   | { kind: 'reorderPage'; id: string; order: number }
   /** Renames the file, as the file list shows it. */
   | { kind: 'renameDocument'; name: string }
+  /** Lists the file under a folder, or in no folder when the name is empty. */
+  | { kind: 'setDocumentFolder'; folder: string }
   /** Changes the document's metadata; a field set to an empty string is cleared. */
   | { kind: 'updateMetadata'; patch: DocumentMetadata }
   /** Adds a variable or changes the one with the same id; every node that uses it follows. */

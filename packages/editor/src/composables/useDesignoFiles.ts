@@ -11,7 +11,13 @@ import { z } from 'zod'
 import { isAccessRefusal } from '../editing/accessGate.ts'
 import { serverLibraries } from '../lib/libraries.ts'
 import { thumbnailPath } from '../editing/fileLinks.ts'
-import { nextUntitledFileName, renameOperationFor, renameSummary } from '../editing/fileNames.ts'
+import {
+  folderOperationFor,
+  moveSummaryToFolder,
+  nextUntitledFileName,
+  renameOperationFor,
+  renameSummary
+} from '../editing/fileNames.ts'
 import { isJsonEqual } from '@designo/sync'
 import { useRouteStore } from '../stores/route.ts'
 import { createDemoFiles } from './demoFiles.ts'
@@ -189,6 +195,21 @@ const renameFileIn = (
   if (!operation) return
   if (handlers.isDemo.value) handlers.demo.rename(fileId, operation)
   documentSummaries.value = renameSummary(documentSummaries.value, fileId, operation.name)
+  handlers.queueSave(fileId, [operation])
+}
+
+// The list shows the file in its folder at once; the open file picks it up from the server.
+const moveFileToFolderIn = (
+  handlers: Parameters<typeof renameFileIn>[0],
+  fileId: string,
+  typedFolder: string
+): void => {
+  const { documentSummaries } = handlers
+  const current = documentSummaries.value.find((summary) => summary.id === fileId)
+  const operation = current && folderOperationFor(current.folder, typedFolder)
+  if (!operation) return
+  if (handlers.isDemo.value) handlers.demo.rename(fileId, operation)
+  documentSummaries.value = moveSummaryToFolder(documentSummaries.value, fileId, operation.folder)
   handlers.queueSave(fileId, [operation])
 }
 
@@ -456,6 +477,8 @@ export const useDesignoFiles = (): DesignoFiles => {
     createFile: (name?: string) => createFileIn(handlers, name),
     ...copyActions(handlers),
     renameFile: (fileId: string, typedName: string) => renameFileIn(handlers, fileId, typedName),
+    moveFileToFolder: (fileId: string, typedFolder: string) =>
+      moveFileToFolderIn(handlers, fileId, typedFolder),
     deleteFile: (fileId: string) => deleteFileIn(deletion, fileId),
     ...browseFiles({ isDemo, documentSummaries, demo, refusedAccess }),
     saveOperations: (operations: readonly DesignOperation[]) =>

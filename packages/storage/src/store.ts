@@ -84,6 +84,7 @@ const summaryCaches: { value: ReadonlyMap<string, ReadonlyMap<string, CachedSumm
 const summarize = (document: DesignDocument, updatedAt: number): DocumentSummary => ({
   id: document.id,
   name: document.name,
+  folder: document.folder,
   nodeCount: Object.keys(document.nodes).length,
   updatedAt
 })

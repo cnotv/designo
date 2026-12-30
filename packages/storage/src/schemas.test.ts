@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { createDocument } from '@designo/core'
-import { nodePatchSchema, operationBatchSchema, storedDocumentSchema } from './schemas.ts'
+import {
+  documentSummarySchema,
+  nodePatchSchema,
+  operationBatchSchema,
+  storedDocumentSchema
+} from './schemas.ts'
 
 describe('text properties in a patch', () => {
   it('accepts each alignment, a line height and the wrap switch', () => {
@@ -118,6 +123,27 @@ describe('renaming a file', () => {
     const accepts = (name: string): boolean =>
       operationBatchSchema.safeParse([{ kind: 'renameDocument', name }]).success
     expect([accepts('Poster'), accepts('   '), accepts('')]).toEqual([true, false, false])
+  })
+})
+
+describe('putting a file in a folder', () => {
+  it('takes a folder name or an empty one, and refuses a name that is too long', () => {
+    const accepts = (folder: string): boolean =>
+      operationBatchSchema.safeParse([{ kind: 'setDocumentFolder', folder }]).success
+    expect([accepts('Games'), accepts(''), accepts('x'.repeat(101))]).toEqual([true, true, false])
+  })
+})
+
+describe('the file list', () => {
+  it('keeps the folder of a listed file', () => {
+    const listed = documentSummarySchema.parse({
+      id: 'file-a',
+      name: 'Tilt Maze',
+      folder: 'Games',
+      nodeCount: 1,
+      updatedAt: 1
+    })
+    expect(listed.folder).toBe('Games')
   })
 })
 

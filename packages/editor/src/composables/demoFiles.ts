@@ -21,6 +21,7 @@ import type { LibraryClient } from './types.ts'
 const summarizeDocument = (document: DesignDocument): DocumentSummary => ({
   id: document.id,
   name: document.name,
+  folder: document.folder,
   nodeCount: Object.keys(document.nodes).length,
   // Nothing is saved in the demo, so its files sort by name.
   updatedAt: 0

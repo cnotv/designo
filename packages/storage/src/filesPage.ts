@@ -6,6 +6,19 @@ const byName = (first: DocumentSummary, second: DocumentSummary): number =>
 const byLatest = (first: DocumentSummary, second: DocumentSummary): number =>
   second.updatedAt - first.updatedAt || byName(first, second)
 
+// Files of a folder come first, a folder after folder, so each folder stays whole across pages and
+// the files in no folder follow.
+const byFolder =
+  (inside: (first: DocumentSummary, second: DocumentSummary) => number) =>
+  (first: DocumentSummary, second: DocumentSummary): number =>
+    first.folder === second.folder
+      ? inside(first, second)
+      : first.folder === undefined
+        ? 1
+        : second.folder === undefined
+          ? -1
+          : first.folder.localeCompare(second.folder)
+
 /**
  * Cuts one page out of the file list: the files whose name contains the query, case ignored, in
  * the order asked for.
@@ -22,7 +35,7 @@ export const pageDocumentSummaries = (
   const start = (request.page - 1) * request.pageSize
   return {
     items: matching
-      .toSorted(request.sort === 'name' ? byName : byLatest)
+      .toSorted(byFolder(request.sort === 'name' ? byName : byLatest))
       .slice(start, start + request.pageSize),
     total: matching.length,
     page: request.page,
