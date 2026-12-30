@@ -160,6 +160,8 @@ export interface CodeFile {
 }
 
 export interface CodeExportOptions {
+  /** Names the component, its files and its function, in place of the root node's name. */
+  componentName?: string
   /**
    * The `src` of an image node's picture. Without it, or when it returns undefined, the picture is
    * expected at `assets/<asset id>` beside the code.

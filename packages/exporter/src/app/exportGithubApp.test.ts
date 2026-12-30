@@ -32,7 +32,7 @@ const twoScreens = build([
   create('settings', 'frame', 'page2', { name: 'Home screen', width: 390, height: 800 })
 ])
 
-describe('exportGithubApp', () => {
+describe('exportGithubApp for Vue', () => {
   const files = exportGithubApp(twoScreens, { appName: 'My Shop App', basePath: '/my-shop/' })
   const paths = files.map((file) => file.path)
 
@@ -69,5 +69,61 @@ describe('exportGithubApp', () => {
     expect(() => exportGithubApp(createDocument('doc', 'Doc', 'page'), { appName: 'x' })).toThrow(
       'no frames'
     )
+  })
+})
+
+describe('exportGithubApp for React', () => {
+  const files = exportGithubApp(twoScreens, { appName: 'Shop', framework: 'react' })
+  const paths = files.map((file) => file.path)
+
+  it('writes a component and its stylesheet for each frame', () => {
+    expect(paths).toContain('src/components/HomeScreen.jsx')
+    expect(paths).toContain('src/components/HomeScreen2.css')
+    expect(paths.some((path) => path.endsWith('.vue'))).toBe(false)
+  })
+
+  it('builds with Vite and the React plugin, and type-checks', () => {
+    const manifest = JSON.parse(fileContent(files, 'package.json'))
+    expect(manifest.dependencies.react).toBeDefined()
+    expect(manifest.devDependencies['@vitejs/plugin-react']).toBeDefined()
+    expect(manifest.scripts['type-check']).toBeDefined()
+    expect(fileContent(files, 'index.html')).toContain('/src/main.tsx')
+  })
+
+  it('shows every screen from App and renders each in a test', () => {
+    expect(fileContent(files, 'src/App.tsx')).toContain(
+      "import HomeScreen2 from './components/HomeScreen2.jsx'"
+    )
+    expect(fileContent(files, 'src/screens.test.ts')).toContain('renderToString')
+  })
+
+  it('runs the type check in the test pipeline', () => {
+    expect(fileContent(files, '.github/workflows/test.yml')).toContain('pnpm type-check')
+  })
+})
+
+describe('exportGithubApp for plain JavaScript', () => {
+  const files = exportGithubApp(twoScreens, { appName: 'Shop', framework: 'js' })
+  const paths = files.map((file) => file.path)
+
+  it('writes a function and its stylesheet for each frame', () => {
+    expect(paths).toContain('src/components/createHomeScreen.js')
+    expect(paths).toContain('src/components/HomeScreen2.css')
+  })
+
+  it('needs no framework and no type check', () => {
+    const manifest = JSON.parse(fileContent(files, 'package.json'))
+    expect(manifest.dependencies ?? {}).toEqual({})
+    expect(manifest.scripts['type-check']).toBeUndefined()
+    expect(fileContent(files, '.github/workflows/test.yml')).not.toContain('type-check')
+    expect(paths).not.toContain('tsconfig.json')
+    expect(fileContent(files, 'index.html')).toContain('/src/main.js')
+  })
+
+  it('mounts the screens from main.js and tests that each builds', () => {
+    expect(fileContent(files, 'src/main.js')).toContain(
+      "import { createHomeScreen2 } from './components/createHomeScreen2.js'"
+    )
+    expect(fileContent(files, 'src/screens.test.js')).toContain('createHomeScreen2')
   })
 })

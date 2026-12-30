@@ -1,4 +1,5 @@
 import type { CodeFile } from '../types.ts'
+import type { FrameworkKit } from './types.ts'
 
 /**
  * A name as an npm package name: lowercase words joined by hyphens.
@@ -17,13 +18,35 @@ export const toPackageName = (name: string): string =>
 
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`
 
+const buildTsconfig = (kit: FrameworkKit): string =>
+  json({
+    compilerOptions: {
+      target: 'ES2022',
+      module: 'ESNext',
+      moduleResolution: 'bundler',
+      strict: true,
+      jsx: kit.codeTarget === 'react' ? 'react-jsx' : 'preserve',
+      allowJs: kit.codeTarget === 'react',
+      noEmit: true,
+      skipLibCheck: true,
+      allowImportingTsExtensions: true,
+      types: ['vite/client']
+    },
+    include: ['src/**/*.ts', 'src/**/*.tsx', 'src/**/*.vue', 'src/**/*.jsx']
+  })
+
 /**
  * The package, build, type and lint configuration of the generated project.
  * @param appName - The app's name.
  * @param basePath - Where the site is served from.
+ * @param kit - What differs for the chosen framework.
  * @returns The configuration files.
  */
-const buildProjectConfigFiles = (appName: string, basePath: string): CodeFile[] => [
+const buildProjectConfigFiles = (
+  appName: string,
+  basePath: string,
+  kit: FrameworkKit
+): CodeFile[] => [
   {
     path: 'package.json',
     content: json({
@@ -31,82 +54,37 @@ const buildProjectConfigFiles = (appName: string, basePath: string): CodeFile[] 
       version: '0.0.0',
       private: true,
       type: 'module',
-      scripts: {
-        dev: 'vite',
-        build: 'vue-tsc --noEmit && vite build',
-        preview: 'vite preview',
-        lint: 'eslint src',
-        'type-check': 'vue-tsc --noEmit',
-        test: 'vitest run'
-      },
-      dependencies: { vue: '^3.5.0' },
-      devDependencies: {
-        '@vitejs/plugin-vue': '^6.0.0',
-        '@vue/test-utils': '^2.4.6',
-        eslint: '^9.0.0',
-        'eslint-plugin-vue': '^10.0.0',
-        'typescript-eslint': '^8.0.0',
-        jsdom: '^27.0.0',
-        typescript: '^5.9.0',
-        vite: '^7.0.0',
-        vitest: '^3.0.0',
-        'vue-tsc': '^3.0.0'
-      }
+      scripts: kit.scripts,
+      dependencies: kit.dependencies,
+      devDependencies: kit.devDependencies
     })
   },
   {
-    path: 'vite.config.ts',
+    path: kit.viteConfigPath,
     content: [
-      "import vue from '@vitejs/plugin-vue'",
+      ...kit.viteConfigImports,
       "import { defineConfig } from 'vitest/config'",
       '',
       'export default defineConfig({',
       `  base: '${basePath}',`,
-      '  plugins: [vue()],',
+      `  plugins: [${kit.vitePlugins.join(', ')}],`,
       "  test: { environment: 'jsdom' }",
       '})',
       ''
     ].join('\n')
   },
-  {
-    path: 'tsconfig.json',
-    content: json({
-      compilerOptions: {
-        target: 'ES2022',
-        module: 'ESNext',
-        moduleResolution: 'bundler',
-        strict: true,
-        jsx: 'preserve',
-        noEmit: true,
-        skipLibCheck: true,
-        allowImportingTsExtensions: true,
-        types: ['vite/client']
-      },
-      include: ['src/**/*.ts', 'src/**/*.vue']
-    })
-  },
-  {
-    path: 'eslint.config.js',
-    content: [
-      "import pluginVue from 'eslint-plugin-vue'",
-      "import tseslint from 'typescript-eslint'",
-      '',
-      'export default tseslint.config(',
-      "  ...pluginVue.configs['flat/recommended'],",
-      '  ...tseslint.configs.recommended,',
-      "  { files: ['**/*.vue'], languageOptions: { parserOptions: { parser: tseslint.parser } } }",
-      ')',
-      ''
-    ].join('\n')
-  }
+  { path: 'eslint.config.js', content: kit.eslintConfig },
+  ...(kit.hasTypeCheck ? [{ path: 'tsconfig.json', content: buildTsconfig(kit) }] : []),
+  ...kit.languageFiles
 ]
 
 /**
  * The page, the entry script and the README of the generated project.
  * @param appName - The app's name.
+ * @param kit - What differs for the chosen framework.
  * @returns The source files around the screens.
  */
-const buildProjectSourceFiles = (appName: string): CodeFile[] => [
+const buildProjectSourceFiles = (appName: string, kit: FrameworkKit): CodeFile[] => [
   { path: '.gitignore', content: 'node_modules\ndist\n' },
   {
     path: 'index.html',
@@ -120,31 +98,9 @@ const buildProjectSourceFiles = (appName: string): CodeFile[] => [
       '  </head>',
       '  <body>',
       '    <div id="app"></div>',
-      '    <script type="module" src="/src/main.ts"></script>',
+      `    <script type="module" src="/${kit.entryPath}"></script>`,
       '  </body>',
       '</html>',
-      ''
-    ].join('\n')
-  },
-  {
-    path: 'src/env.d.ts',
-    content: [
-      '/// <reference types="vite/client" />',
-      "declare module '*.vue' {",
-      "  import type { DefineComponent } from 'vue'",
-      '  const component: DefineComponent<object, object, unknown>',
-      '  export default component',
-      '}',
-      ''
-    ].join('\n')
-  },
-  {
-    path: 'src/main.ts',
-    content: [
-      "import { createApp } from 'vue'",
-      "import App from './App.vue'",
-      '',
-      "createApp(App).mount('#app')",
       ''
     ].join('\n')
   },
@@ -171,11 +127,16 @@ const buildProjectSourceFiles = (appName: string): CodeFile[] => [
  * Every file of the generated project except the screens.
  * @param appName - The app's name.
  * @param basePath - Where the site is served from.
+ * @param kit - What differs for the chosen framework.
  * @returns The project files.
  */
-export const buildProjectFiles = (appName: string, basePath: string): CodeFile[] => [
-  ...buildProjectConfigFiles(appName, basePath),
-  ...buildProjectSourceFiles(appName)
+export const buildProjectFiles = (
+  appName: string,
+  basePath: string,
+  kit: FrameworkKit
+): CodeFile[] => [
+  ...buildProjectConfigFiles(appName, basePath, kit),
+  ...buildProjectSourceFiles(appName, kit)
 ]
 
 const SETUP_STEPS = [
@@ -192,9 +153,10 @@ const SETUP_STEPS = [
 
 /**
  * The GitHub Actions workflows: checks on every push and pull request, and a Pages deploy.
+ * @param kit - What differs for the chosen framework.
  * @returns The workflow files.
  */
-export const buildPipelineFiles = (): CodeFile[] => [
+export const buildPipelineFiles = (kit: FrameworkKit): CodeFile[] => [
   {
     path: '.github/workflows/test.yml',
     content: [
@@ -215,7 +177,7 @@ export const buildPipelineFiles = (): CodeFile[] => [
       '    steps:',
       ...SETUP_STEPS,
       '      - run: pnpm lint',
-      '      - run: pnpm type-check',
+      ...(kit.hasTypeCheck ? ['      - run: pnpm type-check'] : []),
       '      - run: pnpm test',
       '      - run: pnpm build',
       ''

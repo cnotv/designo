@@ -153,19 +153,25 @@ const elementStatements = (
 const emitJavaScript = (tree: CodeTree): CodeFile[] => {
   const { lines } = elementStatements(tree.root, undefined, { lines: [], next: 0 })
   const rootName = tree.root.link ? 'element0Link' : 'element0'
-  return [
-    {
-      path: `create${tree.componentName}.js`,
-      content: [
-        `import './${tree.componentName}.css'`,
-        '',
+  // Only a design with styled runs needs the helper, and an unused one fails a linter.
+  const spanHelper = lines.some((line) => line.includes('span('))
+    ? [
         'const span = (className, text) => {',
         "  const element = document.createElement('span')",
         "  element.setAttribute('class', className)",
         '  element.append(text)',
         '  return element',
         '}',
+        ''
+      ]
+    : []
+  return [
+    {
+      path: `create${tree.componentName}.js`,
+      content: [
+        `import './${tree.componentName}.css'`,
         '',
+        ...spanHelper,
         `export const create${tree.componentName} = () => {`,
         indentLines(lines, 1),
         `  return ${rootName}`,
