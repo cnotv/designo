@@ -133,7 +133,10 @@ const earlierFeatureSamples = (): SampleSource[] => [
   },
   { prefix: 'layergap', label: 'Layer gap', look: 'panel', document: createLayerGapDocument() },
   { prefix: 'layerlink', label: 'Layer link', look: 'panel', document: createLayerLinkDocument() },
-  { prefix: 'masks', label: 'Masks', look: 'panel', document: createMaskDocument() },
+  { prefix: 'masks', label: 'Masks', look: 'panel', document: createMaskDocument() }
+]
+
+const designPowerSamples = (): SampleSource[] => [
   {
     prefix: 'constraints',
     label: 'Constraints',
@@ -193,7 +196,11 @@ const laterFeatureSamples = (): SampleSource[] => [
   }
 ]
 
-const featureSamples = (): SampleSource[] => [...earlierFeatureSamples(), ...laterFeatureSamples()]
+const featureSamples = (): SampleSource[] => [
+  ...earlierFeatureSamples(),
+  ...designPowerSamples(),
+  ...laterFeatureSamples()
+]
 
 /**
  * Builds the bundled sample file: every feature's sample is merged into it as its own pages, so one
