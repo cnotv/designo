@@ -4,6 +4,7 @@ import {
   getDisplayText,
   getTextDecorationRects,
   getCornerRadii,
+  getMaskOf,
   getStrokeDashPattern,
   getStrokeOutlinePath,
   hasSeparateStrokeOutline,
@@ -179,6 +180,16 @@ const getPdfInfo = (document: DesignDocument): Record<string, string> => ({
 const applyRotation = ({ pdf }: ExportContext, node: DesignNode): void => {
   if (node.rotation === 0) return
   pdf.rotate(node.rotation, { origin: [node.x + node.width / 2, node.y + node.height / 2] })
+}
+
+// The mask's own turn is undone once its outline is the clip, so the layer is placed as ever.
+const clipToMask = (context: ExportContext, node: DesignNode): void => {
+  const mask = getMaskOf(context.document, node)
+  if (!mask) return
+  applyRotation(context, mask)
+  traceShape(context, mask)
+  context.pdf.clip()
+  applyRotation(context, { ...mask, rotation: -mask.rotation })
 }
 
 // A radius larger than half the shorter side would fold the corners over; the SVG clamps it too.
@@ -558,11 +569,12 @@ const drawChildren = (context: ExportContext, node: DesignNode, opacity: number)
 // fade them together.
 // ponytail: transparency groups would fade a group as one; add when overlap in faded groups matters.
 const drawNode = (context: ExportContext, node: DesignNode, inheritedOpacity: number): void => {
-  if (!node.visible) return
+  if (!node.visible || node.isMask === true) return
   const { pdf } = context
   const raster = context.rasters.get(node.id)
   const opacity = inheritedOpacity * node.opacity
   pdf.save()
+  clipToMask(context, node)
   if (raster) {
     drawRaster(context, node, raster)
   } else {

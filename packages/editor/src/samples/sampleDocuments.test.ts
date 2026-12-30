@@ -26,6 +26,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   missingfont: ['missing', 'present', 'title'],
   textlines: ['underlined', 'struck', 'upper', 'lower', 'capitalised', 'title'],
   corners: ['one-corner', 'two-corners', 'four-corners', 'title'],
+  masks: ['photo', 'circle', 'bar', 'pill', 'title'],
   strokestyle: [
     'inside',
     'centre',
@@ -93,6 +94,11 @@ describe('the bundled sample file', () => {
     expect(sample?.nodes['palette-effects']?.type).toBe('page')
     expect(sample?.nodes['shapes-paths']?.type).toBe('page')
     expect(sample?.rootId).toBe('palette-page')
+  })
+
+  it('points each masked layer at its prefixed mask', () => {
+    expect(sample?.nodes['masks-photo']?.maskedBy).toBe('masks-circle')
+    expect(sample?.nodes['masks-circle']?.isMask).toBe(true)
   })
 
   it('gives every design page its own order', () => {

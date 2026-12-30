@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DesignNodeType } from '@designo/core'
+import { getMaskOf, type DesignNodeType } from '@designo/core'
 import { useLocalStorage } from '@vueuse/core'
 import {
   ChevronRight,
@@ -19,6 +19,7 @@ import {
   ChevronsUpDown
 } from 'lucide-vue-next'
 import { computed, nextTick, ref, useTemplateRef, watch, type Component } from 'vue'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -86,7 +87,9 @@ const rows = computed(() =>
     : []
   ).map((row) => ({
     ...row,
-    role: editor.nodeRole(row.node.id)
+    role: editor.nodeRole(row.node.id),
+    // A layer a mask cuts sits one step in under it, as the design draws it.
+    isMasked: editor.document ? getMaskOf(editor.document, row.node) !== undefined : false
   }))
 )
 
@@ -196,7 +199,7 @@ const selectLayer = (nodeId: string, event: MouseEvent): void => {
       </p>
       <ul class="px-1 pb-2">
         <EditorContextMenu
-          v-for="{ node, depth, role, hasChildren, collapsed } in rows"
+          v-for="{ node, depth, role, hasChildren, collapsed, isMasked } in rows"
           :key="node.id"
           can-rename
           @rename="startRename(node.id, node.name)"
@@ -212,7 +215,7 @@ const selectLayer = (nodeId: string, event: MouseEvent): void => {
                 'shadow-[0_2px_0_0_var(--color-primary)]',
               dropTarget?.id === node.id && dropTarget.position === 'inside' && 'bg-primary/10'
             ]"
-            :style="{ paddingLeft: `${depth * INDENT_PIXELS}px` }"
+            :style="{ paddingLeft: `${(depth + (isMasked ? 1 : 0)) * INDENT_PIXELS}px` }"
             :draggable="node.sourceId === undefined || role !== undefined"
             @contextmenu="selectForMenu(node.id)"
             @dragstart="startDrag(node.id, $event)"
@@ -260,6 +263,7 @@ const selectLayer = (nodeId: string, event: MouseEvent): void => {
               <component :is="ICON_BY_TYPE[node.type]" v-else class="text-muted-foreground" />
               <span class="truncate">{{ node.name || node.type }}</span>
             </Button>
+            <Badge v-if="node.isMask" class="mr-1">Mask</Badge>
             <Button
               variant="ghost"
               size="icon-xs"

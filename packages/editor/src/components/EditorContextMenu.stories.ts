@@ -51,6 +51,8 @@ const ENTRIES = [
   'Add auto layout',
   'Group',
   'Ungroup',
+  'Use as mask',
+  'Release mask',
   'Union',
   'Subtract',
   'Intersect',
@@ -128,6 +130,8 @@ export const WhatOneShapeCannotDo: Story = {
       'Flip horizontal': 'Nothing to mirror',
       'Flip vertical': 'Nothing to mirror',
       Ungroup: 'No group',
+      'Use as mask': 'Pick layers under a shape',
+      'Release mask': 'No mask',
       Union: 'Needs two shapes',
       Subtract: 'Needs two shapes',
       Intersect: 'Needs two shapes',
@@ -156,6 +160,38 @@ export const Duplicate: Story = {
     await expect(nodeIds()).toHaveLength(Object.keys(before.nodes).length + 1)
     await expect(selectedNode().id).not.toBe(back)
     await expect(selectedNode().type).toBe('rectangle')
+    await expectUndoRedo(before)
+  }
+}
+
+// The top rectangle cuts the one behind it: the canvas stops drawing the mask itself, and the
+// layers panel marks it with a badge.
+export const UseAsMask: Story = {
+  play: async () => {
+    const { editor, back, front } = await setUp()
+    await selectBoth()
+    const before = openDocument()
+    await choose(FRONT.alone, 'Use as mask')
+    await expect(nodeOf(front)).toMatchObject({ isMask: true })
+    await expect(nodeOf(back)).toMatchObject({ maskedBy: front })
+    await expect(editor.selection).toEqual([back, front])
+    await showLeftTab('Layers')
+    await expect(
+      within(within(document.body).getByRole('region', { name: 'Layers' })).getByText('Mask')
+    ).toBeVisible()
+    await expectUndoRedo(before)
+  }
+}
+
+export const ReleaseMask: Story = {
+  play: async () => {
+    const { back, front } = await setUp()
+    await selectBoth()
+    await choose(FRONT.alone, 'Use as mask')
+    const before = openDocument()
+    await choose(FRONT.alone, 'Release mask')
+    await expect(nodeOf(front)).toMatchObject({ isMask: false })
+    await expect(nodeOf(back)).toMatchObject({ maskedBy: null })
     await expectUndoRedo(before)
   }
 }

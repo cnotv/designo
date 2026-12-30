@@ -21,7 +21,8 @@ export interface PlacedNode {
   pageBox: Box
 }
 
-const isRendered = (node: DesignNode): boolean => node.visible && node.opacity > 0
+const isRendered = (node: DesignNode): boolean =>
+  node.visible && node.opacity > 0 && node.isMask !== true
 
 // Coordinates are absolute on the page, never relative to the parent.
 // ponytail: rotation is ignored, so a rotated node's box is its unrotated one.

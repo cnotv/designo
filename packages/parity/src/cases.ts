@@ -122,6 +122,28 @@ const createStrokeCases = (): ParityCase[] => [
   ])
 ]
 
+// Masks are their own list so the main one stays within the function length limit.
+const createMaskCases = (): ParityCase[] => [
+  buildCase('mask', 'A gradient rectangle cut to a circle by a mask', [
+    shape('photo', 'rectangle', {
+      x: 20,
+      y: 20,
+      width: 180,
+      height: 120,
+      gradient: {
+        kind: 'linear',
+        angle: 45,
+        stops: [
+          { offset: 0, color: '#f4a261' },
+          { offset: 1, color: '#e76f51' }
+        ]
+      },
+      maskedBy: 'disc'
+    }),
+    shape('disc', 'ellipse', { x: 50, y: 30, width: 100, height: 100, isMask: true })
+  ])
+]
+
 /**
  * One case for every effect a renderer draws: plain shapes as a baseline, both gradient kinds,
  * blur, a shadow, opacity and each blend mode.
@@ -153,6 +175,7 @@ export const createParityCases = (): ParityCase[] => [
     })
   ]),
   ...createStrokeCases(),
+  ...createMaskCases(),
   buildCase('gradient-linear', 'A linear gradient at 30 degrees', [
     shape('linear', 'rectangle', {
       x: 20,

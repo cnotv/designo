@@ -1,4 +1,4 @@
-import type { DesignDocument, DesignNode } from '@designo/core'
+import { getMaskClips, type DesignDocument, type DesignNode } from '@designo/core'
 import { boundsIntersect, getNodeBounds } from './geometry.ts'
 import { rotatedBoundsContainPoint } from './rotation.ts'
 import { getDrawnBounds, searchSpatialEntries } from './spatialIndex.ts'
@@ -23,16 +23,19 @@ const ancestorIds = (document: DesignDocument, nodeId: string): string[] => {
 }
 
 /**
- * Lists the frames whose bounds clip a node's drawing, outermost first.
+ * Lists the shapes that clip a node's drawing: the frames it sits in, outermost first, then the
+ * masks that cut it or the layers around it. A mask clips to its outline as a frame does.
  * @param document - The document.
  * @param nodeId - The node.
- * @returns The ancestor frames.
+ * @returns The ancestor frames and the masks.
  */
-export const getClippingFrames = (document: DesignDocument, nodeId: string): DesignNode[] =>
-  ancestorIds(document, nodeId).flatMap((ancestorId) => {
+export const getClippingFrames = (document: DesignDocument, nodeId: string): DesignNode[] => [
+  ...ancestorIds(document, nodeId).flatMap((ancestorId) => {
     const ancestor = document.nodes[ancestorId]
     return ancestor?.type === 'frame' && ancestor.clipContent !== false ? [ancestor] : []
-  })
+  }),
+  ...getMaskClips(document, nodeId)
+]
 
 const nodeContainsPoint = (node: DesignNode, point: Point): boolean =>
   rotatedBoundsContainPoint(getNodeBounds(node), node.rotation, point)

@@ -847,4 +847,45 @@ describe('exportNodeToSvg', () => {
     const svg = exportNodeToSvg(document, 'plain', { getTextGlyphs: () => undefined })
     expect(svg).toContain('>Selectable</text>')
   })
+
+  describe('masks', () => {
+    const masked = build([
+      {
+        kind: 'create',
+        id: 'circle',
+        type: 'ellipse',
+        parentId: 'page',
+        properties: { x: 10, y: 10, width: 40, height: 40, isMask: true }
+      },
+      {
+        kind: 'create',
+        id: 'photo',
+        type: 'rectangle',
+        parentId: 'page',
+        properties: { x: 0, y: 0, width: 80, height: 60, maskedBy: 'circle' }
+      }
+    ])
+
+    it('clips a masked layer to the mask outline and draws no mask', () => {
+      const svg = exportNodeToSvg(masked, 'page')
+      expect(svg).toContain(
+        '<clipPath id="clip-mask-photo"><ellipse cx="30" cy="30" rx="20" ry="20"/></clipPath>'
+      )
+      expect(svg).toContain('<g clip-path="url(#clip-mask-photo)"><rect ')
+      expect(svg.match(/<ellipse/g)).toHaveLength(1)
+    })
+
+    it('draws the layer in full once the mask is released', () => {
+      const released = build([
+        {
+          kind: 'create',
+          id: 'photo',
+          type: 'rectangle',
+          parentId: 'page',
+          properties: { width: 80, height: 60, maskedBy: 'gone' }
+        }
+      ])
+      expect(exportNodeToSvg(released, 'page')).not.toContain('clip-path')
+    })
+  })
 })

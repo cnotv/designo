@@ -185,6 +185,13 @@ export interface DesignNodeProperties {
   locked?: boolean
   /** Frames only: whether what lies beyond the frame's box is cut off. Absent reads as on. */
   clipContent?: boolean
+  /**
+   * Rectangles and ellipses: makes the shape a mask. It is not drawn; the layers that name it in
+   * `maskedBy` show only where it covers. Absent reads as off.
+   */
+  isMask?: boolean
+  /** The id of the mask that clips this layer. Null or absent is not masked. */
+  maskedBy?: string | null
   fill: string | null
   /** When set, paints the node's fill instead of `fill`. */
   gradient: Gradient | null

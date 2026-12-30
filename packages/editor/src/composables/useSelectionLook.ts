@@ -5,6 +5,7 @@ import type { Editor } from './types.ts'
 import { useLayerLink } from './useLayerLink.ts'
 import { useLayerStepping } from './useLayerStepping.ts'
 import { useAutoLayout } from './useAutoLayout.ts'
+import { useMasks } from './useMasks.ts'
 import { useIsolation } from './useIsolation.ts'
 import { useSnapping } from './useSnapping.ts'
 import { useStyleClipboard } from './useStyleClipboard.ts'
@@ -27,6 +28,8 @@ export const useSelectionLook = (
   | 'pasteStyle'
   | 'canPasteStyle'
   | 'flipSelection'
+  | 'useSelectionAsMask'
+  | 'releaseMask'
   | 'isolatedId'
   | 'isolateSelection'
   | 'exitIsolation'
@@ -40,6 +43,7 @@ export const useSelectionLook = (
 > => ({
   ...useStyleClipboard(document, selection, commit),
   ...useIsolation(document, selection),
+  ...useMasks(document, selection, commit),
   ...useSnapping(),
   ...useLayerLink(selection),
   ...useAutoLayout(document, selection, commit),

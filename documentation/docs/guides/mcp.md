@@ -574,6 +574,19 @@ drawn to a layer first. A shadow is cast by the sharp shape, and `blur` softens 
 Several translucent, blurred, gradient shapes with `blendMode: "multiply"` give watercolour washes
 with far fewer nodes than stacked ellipses.
 
+### Masks
+
+`create_node`, `update_node` and `apply_ops` take these. Both are optional.
+
+| Property   | Values              | Default | Does                                                                              |
+| ---------- | ------------------- | ------- | --------------------------------------------------------------------------------- |
+| `isMask`   | `true` or `false`   | `false` | On a rectangle or an ellipse: the shape is not drawn and cuts the layers it masks |
+| `maskedBy` | a node id or `null` | `null`  | The mask that cuts this layer, which then shows only where the mask covers        |
+
+Mark the shape with `isMask: true`, then set `maskedBy` to its id on each layer it should cut, in
+the same `apply_ops` call. A layer whose `maskedBy` names a node that is not a mask, or is gone, is
+drawn whole. A frame or group can be masked too, which cuts everything in it.
+
 ### Auto-layout
 
 `create_node`, `update_node` and `apply_ops` take these. A frame with a `layoutMode` places its

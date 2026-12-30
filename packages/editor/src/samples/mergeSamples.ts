@@ -77,7 +77,8 @@ const remapNode = (
         bindings: mapRecord(node.bindings, (property, variableId) => [property, remap(variableId)])
       }
     : {}),
-  ...(node.textStyleId ? { textStyleId: remap(node.textStyleId) } : {})
+  ...(node.textStyleId ? { textStyleId: remap(node.textStyleId) } : {}),
+  ...(node.maskedBy ? { maskedBy: remap(node.maskedBy) } : {})
 })
 
 const pageNameOf = (source: SampleSource, node: DesignNode): string => {
