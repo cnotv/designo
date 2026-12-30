@@ -11,6 +11,7 @@ import {
   DEFAULT_NODE_PROPERTIES,
   getChildren,
   getEffectReach,
+  expandFills,
   getFillGradient,
   hasLayerEffects,
   getGradientLine,
@@ -594,17 +595,30 @@ const renderNodeContent = (
   return renderers[node.type]()
 }
 
-const renderNode = (
+const renderPiece = (
   document: DesignDocument,
   node: DesignNode,
   parentRegion: Bounds,
   options: SvgExportOptions
 ): string => {
-  if (!node.visible || node.isMask === true) return ''
   const mask = getMaskOf(document, node)
   const content = renderNodeContent(document, node, parentRegion, options)
   return mask && content !== '' ? renderMasked(mask, node, content) : content
 }
+
+// A layer with extra fills is drawn as a stack of pieces, so each fill and the stroke on top is a
+// plain shape.
+const renderNode = (
+  document: DesignDocument,
+  node: DesignNode,
+  parentRegion: Bounds,
+  options: SvgExportOptions
+): string =>
+  !node.visible || node.isMask === true
+    ? ''
+    : expandFills(node)
+        .map((piece) => renderPiece(document, piece, parentRegion, options))
+        .join('')
 
 /**
  * Draws a node and everything inside it as a standalone SVG. Coordinates stay absolute on the

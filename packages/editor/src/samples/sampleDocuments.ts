@@ -26,6 +26,7 @@ import { createMaskDocument } from './maskDocument.ts'
 import { createLayoutWrapDocument } from './layoutWrapDocument.ts'
 import { createConstraintDocument } from './constraintDocument.ts'
 import { createGradientStopsDocument } from './gradientStopsDocument.ts'
+import { createExtraFillsDocument } from './extraFillsDocument.ts'
 import { createCornerRadiiDocument } from './cornerRadiiDocument.ts'
 import { createLayerGapDocument } from './layerGapDocument.ts'
 import { createLayerLinkDocument } from './layerLinkDocument.ts'
@@ -132,7 +133,10 @@ const earlierFeatureSamples = (): SampleSource[] => [
   },
   { prefix: 'layergap', label: 'Layer gap', look: 'panel', document: createLayerGapDocument() },
   { prefix: 'layerlink', label: 'Layer link', look: 'panel', document: createLayerLinkDocument() },
-  { prefix: 'masks', label: 'Masks', look: 'panel', document: createMaskDocument() },
+  { prefix: 'masks', label: 'Masks', look: 'panel', document: createMaskDocument() }
+]
+
+const designPowerSamples = (): SampleSource[] => [
   {
     prefix: 'constraints',
     label: 'Constraints',
@@ -150,6 +154,12 @@ const earlierFeatureSamples = (): SampleSource[] => [
     label: 'Wrapping layout',
     look: 'panel',
     document: createLayoutWrapDocument()
+  },
+  {
+    prefix: 'extrafills',
+    label: 'More fills',
+    look: 'panel',
+    document: createExtraFillsDocument()
   }
 ]
 
@@ -186,7 +196,11 @@ const laterFeatureSamples = (): SampleSource[] => [
   }
 ]
 
-const featureSamples = (): SampleSource[] => [...earlierFeatureSamples(), ...laterFeatureSamples()]
+const featureSamples = (): SampleSource[] => [
+  ...earlierFeatureSamples(),
+  ...designPowerSamples(),
+  ...laterFeatureSamples()
+]
 
 /**
  * Builds the bundled sample file: every feature's sample is merged into it as its own pages, so one

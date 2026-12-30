@@ -17,6 +17,7 @@ import {
   MAX_FONT_WEIGHT,
   MAX_LETTER_SPACING,
   MAX_LINE_HEIGHT,
+  MAX_EXTRA_FILLS,
   MIN_FONT_WEIGHT,
   MIN_LETTER_SPACING,
   MIN_LIST_INDENT,
@@ -84,6 +85,22 @@ const gradientSchema = z
     }
   )
   .nullable()
+
+const fillLayerSchema = z
+  .object({
+    fill: colorSchema,
+    gradient: gradientSchema,
+    opacity: z.number().min(0).max(1).describe('From 0 to 1, on top of the layer opacity.')
+  })
+  .strict()
+
+const extraFillsSchema = z
+  .array(fillLayerSchema)
+  .max(MAX_EXTRA_FILLS)
+  .nullable()
+  .describe(
+    'Rectangles and ellipses: more fills drawn over fill or gradient, bottom to top, each a colour or a gradient with its own opacity. The stroke stays above them. null or [] is a single fill.'
+  )
 
 const shadowSchema = z
   .object({ x: z.number(), y: z.number(), blur: z.number().min(0), color: hexColorSchema })
@@ -213,6 +230,7 @@ export const nodePatchSchema = z
       ),
     fill: colorSchema,
     gradient: gradientSchema,
+    extraFills: extraFillsSchema,
     blur: z.number().min(0).describe('A layer blur as a standard deviation in pixels. 0 is sharp.'),
     blendMode: z.enum(BLEND_MODES).describe('How the node combines with what is behind it.'),
     shadow: shadowSchema,
@@ -495,6 +513,7 @@ const storedNodeSchema = nodePatchSchema
     locked: z.boolean().optional(),
     clipContent: z.boolean().optional(),
     isMask: z.boolean().optional(),
+    extraFills: extraFillsSchema.optional(),
     maskedBy: z.string().nullable().optional(),
     constraintHorizontal: z.enum(['left', 'right', 'left-right', 'center', 'scale']).optional(),
     constraintVertical: z.enum(['top', 'bottom', 'top-bottom', 'center', 'scale']).optional(),

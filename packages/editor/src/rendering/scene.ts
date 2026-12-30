@@ -2,6 +2,7 @@ import {
   BLEND_MODES,
   getCornerRadii,
   getEffectReach,
+  expandFills,
   getFillGradient,
   getPaintOrder,
   getStrokeOffset,
@@ -90,9 +91,14 @@ export const buildScene = (
       if (!node) return []
       const faint =
         opacityOf(nodeId) === node.opacity ? node : { ...node, opacity: opacityOf(nodeId) }
-      const drawn = outline ? outlineNode(faint, viewport.scale, position) : faint
-      const item = { node: drawn, clipFrames: getClippingFrames(source.document, nodeId) }
-      return [item, ...getPageGuideItems(item, viewport.scale)]
+      const clipFrames = getClippingFrames(source.document, nodeId)
+      // An outline view draws the box once, whatever it is filled with.
+      const pieces = outline ? [faint] : expandFills(faint)
+      return pieces.flatMap((piece) => {
+        const drawn = outline ? outlineNode(piece, viewport.scale, position) : piece
+        const item = { node: drawn, clipFrames }
+        return [item, ...(piece === pieces[0] ? getPageGuideItems(item, viewport.scale) : [])]
+      })
     })
 }
 

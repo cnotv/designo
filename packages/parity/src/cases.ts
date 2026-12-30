@@ -144,6 +144,36 @@ const createMaskCases = (): ParityCase[] => [
   ])
 ]
 
+// Fill stacks are their own list so the main one stays within the function length limit.
+const createFillCases = (): ParityCase[] => [
+  buildCase('extra-fills', 'A colour with a radial glow over it, and a stroke above both', [
+    shape('stacked', 'rectangle', {
+      x: 30,
+      y: 30,
+      width: 180,
+      height: 100,
+      cornerRadius: 12,
+      fill: '#6366f1',
+      stroke: '#111111',
+      strokeWidth: 6,
+      extraFills: [
+        {
+          fill: null,
+          gradient: {
+            kind: 'radial',
+            angle: 0,
+            stops: [
+              { offset: 0, color: '#ec4899' },
+              { offset: 1, color: '#ec489900' }
+            ]
+          },
+          opacity: 0.8
+        }
+      ]
+    })
+  ])
+]
+
 /**
  * One case for every effect a renderer draws: plain shapes as a baseline, both gradient kinds,
  * blur, a shadow, opacity and each blend mode.
@@ -176,6 +206,7 @@ export const createParityCases = (): ParityCase[] => [
   ]),
   ...createStrokeCases(),
   ...createMaskCases(),
+  ...createFillCases(),
   buildCase('gradient-linear', 'A linear gradient at 30 degrees', [
     shape('linear', 'rectangle', {
       x: 20,
