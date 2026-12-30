@@ -1,5 +1,40 @@
 import { describe, expect, it } from 'vitest'
-import { fileNameOfPdf, renameOperationFor, renameSummary } from './fileNames.ts'
+import {
+  fileNameOfPdf,
+  folderOperationFor,
+  listFolders,
+  moveSummaryToFolder,
+  renameOperationFor,
+  renameSummary
+} from './fileNames.ts'
+
+describe('folder helpers', () => {
+  const list = [
+    { id: 'a', name: 'A', nodeCount: 1, updatedAt: 1, folder: 'Strudel' },
+    { id: 'b', name: 'B', nodeCount: 1, updatedAt: 1 },
+    { id: 'c', name: 'C', nodeCount: 1, updatedAt: 1, folder: 'Games' },
+    { id: 'd', name: 'D', nodeCount: 1, updatedAt: 1, folder: 'Strudel' }
+  ]
+
+  it('makes an operation only when the folder changes', () => {
+    expect(folderOperationFor(undefined, ' Games ')).toEqual({
+      kind: 'setDocumentFolder',
+      folder: 'Games'
+    })
+    expect(folderOperationFor('Games', 'Games')).toBeUndefined()
+    expect(folderOperationFor(undefined, '  ')).toBeUndefined()
+    expect(folderOperationFor('Games', '')).toEqual({ kind: 'setDocumentFolder', folder: '' })
+  })
+
+  it('moves a summary into a folder and out of it', () => {
+    expect(moveSummaryToFolder(list, 'b', 'Games')[1]?.folder).toBe('Games')
+    expect(moveSummaryToFolder(list, 'a', '')[0]?.folder).toBeUndefined()
+  })
+
+  it('lists each folder once, by name', () => {
+    expect(listFolders(list)).toEqual(['Games', 'Strudel'])
+  })
+})
 
 describe('renameOperationFor', () => {
   it('saves nothing for a blank or unchanged name', () => {

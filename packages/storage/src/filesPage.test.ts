@@ -22,6 +22,17 @@ describe('pageDocumentSummaries', () => {
     expect(page).toMatchObject({ total: 3, page: 1, pageSize: 24 })
   })
 
+  it('lists each folder whole, by name, before the files in no folder', () => {
+    const filed = [
+      { ...summary('file-a', 'Alpha', 9), folder: 'Strudel' },
+      summary('file-b', 'Beta', 8),
+      { ...summary('file-c', 'Gamma', 1), folder: 'Games' },
+      { ...summary('file-d', 'Delta', 5), folder: 'Strudel' }
+    ]
+    const page = pageDocumentSummaries(filed, filesPageRequestSchema.parse({}))
+    expect(page.items.map((item) => item.id)).toEqual(['file-c', 'file-a', 'file-d', 'file-b'])
+  })
+
   it('cuts the page asked for out of the sorted list', () => {
     const request = filesPageRequestSchema.parse({ page: '2', pageSize: '2', sort: 'name' })
     const page = pageDocumentSummaries(files, request)

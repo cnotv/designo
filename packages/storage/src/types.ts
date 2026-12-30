@@ -16,6 +16,8 @@ import type {
 export interface DocumentSummary {
   id: string
   name: string
+  /** The folder the file is listed under; absent when it is in none. */
+  folder?: string
   nodeCount: number
   /** When the file was last saved, in milliseconds since the epoch. */
   updatedAt: number

@@ -121,6 +121,14 @@ describe('renaming a file', () => {
   })
 })
 
+describe('putting a file in a folder', () => {
+  it('takes a folder name or an empty one, and refuses a name that is too long', () => {
+    const accepts = (folder: string): boolean =>
+      operationBatchSchema.safeParse([{ kind: 'setDocumentFolder', folder }]).success
+    expect([accepts('Games'), accepts(''), accepts('x'.repeat(101))]).toEqual([true, true, false])
+  })
+})
+
 describe('PDF metadata and tags', () => {
   it('takes a title, author and subject operation and refuses other fields', () => {
     expect(

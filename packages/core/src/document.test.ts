@@ -91,6 +91,15 @@ describe('pages', () => {
 })
 
 describe('applyOperation', () => {
+  it('lists the file under a folder, trimming spaces, and an empty name takes it out', () => {
+    const filed = unwrap(
+      applyOperation(emptyDocument, { kind: 'setDocumentFolder', folder: ' Games ' })
+    )
+    expect(filed.folder).toBe('Games')
+    const cleared = unwrap(applyOperation(filed, { kind: 'setDocumentFolder', folder: '' }))
+    expect(cleared).not.toHaveProperty('folder')
+  })
+
   it('renames the file, trimming spaces, and refuses an empty name', () => {
     expect(
       unwrap(applyOperation(emptyDocument, { kind: 'renameDocument', name: ' Poster ' })).name

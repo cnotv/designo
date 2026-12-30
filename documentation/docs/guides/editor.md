@@ -120,6 +120,12 @@ or clicking away saves the name, **Escape** keeps the old one, and a blank name 
 is a `renameDocument` operation, the same one agents send through `apply_ops`. In the demo without a
 server, new files and names live in this tab only.
 
+Group files under a folder with **Move to folder** in the **...** menu of a card: pick a folder or
+type a new name, and a blank name takes the file out. Tick several cards and use **Move to folder** in
+the bar above the list to move them together. The list shows each folder under its own heading, the
+files in no folder last. A folder is a property of the file, set by a `setDocumentFolder` operation,
+so it is undoable and agents set it through `apply_ops`.
+
 ## On a phone
 
 On a screen narrower than 768 px the canvas takes the whole width, with the drawing tools in a bar

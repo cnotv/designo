@@ -43,6 +43,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   ],
   layergap: ['one', 'two', 'three', 'four', 'title'],
   layerlink: ['first', 'second', 'title'],
+  folders: ['steps', 'title'],
   isolate: ['backdrop', 'photo', 'circle', 'title'],
   contrast: ['quiet', 'large', 'clear', 'title'],
   alignto: ['room', 'card-small', 'card-large', 'title'],

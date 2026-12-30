@@ -87,6 +87,10 @@ describe('document metadata', () => {
     expectUndoRestores([{ kind: 'updateMetadata', patch: { title: 'CV', subject: 'Job' } }])
   })
 
+  it('undoes putting the file in a folder', () => {
+    expectUndoRestores([{ kind: 'setDocumentFolder', folder: 'Games' }])
+  })
+
   it('undoes a rename of the file', () => {
     expectUndoRestores([{ kind: 'renameDocument', name: 'Poster' }])
   })

@@ -441,6 +441,16 @@ const applyRenameDocument = (
     : { ok: true, document: { ...document, name } }
 }
 
+const applySetDocumentFolder = (
+  document: DesignDocument,
+  operation: Extract<DesignOperation, { kind: 'setDocumentFolder' }>
+): OperationResult => {
+  const folder = operation.folder.trim()
+  const { folder: _previous, ...withoutFolder } = document
+  // No folder leaves no key behind, so undo gives back the document it came from.
+  return { ok: true, document: folder === '' ? withoutFolder : { ...withoutFolder, folder } }
+}
+
 const applyCreateInstance = (
   document: DesignDocument,
   operation: Extract<DesignOperation, { kind: 'createInstance' }>
@@ -498,7 +508,10 @@ const applyWithoutLayout = (
   document: DesignDocument,
   operation: Exclude<
     DesignOperation,
-    StyleOperation | CommentOperation | LibraryOperation | { kind: 'renameDocument' | 'putPages' }
+    | StyleOperation
+    | CommentOperation
+    | LibraryOperation
+    | { kind: 'renameDocument' | 'setDocumentFolder' | 'putPages' }
   >
 ): OperationResult => {
   if (operation.kind === 'create') return applyCreate(document, operation)
@@ -527,13 +540,15 @@ export const applyOperation = (
   const applied =
     operation.kind === 'renameDocument'
       ? applyRenameDocument(document, operation)
-      : isStyleOperation(operation)
-        ? applyStyleOperation(document, operation)
-        : isLibraryOperation(operation)
-          ? applyLibraryOperation(document, operation)
-          : isPagesOperation(operation)
-            ? applyPagesOperation(document, operation)
-            : applyWithoutLayout(document, operation)
+      : operation.kind === 'setDocumentFolder'
+        ? applySetDocumentFolder(document, operation)
+        : isStyleOperation(operation)
+          ? applyStyleOperation(document, operation)
+          : isLibraryOperation(operation)
+            ? applyLibraryOperation(document, operation)
+            : isPagesOperation(operation)
+              ? applyPagesOperation(document, operation)
+              : applyWithoutLayout(document, operation)
   // Variables and styles resolve first, so instances copy the resolved values.
   const result = applied.ok ? resolveStyles(applied.document) : applied
   // Layout is part of every operation, so undo, validation and sync need no second path.

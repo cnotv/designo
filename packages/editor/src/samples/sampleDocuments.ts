@@ -14,6 +14,7 @@ import { createOpacityDocument } from './opacityDocument.ts'
 import { createSnappingDocument } from './snappingDocument.ts'
 import { createStyleDocument } from './styleDocument.ts'
 import { createFillOpacityDocument } from './fillOpacityDocument.ts'
+import { createFoldersDocument } from './foldersDocument.ts'
 import { createFlipDocument } from './flipDocument.ts'
 import { createIsolateDocument } from './isolateDocument.ts'
 import { createTabStepDocument } from './tabStepDocument.ts'
@@ -140,7 +141,8 @@ const earlierFeatureSamples = (): SampleSource[] => [
   },
   { prefix: 'layergap', label: 'Layer gap', look: 'panel', document: createLayerGapDocument() },
   { prefix: 'layerlink', label: 'Layer link', look: 'panel', document: createLayerLinkDocument() },
-  { prefix: 'masks', label: 'Masks', look: 'panel', document: createMaskDocument() }
+  { prefix: 'masks', label: 'Masks', look: 'panel', document: createMaskDocument() },
+  { prefix: 'folders', label: 'Folders', look: 'panel', document: createFoldersDocument() }
 ]
 
 const designPowerSamples = (): SampleSource[] => [

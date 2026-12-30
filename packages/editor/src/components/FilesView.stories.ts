@@ -73,6 +73,34 @@ export const PinAFileToKeepItAtTheTop: Story = {
   }
 }
 
+export const MoveAFileToAFolder: Story = {
+  play: async () => {
+    await loaded()
+    await fromMenu(SCRATCH, 'Move to folder')
+    const dialog = within(await screen().findByRole('dialog'))
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Folder name' }), 'Games')
+    await userEvent.click(dialog.getByRole('button', { name: 'Move' }))
+    await dialogGone()
+    const folder = within(await screen().findByRole('list', { name: 'Games folder' }))
+    await expect(folder.getByRole('button', { name: `Open ${SCRATCH}` })).toBeVisible()
+    // The search still names only this file, so nothing is left outside the folder.
+    await expect(screen().queryByRole('list', { name: 'File list' })).toBeNull()
+    await expect(screen().getByRole('heading', { name: 'Games' })).toBeVisible()
+    await expect(
+      storyStores().files.documentSummaries.find((file) => file.name === SCRATCH)?.folder
+    ).toBe('Games')
+    // Choosing the folder again from the list, then blank, takes the file out.
+    await userEvent.click(folder.getByRole('button', { name: `Actions for ${SCRATCH}` }))
+    await userEvent.click(await screen().findByRole('menuitem', { name: 'Move to folder' }))
+    const again = within(await screen().findByRole('dialog'))
+    await userEvent.clear(again.getByRole('textbox', { name: 'Folder name' }))
+    await userEvent.click(again.getByRole('button', { name: 'Remove from folder' }))
+    await dialogGone()
+    await waitFor(() => expect(screen().queryByRole('list', { name: 'Games folder' })).toBeNull())
+    await findInList(SCRATCH)
+  }
+}
+
 export const OpenAFile: Story = {
   play: async () => {
     await loaded()

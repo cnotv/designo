@@ -117,6 +117,8 @@ export interface DesignoFiles {
   restoreVersion: (fileId: string, versionId: string) => Promise<string | undefined>
   /** Renames a file from what was typed; a blank or unchanged name saves nothing. */
   renameFile: (fileId: string, typedName: string) => void
+  /** Lists a file under a folder, or in none when the name is blank; saves nothing if it is there. */
+  moveFileToFolder: (fileId: string, typedFolder: string) => void
   /** Removes a file from the server; in the demo, from the list in this tab. */
   deleteFile: (fileId: string) => Promise<void>
   /** One page of the file list; undefined when the server does not answer. */

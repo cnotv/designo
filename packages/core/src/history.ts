@@ -75,11 +75,14 @@ const RESTORING_KINDS: readonly string[] = ['detachInstance', 'resetOverrides']
 // The name, metadata, styles and comments sit beside the nodes, so their undo reads no node.
 type OperationBesideNodes = Extract<
   DesignOperation,
-  { kind: 'renameDocument' | 'updateMetadata' } | StyleOperation | CommentOperation
+  | { kind: 'renameDocument' | 'setDocumentFolder' | 'updateMetadata' }
+  | StyleOperation
+  | CommentOperation
 >
 
 const isOperationBesideNodes = (operation: DesignOperation): operation is OperationBesideNodes =>
   operation.kind === 'renameDocument' ||
+  operation.kind === 'setDocumentFolder' ||
   operation.kind === 'updateMetadata' ||
   isStyleOperation(operation) ||
   isCommentOperation(operation)
@@ -103,6 +106,8 @@ const invertOperationBesideNodes = (
   operation: OperationBesideNodes
 ): DesignOperation[] => {
   if (operation.kind === 'renameDocument') return [{ kind: 'renameDocument', name: document.name }]
+  if (operation.kind === 'setDocumentFolder')
+    return [{ kind: 'setDocumentFolder', folder: document.folder ?? '' }]
   if (operation.kind === 'updateMetadata') {
     return [
       {

@@ -663,6 +663,7 @@ export const storedDocumentSchema = z.object({
   formatVersion: z.literal(CURRENT_FORMAT_VERSION),
   id: fileIdSchema,
   name: z.string(),
+  folder: z.string().optional(),
   metadata: documentMetadataSchema.optional(),
   variables: z.record(z.string(), variableSchema).optional(),
   textStyles: z.record(z.string(), textStyleSchema).optional(),
@@ -773,6 +774,16 @@ export const operationInputSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('renameDocument'),
     name: z.string().trim().min(1).max(200).describe('The file name the file list shows.')
+  }),
+  z.object({
+    kind: z.literal('setDocumentFolder'),
+    folder: z
+      .string()
+      .trim()
+      .max(100)
+      .describe(
+        'The folder the file is listed under, such as Games; an empty string takes it out of its folder.'
+      )
   }),
   z.object({
     kind: z.literal('updateMetadata'),
