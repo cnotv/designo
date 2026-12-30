@@ -715,7 +715,12 @@ Select a frame and choose **Row** or **Column** under Layout in the properties p
 frame then places its children itself, so their X and Y no longer stick.
 
 - **Gap** is the space between children and **Padding** the space between the frame's edge and its
-  children, on all sides.
+  children, in four fields for the top, right, bottom and left. Typing the same number in all four
+  makes it one padding again.
+- **Wrap** starts a new line when the next child does not fit along the direction, so a row of tags
+  or a grid of cards stays inside its frame. **Gap** then also separates the lines. Each line is
+  aligned on its own, and a frame set to Hug contents along the direction has no edge to wrap at and
+  keeps one line. A child set to Fill container along the wrapped direction keeps its own size.
 - The two selects align the children along the direction (Start, Centre, End, Space between) and
   across it (Start, Centre, End).
 - **Width** and **Height** sizing, shown for a frame and for any child of a layout frame: Fixed keeps

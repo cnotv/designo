@@ -156,6 +156,13 @@ const pathDataSchema = z
 
 const strokeDashSchema = z.tuple([z.number().positive(), z.number().positive()])
 
+const layoutPaddingsSchema = z.tuple([
+  z.number().min(0),
+  z.number().min(0),
+  z.number().min(0),
+  z.number().min(0)
+])
+
 const cornerRadiiSchema = z.tuple([
   z.number().min(0),
   z.number().min(0),
@@ -317,6 +324,16 @@ export const nodePatchSchema = z
       .min(0)
       .describe(
         'Auto-layout frames: the space between the frame edge and its children, all sides.'
+      ),
+    layoutPaddings: layoutPaddingsSchema
+      .nullable()
+      .describe(
+        'Auto-layout frames: the space between the frame edge and its children on each side, top, right, bottom, left. Replaces layoutPadding; null returns every side to layoutPadding.'
+      ),
+    layoutWrap: z
+      .boolean()
+      .describe(
+        'Auto-layout frames: true starts a new line when the next child does not fit along the layout direction, and layoutGap also separates the lines. Has no effect while the frame hugs along the layout direction.'
       ),
     layoutAlign: z
       .enum(LAYOUT_ALIGNMENTS)
@@ -482,6 +499,8 @@ const storedNodeSchema = nodePatchSchema
     constraintHorizontal: z.enum(['left', 'right', 'left-right', 'center', 'scale']).optional(),
     constraintVertical: z.enum(['top', 'bottom', 'top-bottom', 'center', 'scale']).optional(),
     cornerRadii: cornerRadiiSchema.nullable().optional(),
+    layoutPaddings: layoutPaddingsSchema.nullable().optional(),
+    layoutWrap: z.boolean().optional(),
     underline: z.boolean().optional(),
     strikethrough: z.boolean().optional(),
     textCase: z.enum(['none', 'uppercase', 'lowercase', 'capitalize']).optional(),

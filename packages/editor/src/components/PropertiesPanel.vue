@@ -79,6 +79,7 @@ import {
   TEXT_WIDTH_MODE_OPTIONS,
   textWidthModeOf
 } from '../editing/textProperties.ts'
+import PaddingFields from './PaddingFields.vue'
 import ConstraintFields from './ConstraintFields.vue'
 import CornerRadiiFields from './CornerRadiiFields.vue'
 import { hasConstraints } from '../editing/constraintPins.ts'
@@ -691,17 +692,15 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                     @change="updateNumber('layoutGap', $event, 0)"
                   />
                 </div>
-                <div class="flex flex-col gap-1.5">
-                  <Label for="property-layout-padding">Padding</Label>
-                  <Input
-                    id="property-layout-padding"
-                    type="number"
-                    min="0"
-                    :model-value="node.layoutPadding"
-                    class="h-7 text-xs tabular-nums"
-                    @change="updateNumber('layoutPadding', $event, 0)"
+                <div v-if="node.repeatOf === undefined" class="flex items-end gap-2 pb-1">
+                  <Checkbox
+                    id="frame-layout-wrap"
+                    :model-value="node.layoutWrap === true"
+                    @update:model-value="update({ layoutWrap: $event === true })"
                   />
+                  <Label for="frame-layout-wrap">Wrap</Label>
                 </div>
+                <PaddingFields :node="node" @update="update" />
                 <Select
                   v-if="node.repeatOf === undefined"
                   :model-value="node.layoutAlign"

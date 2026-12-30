@@ -4,7 +4,7 @@ import { expect } from 'storybook/test'
 import { userEvent } from '../testing/userEvent.ts'
 import { nextTick } from 'vue'
 import { drag } from '../testing/canvasGestures.ts'
-import { chooseOption, commitField, pressInPanel } from '../testing/panelFields.ts'
+import { chooseOption, commitField, pressInPanel, properties } from '../testing/panelFields.ts'
 import { drawRectangle, nodeOf, selectedNode } from '../testing/storyDocument.ts'
 import { SAMPLES, storyStores, waitForCanvas } from '../testing/storyHarness.ts'
 import EditorWorkspace from './EditorWorkspace.vue'
@@ -75,7 +75,10 @@ export const SpacingAndAlignmentMoveTheChildren: Story = {
     const { frame, first, second } = await inRow()
     await commitField('Gap', '10')
     await expect(placed(frame, second)).toEqual([50, 0])
-    await commitField('Padding', '5')
+    await commitField('Top padding', '5')
+    await commitField('Right padding', '5')
+    await commitField('Bottom padding', '5')
+    await commitField('Left padding', '5')
     await expect(placed(frame, first)).toEqual([5, 5])
     await chooseOption('Align along the layout', 'End')
     await expect(placed(frame, second)).toEqual([135, 5])
@@ -145,5 +148,21 @@ export const NestedLayout: Story = {
     await expect(placed(frame, second)).toEqual([10, 0])
     await expect(placed(frame, inner)).toEqual([70, 0])
     await expect(placed(inner, child)).toEqual([0, 0])
+  }
+}
+
+export const WrapAndPadEachSide: Story = {
+  play: async () => {
+    const { frame, first, second } = await inRow()
+    await commitField('W', '70')
+    await commitField('Left padding', '10')
+    await commitField('Top padding', '4')
+    await expect(placed(frame, first)).toEqual([10, 4])
+    await expect(placed(frame, second)).toEqual([50, 4])
+    await userEvent.click(properties().getByRole('checkbox', { name: 'Wrap' }))
+    await expect(boxOf(frame).layoutWrap).toBe(true)
+    await expect(placed(frame, second)).toEqual([10, 34])
+    await userEvent.click(properties().getByRole('checkbox', { name: 'Wrap' }))
+    await expect(placed(frame, second)).toEqual([50, 4])
   }
 }

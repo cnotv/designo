@@ -614,13 +614,17 @@ and `get_node` returns the resulting `x`, `y`, `width` and `height`.
 | `layoutMode`       | `none`, `horizontal`, `vertical`            | `none`  | Frames only: a row or a column; overwrites the children's position                |
 | `layoutGap`        | a number, 0 or more                         | `0`     | The space between children                                                        |
 | `layoutPadding`    | a number, 0 or more                         | `0`     | The space between the frame's edge and its children, on all sides                 |
+| `layoutPaddings`   | `[top, right, bottom, left]` or `null`      | `null`  | Padding per side; replaces `layoutPadding`, and `null` returns to it              |
+| `layoutWrap`       | `true` or `false`                           | `false` | Start a new line when a child does not fit; `layoutGap` also separates the lines  |
 | `layoutAlign`      | `start`, `center`, `end`, `space-between`   | `start` | Where children sit along the direction                                            |
 | `layoutCrossAlign` | `start`, `center`, `end`                    | `start` | Where children sit across the direction                                           |
 | `widthSizing`      | `fixed`, `hug`, `fill` (and `heightSizing`) | `fixed` | `hug` sizes a layout frame to its children; `fill` shares a layout parent's space |
 
 A child with `fill` along the direction shares the space the fixed children leave; `fill` across it
 stretches to the frame's inner size. A node that fills takes no part in what a hugging parent
-measures on that axis. Hidden children are skipped, text keeps the size it has, and rotation is
+measures on that axis. With `layoutWrap`, children keep their own size along the direction (nothing
+is shared), each line is as tall as its tallest child and is aligned on its own, and a frame that
+hugs along the direction keeps one line. Hidden children are skipped, text keeps the size it has, and rotation is
 ignored. Only a frame can have a `layoutMode`.
 
 ## Try it

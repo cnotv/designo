@@ -253,3 +253,37 @@ describe('targets', () => {
     expect(() => exportNodeToCode(card, 'missing', 'html')).toThrow('No node with id missing')
   })
 })
+
+describe('auto-layout that wraps and pads each side', () => {
+  const wrapped = build([
+    create('tags', 'frame', 'page', {
+      width: 200,
+      height: 60,
+      layoutMode: 'horizontal',
+      layoutWrap: true,
+      layoutGap: 6,
+      layoutPaddings: [1, 2, 3, 4]
+    }),
+    create('even', 'frame', 'page', {
+      width: 200,
+      height: 60,
+      layoutMode: 'horizontal',
+      layoutPaddings: [5, 5, 5, 5]
+    })
+  ])
+
+  it('writes flex-wrap and the four paddings top first', () => {
+    expect(buildCodeTree(wrapped, 'tags')?.root.style).toEqual(
+      expect.arrayContaining([
+        ['flex-wrap', 'wrap'],
+        ['padding', '1px 2px 3px 4px']
+      ])
+    )
+  })
+
+  it('writes one padding when the sides match', () => {
+    expect(buildCodeTree(wrapped, 'even')?.root.style).toEqual(
+      expect.arrayContaining([['padding', '5px']])
+    )
+  })
+})

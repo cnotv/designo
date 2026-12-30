@@ -154,3 +154,91 @@ describe('auto-layout', () => {
     ).toMatchObject({ ok: false })
   })
 })
+
+describe('padding per side', () => {
+  it('insets each side by its own amount', () => {
+    const document = row({ layoutPaddings: [1, 2, 3, 4] }, [{ width: 50, height: 20 }])
+    expect(boxOf(document, 'c0')).toMatchObject({ x: 14, y: 21 })
+  })
+
+  it('hugs a frame to its children plus the padding of each side', () => {
+    const document = row(
+      { widthSizing: 'hug', heightSizing: 'hug', layoutPaddings: [1, 2, 3, 4] },
+      [{ width: 50, height: 20 }]
+    )
+    expect(boxOf(document, 'f')).toMatchObject({ width: 56, height: 24 })
+  })
+
+  it('shares only the room inside the padding between fill children', () => {
+    const document = row({ layoutPaddings: [0, 10, 0, 30] }, [{ width: 1, widthSizing: 'fill' }])
+    expect(boxOf(document, 'c0')).toMatchObject({ x: 40, width: 260 })
+  })
+
+  it('is replaced by one value for every side when none is set', () => {
+    const document = row({ layoutPadding: 7, layoutPaddings: null }, [{ width: 10, height: 10 }])
+    expect(boxOf(document, 'c0')).toMatchObject({ x: 17, y: 27 })
+  })
+})
+
+describe('wrapping auto layout', () => {
+  const chips = Array.from({ length: 4 }, () => ({ width: 100, height: 20 }))
+
+  it('runs on in one line when wrap is off', () => {
+    expect(boxOf(row({ layoutGap: 10 }, chips), 'c3')).toMatchObject({ x: 10 + 330, y: 20 })
+  })
+
+  it('starts a new line for the child that does not fit', () => {
+    const document = row({ layoutGap: 10, layoutWrap: true }, chips)
+    expect(boxOf(document, 'c1')).toMatchObject({ x: 10 + 110, y: 20 })
+    expect(boxOf(document, 'c2')).toMatchObject({ x: 10, y: 20 + 20 + 10 })
+    expect(boxOf(document, 'c3')).toMatchObject({ x: 10 + 110, y: 20 + 20 + 10 })
+  })
+
+  it('puts the gap between the lines too, and measures lines by their tallest child', () => {
+    const document = row({ layoutGap: 6, layoutWrap: true }, [
+      { width: 200, height: 10 },
+      { width: 200, height: 30 },
+      { width: 50, height: 5 }
+    ])
+    expect(boxOf(document, 'c1')).toMatchObject({ x: 10, y: 20 + 10 + 6 })
+    expect(boxOf(document, 'c2')).toMatchObject({ x: 10 + 206, y: 20 + 10 + 6 })
+  })
+
+  it('hugs the height to every line', () => {
+    const document = row(
+      { layoutGap: 10, layoutWrap: true, heightSizing: 'hug', layoutPaddings: [5, 0, 7, 0] },
+      chips
+    )
+    expect(boxOf(document, 'f').height).toBe(5 + 20 + 10 + 20 + 7)
+  })
+
+  it('aligns each line on its own', () => {
+    const document = row({ layoutGap: 10, layoutWrap: true, layoutAlign: 'end' }, chips)
+    expect(boxOf(document, 'c1').x).toBe(10 + 300 - 100)
+    expect(boxOf(document, 'c2').x).toBe(10 + 300 - 210)
+  })
+
+  it('aligns across a line by its own height', () => {
+    const document = row({ layoutWrap: true, layoutCrossAlign: 'center' }, [
+      { width: 150, height: 40 },
+      { width: 150, height: 10 },
+      { width: 150, height: 10 }
+    ])
+    expect(boxOf(document, 'c1').y).toBe(20 + 15)
+  })
+
+  it('wraps a column into columns', () => {
+    const document = row({ layoutMode: 'vertical', layoutWrap: true, height: 50, layoutGap: 0 }, [
+      { width: 30, height: 20 },
+      { width: 30, height: 20 },
+      { width: 30, height: 20 }
+    ])
+    expect(boxOf(document, 'c2')).toMatchObject({ x: 40, y: 20 })
+  })
+
+  it('keeps one line in a frame that hugs along it', () => {
+    const document = row({ layoutWrap: true, widthSizing: 'hug' }, chips)
+    expect(boxOf(document, 'c3').y).toBe(20)
+    expect(boxOf(document, 'f').width).toBe(400)
+  })
+})

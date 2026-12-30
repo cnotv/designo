@@ -27,6 +27,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   textlines: ['underlined', 'struck', 'upper', 'lower', 'capitalised', 'title'],
   corners: ['one-corner', 'two-corners', 'four-corners', 'title'],
   masks: ['photo', 'circle', 'bar', 'pill', 'title'],
+  layoutwrap: ['tags', 'chip-0', 'chip-5', 'title'],
   constraints: ['panel', 'logo', 'button', 'dot', 'bar', 'title'],
   gradientstops: ['banner', 'glow', 'bar', 'title'],
   strokestyle: [
@@ -101,6 +102,12 @@ describe('the bundled sample file', () => {
   it('points each masked layer at its prefixed mask', () => {
     expect(sample?.nodes['masks-photo']?.maskedBy).toBe('masks-circle')
     expect(sample?.nodes['masks-circle']?.isMask).toBe(true)
+  })
+
+  it('wraps the tags sample onto a second line', () => {
+    const first = sample?.nodes['layoutwrap-chip-0']
+    const last = sample?.nodes['layoutwrap-chip-5']
+    expect(last && first && last.y > first.y).toBe(true)
   })
 
   it('gives every design page its own order', () => {
