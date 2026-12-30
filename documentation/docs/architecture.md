@@ -47,6 +47,8 @@ A document can hold several pages. The root is the first; a `createPage` operati
 a `page` node with no parent and an `order` among the pages, and the nodes on it hang from it like
 any other. `getPageNodes` lists them in order, and the PDF exporter prints one PDF page for each, unless frames carry a `pdfPage`, in which case those frames are its pages.
 
+A document may carry a `folder`, the name the files list groups it under, set by the `setDocumentFolder` operation like any other change and listed in each file's summary.
+
 A document may carry `metadata` (`title`, `author`, `subject`), changed by the `updateMetadata` operation and written to the PDF's info dictionary and XMP. A text node may carry a `pdfTag` (`h1` to `h6`, `p`, `li`); when any exported text has one, the PDF is tagged and its reading order follows the order of the nodes as they are drawn.
 The editor does not show more than the first page yet.
 
