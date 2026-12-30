@@ -380,17 +380,28 @@ export const NoAccountMenuWithoutSignIn: Story = {
   }
 }
 
-export const ThemeFromTheNavbar: Story = {
+export const SettingsMenuMatchesTheEditor: Story = {
   play: async () => {
     await loaded()
-    await userEvent.click(screen().getByRole('button', { name: 'Theme' }))
+    await userEvent.click(screen().getByRole('button', { name: 'Settings' }))
     await userEvent.click(await screen().findByRole('menuitemradio', { name: 'Dark' }))
     await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(true))
     await waitFor(() => expect(screen().queryByRole('menu')).toBeNull())
-    await userEvent.click(screen().getByRole('button', { name: 'Theme' }))
+    await userEvent.click(screen().getByRole('button', { name: 'Settings' }))
     await userEvent.click(await screen().findByRole('menuitemradio', { name: 'Light' }))
     await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(false))
     await waitFor(() => expect(screen().queryByRole('menu')).toBeNull())
+  }
+}
+
+export const SettingsMenuHoldsShortcutsAndSource: Story = {
+  play: async () => {
+    await loaded()
+    await userEvent.click(screen().getByRole('button', { name: 'Settings' }))
+    await expect(await screen().findByRole('menuitem', { name: 'Designo on GitHub' })).toBeVisible()
+    await userEvent.click(await screen().findByRole('menuitem', { name: 'Keyboard shortcuts' }))
+    const dialog = await screen().findByRole('dialog', { name: 'Keyboard shortcuts' })
+    await waitFor(() => expect(dialog).toBeVisible())
   }
 }
 

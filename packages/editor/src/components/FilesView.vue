@@ -8,7 +8,6 @@ import {
   FileInput,
   FolderInput,
   Copy,
-  Github,
   History,
   Link,
   Pencil,
@@ -73,14 +72,15 @@ import { chatLink } from '../editing/fileLinks.ts'
 import { followInApp } from '../lib/inAppLink.ts'
 import { splitPinnedFiles, togglePinned } from '../editing/pinnedFiles.ts'
 import AtsReportList from './AtsReportList.vue'
-import ThemeMenu from './ThemeMenu.vue'
+import SettingsMenu from './SettingsMenu.vue'
+import ShortcutsDialog from './ShortcutsDialog.vue'
 
 defineProps<{ account?: SignedInAccount }>()
 const emit = defineEmits<{ accessRefused: []; signOut: [] }>()
 
 const PAGE_SIZE = 24
 const SEARCH_DELAY_MILLISECONDS = 250
-const REPOSITORY_URL = 'https://github.com/cnotv/designo'
+const isShortcutsOpen = ref(false)
 
 const files = useFilesStore()
 const route = useRouteStore()
@@ -329,22 +329,8 @@ const chatIdOfFile = computed(
           aria-label="PDF file to scan"
           @change="scanChosenPdf"
         />
-        <ThemeMenu />
-        <Tooltip>
-          <TooltipTrigger as-child>
-            <Button variant="ghost" size="icon-sm" class="max-md:hidden" as-child>
-              <a
-                :href="REPOSITORY_URL"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Designo on GitHub"
-              >
-                <Github />
-              </a>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Designo on GitHub</TooltipContent>
-        </Tooltip>
+        <SettingsMenu :can-share="false" :is-compact="false" @shortcuts="isShortcutsOpen = true" />
+        <ShortcutsDialog v-model:open="isShortcutsOpen" />
         <AccountMenu
           v-if="account"
           :account="account"
