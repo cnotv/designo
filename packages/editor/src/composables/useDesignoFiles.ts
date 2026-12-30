@@ -394,6 +394,7 @@ export const useDesignoFiles = (): DesignoFiles => {
   const selectedFileId = ref<string>()
   const activeDocument = ref<DesignDocument>()
   const isDemo = ref(false)
+  const isReconnecting = ref(false)
   const saveError = ref<string>()
   const accessRefused = ref(false)
   const lastDocumentJson = ref('')
@@ -414,8 +415,10 @@ export const useDesignoFiles = (): DesignoFiles => {
     if (refusedAccess(listResponse)) return false
     if (!listResponse || (!isJsonResponse(listResponse) && !isServerAbsent(listResponse))) {
       // The next poll tries again, with the files already on screen kept as they are.
+      isReconnecting.value = true
       return false
     }
+    isReconnecting.value = false
     if (isServerAbsent(listResponse)) {
       isDemo.value = true
       demo.start()
@@ -476,6 +479,7 @@ export const useDesignoFiles = (): DesignoFiles => {
     selectedFileId,
     activeDocument,
     isDemo,
+    isReconnecting,
     saveError,
     accessRefused,
     libraries: () => (isDemo.value ? demo.libraries : serverLibraries),

@@ -418,6 +418,26 @@ export const AnEmptyListSaysWhatToDo: Story = {
   }
 }
 
+export const AFailedListKeepsTheFilesAndSaysReconnecting: Story = {
+  play: async () => {
+    await loaded()
+    const { files } = storyStores()
+    const before = listed()
+    files.$patch({ isReconnecting: true })
+    const notice = await screen().findByRole('status', { name: 'Reconnecting to the server' })
+    await userEvent.click(notice)
+    await expect(await screen().findByRole('dialog')).toHaveTextContent(
+      /The server is not answering/
+    )
+    await expect(listed()).toEqual(before)
+    await expect(screen().queryByText('No files yet')).toBeNull()
+    files.$patch({ isReconnecting: false })
+    await waitFor(() =>
+      expect(screen().queryByRole('status', { name: 'Reconnecting to the server' })).toBeNull()
+    )
+  }
+}
+
 // The first two files on the page, whichever the samples' order puts there.
 const tickTwo = async (): Promise<string[]> => {
   const boxes = (await list().findAllByRole('checkbox')).slice(0, 2)

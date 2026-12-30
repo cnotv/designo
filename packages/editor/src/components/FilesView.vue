@@ -59,6 +59,8 @@ import { checkPdfFileAts, loadAts } from '../composables/atsCheck.ts'
 import { useFileActions } from '../composables/useFileActions.ts'
 import { useFileSelection } from '../composables/useFileSelection.ts'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Skeleton } from '@/components/ui/skeleton'
+import ReconnectingNotice from './ReconnectingNotice.vue'
 import FileVersionsDialog from './FileVersionsDialog.vue'
 import { fileNameOfPdf, listFolders } from '../editing/fileNames.ts'
 import type { SignedInAccount } from '../editing/types.ts'
@@ -85,7 +87,9 @@ const isShortcutsOpen = ref(false)
 const files = useFilesStore()
 const route = useRouteStore()
 const pendingPdfImport = usePendingPdfImportStore()
-const { documentSummaries, isDemo, saveError } = storeToRefs(files)
+const { documentSummaries, isDemo, isReconnecting, saveError } = storeToRefs(files)
+
+const SKELETON_CARD_COUNT = 6
 
 const query = ref('')
 const debouncedQuery = refDebounced(query, SEARCH_DELAY_MILLISECONDS)
@@ -274,6 +278,7 @@ const chatIdOfFile = computed(
         <span v-else-if="isDemo" class="text-muted-foreground text-sm max-md:hidden">
           Demo: edits stay in this tab
         </span>
+        <ReconnectingNotice v-if="isReconnecting" />
         <AiChatButton variant="outline" />
         <Tooltip>
           <TooltipTrigger as-child>
@@ -426,7 +431,24 @@ const chatIdOfFile = computed(
       <Button variant="ghost" size="sm" @click="selection.clear()">Clear</Button>
     </div>
 
-    <template v-for="group in groups" :key="group.label">
+    <!-- Until the first list answers, so the page is never mistaken for having no files. -->
+    <ul
+      v-if="!filesPage"
+      class="grid grid-cols-2 gap-3 p-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4 sm:p-4"
+      aria-label="Loading files"
+      aria-busy="true"
+    >
+      <li v-for="placeholder in SKELETON_CARD_COUNT" :key="placeholder">
+        <Card class="gap-0 overflow-hidden py-0">
+          <Skeleton class="aspect-[4/3] w-full rounded-none" />
+          <CardContent class="flex flex-col gap-2 px-3 py-3">
+            <Skeleton class="h-3 w-3/5" />
+            <Skeleton class="h-2.5 w-2/5" />
+          </CardContent>
+        </Card>
+      </li>
+    </ul>
+    <template v-for="group in filesPage ? groups : []" :key="group.label">
       <h2
         v-if="groups.length > 1 || group.listLabel !== 'File list'"
         class="text-muted-foreground px-4 pt-3 text-xs font-medium"

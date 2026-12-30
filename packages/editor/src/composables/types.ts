@@ -96,6 +96,8 @@ export interface DesignoFiles {
   selectedFileId: Ref<string | undefined>
   activeDocument: Ref<DesignDocument | undefined>
   isDemo: Ref<boolean>
+  /** True while the server does not answer the list; the files already shown stay as they are. */
+  isReconnecting: Ref<boolean>
   saveError: Ref<string | undefined>
   /** True once the server refused the visitor, who has signed out or lost access. */
   accessRefused: Ref<boolean>
