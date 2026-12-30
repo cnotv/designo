@@ -1,6 +1,7 @@
 import PDFDocument from 'pdfkit'
 import {
   getChildren,
+  expandFills,
   getDisplayText,
   getTextDecorationRects,
   getCornerRadii,
@@ -568,7 +569,7 @@ const drawChildren = (context: ExportContext, node: DesignNode, opacity: number)
 // down to each mark in it. Overlapping children show through each other where the editor would
 // fade them together.
 // ponytail: transparency groups would fade a group as one; add when overlap in faded groups matters.
-const drawNode = (context: ExportContext, node: DesignNode, inheritedOpacity: number): void => {
+const drawPiece = (context: ExportContext, node: DesignNode, inheritedOpacity: number): void => {
   if (!node.visible || node.isMask === true) return
   const { pdf } = context
   const raster = context.rasters.get(node.id)
@@ -600,6 +601,13 @@ const drawNode = (context: ExportContext, node: DesignNode, inheritedOpacity: nu
   pdf.restore()
   writeLinks(context, node)
 }
+
+// A layer with extra fills is drawn as a stack of plain shapes; a rasterised one (blur) is already
+// a picture of the whole stack.
+const drawNode = (context: ExportContext, node: DesignNode, inheritedOpacity: number): void =>
+  (context.rasters.has(node.id) ? [node] : expandFills(node)).forEach((piece) =>
+    drawPiece(context, piece, inheritedOpacity)
+  )
 
 // Frames marked as pages are the PDF's pages, in their order; a document with none prints a page
 // for each design page. The mark only counts on a frame.

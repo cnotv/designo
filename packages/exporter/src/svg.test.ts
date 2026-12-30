@@ -848,6 +848,53 @@ describe('exportNodeToSvg', () => {
     expect(svg).toContain('>Selectable</text>')
   })
 
+  describe('extra fills', () => {
+    const stacked = build([
+      {
+        kind: 'create',
+        id: 'card',
+        type: 'rectangle',
+        parentId: 'page',
+        properties: {
+          x: 0,
+          y: 0,
+          width: 80,
+          height: 60,
+          fill: '#6366f1',
+          stroke: '#111111',
+          strokeWidth: 2,
+          extraFills: [
+            {
+              fill: null,
+              gradient: {
+                kind: 'radial',
+                angle: 0,
+                stops: [
+                  { offset: 0, color: '#ec4899' },
+                  { offset: 1, color: '#ec489900' }
+                ]
+              },
+              opacity: 0.8
+            }
+          ]
+        }
+      }
+    ])
+
+    it('draws the fill, each extra fill at its opacity, then the stroke above them', () => {
+      const svg = exportNodeToSvg(stacked, 'card')
+      const shapes = svg.match(/<rect [^>]*>/g) ?? []
+      expect(shapes).toHaveLength(3)
+      expect(shapes[0]).toContain('fill="#6366f1"')
+      expect(shapes[0]).not.toContain('stroke=')
+      expect(shapes[1]).toContain('url(#gradient-card-fill-0)')
+      expect(shapes[1]).toContain('opacity="0.8"')
+      expect(shapes[2]).toContain('fill="none"')
+      expect(shapes[2]).toContain('stroke="#111111"')
+      expect(svg).toContain('<radialGradient id="gradient-card-fill-0"')
+    })
+  })
+
   describe('masks', () => {
     const masked = build([
       {

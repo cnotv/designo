@@ -106,6 +106,31 @@ describe('buildScene', () => {
     expect(nodeById('frame').fill).not.toBeNull()
   })
 
+  it('draws a layer with extra fills as the layer, each fill, then its stroke', () => {
+    const stacked = applyOperations(createDocument('file', 'File', 'page'), [
+      {
+        kind: 'create',
+        id: 'card',
+        type: 'rectangle',
+        parentId: 'page',
+        properties: {
+          width: 50,
+          height: 50,
+          stroke: '#000000',
+          strokeWidth: 2,
+          extraFills: [{ fill: '#ff0000', gradient: null, opacity: 0.5 }]
+        }
+      }
+    ])
+    if (!stacked.ok) throw new Error(stacked.error)
+    const items = buildScene(
+      createSceneSource(stacked.document, indexDocument(stacked.document)),
+      view,
+      { width: 800, height: 600 }
+    )
+    expect(ids(items)).toEqual(['card', 'card~fill-0', 'card~stroke'])
+  })
+
   it('leaves out nodes outside the viewport', () => {
     const items = buildScene(
       source,

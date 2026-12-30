@@ -148,6 +148,18 @@ export interface Gradient {
   stops: readonly GradientStop[]
 }
 
+/**
+ * One more fill laid over a layer's own `fill` or `gradient`: a colour or a gradient, drawn at its
+ * own opacity.
+ */
+export interface FillLayer {
+  fill: string | null
+  /** When set, paints this layer instead of `fill`. */
+  gradient: Gradient | null
+  /** From 0 to 1, on top of the layer's own opacity. */
+  opacity: number
+}
+
 /** A soft copy of the node drawn behind it, moved by `x` and `y` and blurred by `blur`. */
 export interface Shadow {
   x: number
@@ -208,6 +220,11 @@ export interface DesignNodeProperties {
   fill: string | null
   /** When set, paints the node's fill instead of `fill`. */
   gradient: Gradient | null
+  /**
+   * Rectangles and ellipses: more fills drawn over `fill` or `gradient`, bottom to top. The stroke
+   * stays above all of them. Null or absent is a single fill.
+   */
+  extraFills?: readonly FillLayer[] | null
   /** A gaussian blur of the whole node, as a standard deviation in world units. 0 is sharp. */
   blur: number
   blendMode: BlendMode
