@@ -50,6 +50,22 @@ const withKnownLinks = (document: DesignDocument, node: DesignNode): DesignNode 
   }
 }
 
+// A copy keeps a mask on a layer only when the mask is copied with it, under its new id. A mask
+// nothing in the copy uses would draw nothing, so it comes back as a plain shape.
+const withCopiedMask = (
+  node: DesignNode,
+  newIds: ReadonlyMap<string, string>,
+  usedMaskIds: ReadonlySet<string>
+): DesignNode => {
+  const { maskedBy, ...plain } = node
+  const copiedMask = maskedBy ? newIds.get(maskedBy) : undefined
+  return {
+    ...plain,
+    ...(plain.isMask === true && !usedMaskIds.has(node.id) ? { isMask: false } : {}),
+    ...(copiedMask ? { maskedBy: copiedMask } : {})
+  }
+}
+
 const cloneNode = (
   node: DesignNode,
   newId: string,
@@ -85,13 +101,14 @@ const copyIntoParents = (
   parentOfRoot: (node: DesignNode) => string
 ): CreatedNodes => {
   const newIds = new Map(content.nodes.map((node) => [node.id, createId(node.type)]))
+  const usedMaskIds = new Set(content.nodes.flatMap((node) => node.maskedBy ?? []))
   const operations = content.nodes.flatMap((node) => {
     const isRoot = content.rootIds.includes(node.id)
     const parentId = isRoot
       ? parentOfRoot(node)
       : (newIds.get(node.parentId ?? '') ?? document.rootId)
     return cloneNode(
-      withKnownLinks(document, node),
+      withCopiedMask(withKnownLinks(document, node), newIds, usedMaskIds),
       newIds.get(node.id) ?? node.id,
       parentId,
       isRoot,

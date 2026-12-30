@@ -1,5 +1,6 @@
 import {
   getCornerRadii,
+  getMaskOf,
   getDisplayText,
   hasTextDecoration,
   getStrokeDashPattern,
@@ -239,21 +240,23 @@ const renderWithStroke = (
       )
     : renderFill([paintAttributes(node), ...presentationAttributes(node)])
 
-const presentationAttributes = (node: DesignNode): string[] => {
+const rotationAttributes = (node: DesignNode): string[] => {
   const center = centerOf(node)
-  return [
-    ...(node.opacity === 1 ? [] : [`opacity="${formatNumber(node.opacity)}"`]),
-    ...(hasFilter(node) || castsTextShadow(node) ? [`filter="url(#${toEffectsId(node.id)})"`] : []),
-    ...(node.blendMode === 'normal' || !hasLayerEffects(node)
-      ? []
-      : [`style="mix-blend-mode:${node.blendMode}"`]),
-    ...(node.rotation === 0
-      ? []
-      : [
-          `transform="rotate(${formatNumber(node.rotation)} ${formatNumber(center.x)} ${formatNumber(center.y)})"`
-        ])
-  ]
+  return node.rotation === 0
+    ? []
+    : [
+        `transform="rotate(${formatNumber(node.rotation)} ${formatNumber(center.x)} ${formatNumber(center.y)})"`
+      ]
 }
+
+const presentationAttributes = (node: DesignNode): string[] => [
+  ...(node.opacity === 1 ? [] : [`opacity="${formatNumber(node.opacity)}"`]),
+  ...(hasFilter(node) || castsTextShadow(node) ? [`filter="url(#${toEffectsId(node.id)})"`] : []),
+  ...(node.blendMode === 'normal' || !hasLayerEffects(node)
+    ? []
+    : [`style="mix-blend-mode:${node.blendMode}"`]),
+  ...rotationAttributes(node)
+]
 
 const joinAttributes = (attributes: readonly string[]): string => attributes.join(' ')
 
@@ -277,20 +280,19 @@ const roundedRectangleAttributes = (node: DesignNode): string[] => [
 const renderRectangleShape = (node: DesignNode, extraAttributes: readonly string[]): string =>
   renderRectangleOutline(node, extraAttributes)
 
-const renderEllipse = (node: DesignNode): string => {
+const renderEllipseShape = (node: DesignNode, extraAttributes: readonly string[]): string => {
   const center = centerOf(node)
-  return `${renderDefinitions(node)}${renderWithStroke(
-    node,
-    (extraAttributes) =>
-      `<ellipse ${joinAttributes([
-        `cx="${formatNumber(center.x)}"`,
-        `cy="${formatNumber(center.y)}"`,
-        `rx="${formatNumber(node.width / 2)}"`,
-        `ry="${formatNumber(node.height / 2)}"`,
-        ...extraAttributes
-      ])}/>`
-  )}`
+  return `<ellipse ${joinAttributes([
+    `cx="${formatNumber(center.x)}"`,
+    `cy="${formatNumber(center.y)}"`,
+    `rx="${formatNumber(node.width / 2)}"`,
+    `ry="${formatNumber(node.height / 2)}"`,
+    ...extraAttributes
+  ])}/>`
 }
+
+const renderEllipse = (node: DesignNode): string =>
+  `${renderDefinitions(node)}${renderWithStroke(node, (extraAttributes) => renderEllipseShape(node, extraAttributes))}`
 
 // The outline is in the node's own space, so it is moved to the node's position; the turn sits on
 // the outer group, about the centre of the box, as it does for every other shape.
@@ -557,16 +559,24 @@ const renderFrame = (
   return wrapInGroup(presentationAttributes(node), `${background}${clip}${children}`)
 }
 
+// A mask is only its outline, turned as it is on the canvas. The clip sits on a group around the
+// layer, outside the layer's own turn, so both are measured in the space the layer is placed in.
+const renderMasked = (mask: DesignNode, node: DesignNode, content: string): string => {
+  const clipId = toClipId(`mask-${node.id}`)
+  const outline =
+    mask.type === 'ellipse' ? renderEllipseShape(mask, []) : renderRectangleShape(mask, [])
+  return `<clipPath id="${clipId}">${wrapInGroup(rotationAttributes(mask), outline)}</clipPath><g clip-path="url(#${clipId})">${content}</g>`
+}
+
 const isOutsideRegion = (node: DesignNode, region: Bounds): boolean =>
   node.type !== 'page' && node.type !== 'group' && !boundsOverlap(getPaintReach(node), region)
 
-const renderNode = (
+const renderNodeContent = (
   document: DesignDocument,
   node: DesignNode,
   parentRegion: Bounds,
   options: SvgExportOptions
 ): string => {
-  if (!node.visible) return ''
   const region = toNodeSpace(parentRegion, node)
   if (isOutsideRegion(node, region)) return ''
   const renderers: Record<DesignNode['type'], () => string> = {
@@ -582,6 +592,18 @@ const renderNode = (
     image: () => renderImage(node, options)
   }
   return renderers[node.type]()
+}
+
+const renderNode = (
+  document: DesignDocument,
+  node: DesignNode,
+  parentRegion: Bounds,
+  options: SvgExportOptions
+): string => {
+  if (!node.visible || node.isMask === true) return ''
+  const mask = getMaskOf(document, node)
+  const content = renderNodeContent(document, node, parentRegion, options)
+  return mask && content !== '' ? renderMasked(mask, node, content) : content
 }
 
 /**

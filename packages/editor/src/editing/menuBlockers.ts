@@ -9,6 +9,7 @@ import { createAutoLayoutOperations } from './addAutoLayout.ts'
 import { createDetachOperations } from './components.ts'
 import { createFlipOperations } from './flip.ts'
 import { createGroupOperations, createUngroupOperations } from './grouping.ts'
+import { createReleaseMaskOperations, createUseAsMaskOperations } from './masks.ts'
 import { createLayerOrderOperations } from './stacking.ts'
 import type { FlipAxis, LayerOrderMode } from './types.ts'
 
@@ -75,6 +76,11 @@ export const getMenuBlockers = (
       'Pick layers in one frame'
     ),
     Ungroup: when(createUngroupOperations(document, selection).operations.length === 0, 'No group'),
+    'Use as mask': when(
+      createUseAsMaskOperations(document, selection).length === 0,
+      'Top layer a shape, others under it'
+    ),
+    'Release mask': when(createReleaseMaskOperations(document, selection).length === 0, 'No mask'),
     Union: combine('union'),
     Subtract: combine('subtract'),
     Intersect: combine('intersect'),

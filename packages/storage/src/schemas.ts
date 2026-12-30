@@ -183,6 +183,17 @@ export const nodePatchSchema = z
       .describe(
         'Frames only: false lets children show beyond the frame; true, the default, cuts them off.'
       ),
+    isMask: z
+      .boolean()
+      .describe(
+        'Rectangles and ellipses: true makes the shape a mask, which is not drawn and cuts the layers that name it in maskedBy to its outline.'
+      ),
+    maskedBy: z
+      .string()
+      .nullable()
+      .describe(
+        'The id of the mask rectangle or ellipse that cuts this layer; null is not masked.'
+      ),
     fill: colorSchema,
     gradient: gradientSchema,
     blur: z.number().min(0).describe('A layer blur as a standard deviation in pixels. 0 is sharp.'),
@@ -456,6 +467,8 @@ const storedNodeSchema = nodePatchSchema
     // Absent in files from before locking, which read as unlocked.
     locked: z.boolean().optional(),
     clipContent: z.boolean().optional(),
+    isMask: z.boolean().optional(),
+    maskedBy: z.string().nullable().optional(),
     cornerRadii: cornerRadiiSchema.nullable().optional(),
     underline: z.boolean().optional(),
     strikethrough: z.boolean().optional(),

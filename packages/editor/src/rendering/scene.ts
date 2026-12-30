@@ -83,7 +83,7 @@ export const buildScene = (
   const opacityOf = createIsolationOpacity(source.document, isolatedId)
   const paintPositionOf = (nodeId: string): number => source.paintPosition.get(nodeId) ?? 0
   return searchSpatialIndex(source.index, area)
-    .filter((nodeId) => nodeId !== hiddenNodeId)
+    .filter((nodeId) => nodeId !== hiddenNodeId && source.document.nodes[nodeId]?.isMask !== true)
     .toSorted((first, second) => paintPositionOf(first) - paintPositionOf(second))
     .flatMap((nodeId, position) => {
       const node = source.document.nodes[nodeId]

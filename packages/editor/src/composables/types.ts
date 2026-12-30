@@ -241,6 +241,10 @@ export interface Editor {
   pasteStyle: () => void
   /** Mirrors each selected layer in place, left to right or top to bottom, as one undo step. */
   flipSelection: (axis: FlipAxis) => void
+  /** Makes the topmost selected rectangle or ellipse a mask for the other selected layers, as one undo step. */
+  useSelectionAsMask: () => void
+  /** Frees the masks among the selected layers, and the layers they cut, as one undo step. */
+  releaseMask: () => void
   /** Whether dragging a layer pulls it into line with its neighbours. */
   snapEnabled: Readonly<Ref<boolean>>
   /** Turns the pull on or off. It is a view setting, so it is not in the file or the history. */

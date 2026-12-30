@@ -62,7 +62,7 @@ interface TreeState {
 const collectVisible = (document: DesignDocument, node: DesignNode): DesignNode[] => [
   node,
   ...getChildren(document, node.id)
-    .filter((child) => child.visible)
+    .filter((child) => child.visible && child.isMask !== true)
     .flatMap((child) => collectVisible(document, child))
 ]
 
@@ -123,7 +123,7 @@ const buildElement = (
     ...contentOf(state, node, className),
     ...(node.link ? { link: node.link } : {}),
     children: getChildren(state.document, node.id)
-      .filter((child) => child.visible)
+      .filter((child) => child.visible && child.isMask !== true)
       .map((child) => buildElement(state, child, node))
   }
 }

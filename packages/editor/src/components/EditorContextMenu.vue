@@ -113,6 +113,10 @@ const MENU_SECTIONS: readonly (readonly MenuEntry[])[] = [
     }
   ],
   [
+    { label: 'Use as mask', shortcut: '', run: (target) => target.useSelectionAsMask() },
+    { label: 'Release mask', shortcut: '', run: (target) => target.releaseMask() }
+  ],
+  [
     { label: 'Union', shortcut: '', run: (target) => target.combineSelection('union') },
     { label: 'Subtract', shortcut: '', run: (target) => target.combineSelection('subtract') },
     { label: 'Intersect', shortcut: '', run: (target) => target.combineSelection('intersect') },

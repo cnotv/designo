@@ -58,6 +58,8 @@ export const usePalette = (editor: EditorStore) => {
     action('Flip horizontal', () => editor.flipSelection('horizontal')),
     action('Flip vertical', () => editor.flipSelection('vertical')),
     action('Isolate', editor.isolateSelection),
+    action('Use as mask', editor.useSelectionAsMask),
+    action('Release mask', editor.releaseMask),
     action('Group', editor.groupSelection),
     action('Ungroup', editor.ungroupSelection),
     action('Add auto layout', editor.addAutoLayout),
