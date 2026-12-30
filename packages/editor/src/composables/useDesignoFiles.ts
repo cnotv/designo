@@ -36,6 +36,11 @@ const createdFileSchema = z.object({ fileId: z.string() })
 const isJsonResponse = (response: Response): boolean =>
   response.ok && (response.headers.get('Content-Type') ?? '').includes('application/json')
 
+// A static host answers /api/files with a 404 or its own page. A dropped connection or a 5xx is the
+// server restarting, which must not swap the real files for the samples.
+const isServerAbsent = (response: Response): boolean =>
+  response.status === 404 || (response.ok && !isJsonResponse(response))
+
 const readError = async (response: Response): Promise<string> => {
   const body: unknown = await response.json().catch(() => undefined)
   const parsed = errorBodySchema.safeParse(body)
@@ -407,7 +412,11 @@ export const useDesignoFiles = (): DesignoFiles => {
   const refreshList = async (): Promise<boolean> => {
     const listResponse = await fetch('/api/files').catch(() => undefined)
     if (refusedAccess(listResponse)) return false
-    if (!listResponse || !isJsonResponse(listResponse)) {
+    if (!listResponse || (!isJsonResponse(listResponse) && !isServerAbsent(listResponse))) {
+      // The next poll tries again, with the files already on screen kept as they are.
+      return false
+    }
+    if (isServerAbsent(listResponse)) {
       isDemo.value = true
       demo.start()
     } else documentSummaries.value = documentSummaryListSchema.parse(await listResponse.json())
