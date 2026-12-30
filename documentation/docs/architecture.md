@@ -266,7 +266,7 @@ is how the pieces fit.
 
 ```mermaid
 flowchart LR
-  button[Editor button, planned] -->|files API route, planned| route[Server]
+  button[Editor button, planned] -->|POST /api/files/:id/app| route[Server]
   agent[Agent] -->|create_github_app| mcp[MCP server]
   route --> generate[exportGithubApp]
   mcp --> generate
@@ -295,8 +295,11 @@ flowchart LR
   to a new repository. The token publisher creates the repository with `auto_init`, then pushes
   every file as blobs, one tree and one commit, so the repository has one commit. OAuth sign-in
   would be another `GithubPublisher`; nothing else changes.
-- **Credentials stay out of tools.** The token is read once, from `DESIGNO_GITHUB_TOKEN`, and is
-  never an argument of a tool or part of a result or an error. `canWriteToFolders` is set only by
+- **Credentials stay out of tools.** The local server reads one token from `DESIGNO_GITHUB_TOKEN`;
+  a self-hosted server keeps one for each account in `github-tokens.json` (`GithubTokenStore` in
+  `@designo/auth`, mode 600) and builds the publisher for the account of the request, on `/mcp` and
+  in `POST /api/files/:id/app`. A token is never an argument of a tool or part of a result or an
+  error. `canWriteToFolders` is set only by
   the stdio server: on a shared server a folder path would name the server's own disk.
 - **Known limit.** Pictures are not copied into the project; the result warns when the design has
   some.

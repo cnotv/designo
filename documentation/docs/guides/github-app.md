@@ -49,7 +49,21 @@ Use a fine-grained token with read and write access to repository contents and a
 The token is read once, is not an argument of any tool and never appears in a result or an error.
 A folder is refused on a shared server, where it would name the server's disk.
 
+## Self-hosted
+
+On a server with sign-in, each account keeps its own GitHub token, so repositories land under
+the account that asked. The token is saved with `PUT /api/github-token` (`{ "token": "..." }`),
+checked with `GET` (which only says whether there is one) and forgotten with `DELETE`; it is
+stored in `github-tokens.json` in the data folder, readable only by the server's user, and is
+never sent back. Then either way works:
+
+- An agent signed in over `/mcp` calls `create_github_app` with the `github` destination. It has
+  no `folder` destination there, because a folder path would name the server's disk.
+- `POST /api/files/<file id>/app` with `{ "framework", "repositoryName", "isPrivate" }` does the
+  same for the editor. It answers 409 when the account has no token and 502 with GitHub's reason
+  when GitHub refuses (a name already taken, a token without the right to create repositories).
+
 ## Limits
 
 - Pictures are not copied; image elements point at `assets/<asset id>`. The result warns.
-- The editor button and a token setting are not built yet; today the workflow is the MCP tool.
+- The editor button and a token field in Settings are not built yet; today the workflow is the MCP tool or the routes above.
