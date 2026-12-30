@@ -10,6 +10,7 @@ const COVERED_BY: Readonly<Record<string, string>> = {
   ConstraintFields: 'PropertiesPanel.constraints.stories.ts',
   CornerRadiiFields: 'PropertiesPanel.stories.ts',
   EditorPanel: 'EditorWorkspace.phone.stories.ts',
+  GradientStopsEditor: 'GradientFill.stories.ts',
   LibraryDialog: 'ComponentsPanel.stories.ts',
   MissingFontNotice: 'PropertiesPanel.text.stories.ts',
   NodeRoleIcon: 'NodeRoleNotice.stories.ts',

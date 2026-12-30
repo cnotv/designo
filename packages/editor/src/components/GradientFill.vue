@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DesignNode, DesignNodePatch } from '@designo/core'
+import type { DesignNode, DesignNodePatch, Gradient } from '@designo/core'
 import { computed } from 'vue'
 import { Input } from '@/components/ui/input'
 import {
@@ -11,12 +11,12 @@ import {
 } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { SEGMENTED_ITEM_CLASSES, SEGMENTED_TRACK_CLASSES } from '@/lib/segmentedControl.ts'
-import { createDefaultGradient, withStopColor } from '../editing/effectProperties.ts'
+import { createDefaultGradient } from '../editing/effectProperties.ts'
+import GradientStopsEditor from './GradientStopsEditor.vue'
 
 const props = defineProps<{ node: DesignNode }>()
 const emit = defineEmits<{ update: [patch: DesignNodePatch] }>()
 
-const HEX_COLOR = /^#[\da-f]{6}$/i
 const GRADIENT_KINDS = ['linear', 'radial'] as const
 const FILL_TYPES = [
   { value: 'solid', label: 'Solid' },
@@ -46,11 +46,7 @@ const updateGradientAngle = (event: Event): void => {
     emit('update', { gradient: { ...props.node.gradient, angle } })
 }
 
-const updateStopColor = (index: number, event: Event): void => {
-  const color = inputValue(event).trim()
-  if (HEX_COLOR.test(color) && props.node.gradient)
-    emit('update', { gradient: withStopColor(props.node.gradient, index, color.toLowerCase()) })
-}
+const updateGradient = (gradient: Gradient): void => emit('update', { gradient })
 </script>
 
 <template>
@@ -95,17 +91,7 @@ const updateStopColor = (index: number, event: Event): void => {
           @change="updateGradientAngle"
         />
       </div>
-      <div class="flex gap-2">
-        <Input
-          v-for="(stop, index) in node.gradient.stops"
-          :key="index"
-          type="color"
-          :aria-label="`Gradient stop ${index + 1} colour`"
-          :model-value="stop.color.slice(0, 7)"
-          class="h-7 min-w-0 flex-1"
-          @change="updateStopColor(index, $event)"
-        />
-      </div>
+      <GradientStopsEditor :gradient="node.gradient" @update="updateGradient" />
     </template>
   </div>
 </template>
