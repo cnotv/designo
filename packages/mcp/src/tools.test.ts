@@ -1044,6 +1044,39 @@ describe('text properties on the node tools', () => {
     )
   })
 
+  it('apply_ops carries a frame resize to the layers by their constraints', async () => {
+    const { fileId, pageId } = await createFileTool(context, { name: 'Pinned' })
+    const client = await connectClient()
+    const applied = await client.callTool({
+      name: 'apply_ops',
+      arguments: {
+        fileId,
+        operations: [
+          {
+            kind: 'create',
+            id: 'panel',
+            type: 'frame',
+            parentId: pageId,
+            properties: { x: 0, y: 0, width: 200, height: 100 }
+          },
+          {
+            kind: 'create',
+            id: 'button',
+            type: 'rectangle',
+            parentId: 'panel',
+            properties: { x: 150, y: 10, width: 40, height: 20, constraintHorizontal: 'right' }
+          },
+          { kind: 'update', id: 'panel', patch: { width: 300 } }
+        ]
+      }
+    })
+    expect(applied.isError).toBeFalsy()
+    expect(await getNodeTool(context, { fileId, nodeId: 'button' })).toMatchObject({
+      x: 250,
+      constraintHorizontal: 'right'
+    })
+  })
+
   it('create_node, update_node and apply_ops take the three properties and save them', async () => {
     const { fileId, pageId } = await createFileTool(context, { name: 'Set' })
     const client = await connectClient()

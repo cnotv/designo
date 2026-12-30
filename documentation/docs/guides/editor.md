@@ -442,6 +442,13 @@ shadow.
   layer back whole. A mask works in the editor, SVG, PDF and screenshots; **Copy as** code leaves
   the mask out and does not cut. Paths, text and frames cannot be masks, and clicking a cut layer
   picks it only where its box and the mask's box overlap.
+- **Constraints:** a layer inside a frame has **Constraints** under its position, with a pin box and
+  two lists, **Horizontal** and **Vertical**. When the frame is resized, the layer holds the edge you
+  pin: click an edge of the pin box to pin it, click a second to pin both, which stretches the layer
+  with the frame, and unpin both to keep it centred. The lists also offer **Scale**, which grows
+  the layer with the frame. A layer with nothing set holds the left and top, which keeps its distance
+  from the frame's top left corner. A frame with auto layout places its own layers, so the fields do
+  not show there. Agents set `constraintHorizontal` and `constraintVertical` through `update_node`.
 - **Underline, strikethrough and letter case:** a row above **Font** in a text's properties has
   **Underline** and **Strikethrough** toggles, which draw a line under or through every line of the
   text, and **Aa**, **AA** and **aa** for title, upper and lower case; pressing the case that is on

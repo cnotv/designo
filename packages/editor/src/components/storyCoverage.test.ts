@@ -7,6 +7,7 @@ const COVERED_BY: Readonly<Record<string, string>> = {
   AiChatButton: 'EditorToolbar.stories.ts',
   AtsReportList: 'ExportSection.stories.ts',
   ComponentList: 'ComponentsPanel.stories.ts',
+  ConstraintFields: 'PropertiesPanel.constraints.stories.ts',
   CornerRadiiFields: 'PropertiesPanel.stories.ts',
   EditorPanel: 'EditorWorkspace.phone.stories.ts',
   LibraryDialog: 'ComponentsPanel.stories.ts',
