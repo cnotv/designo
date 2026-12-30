@@ -136,13 +136,6 @@ exports[`code export of the sample > writes the auto-layout card as js 1`] = `
   {
     "content": "import './CodeCard.css'
 
-const span = (className, text) => {
-  const element = document.createElement('span')
-  element.setAttribute('class', className)
-  element.append(text)
-  return element
-}
-
 export const createCodeCard = () => {
   const element0 = document.createElement('div')
   element0.setAttribute('class', 'code-card')
@@ -712,13 +705,6 @@ exports[`code export of the sample > writes the palette frame, placed absolutely
 [
   {
     "content": "import './Frame.css'
-
-const span = (className, text) => {
-  const element = document.createElement('span')
-  element.setAttribute('class', className)
-  element.append(text)
-  return element
-}
 
 export const createFrame = () => {
   const element0 = document.createElement('div')
