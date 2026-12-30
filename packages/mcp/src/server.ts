@@ -30,6 +30,7 @@ import {
   listLibrariesTool,
   updateComponentTool
 } from './libraryTools.ts'
+import { copyPagesTool, listPagesTool } from './pageTools.ts'
 import {
   applyOperationsTool,
   checkAtsTool,
@@ -434,6 +435,29 @@ const registerLibraryTools = (server: McpServer, context: DesignoToolContext): v
       annotations: READ_ONLY
     },
     () => toToolResult(() => listLibrariesTool(context))
+  )
+  server.registerTool(
+    'list_pages',
+    {
+      description:
+        "List the pages of a file in print order with each one's id, name and node count. get_document_tree starts at the first page only, so use this to find the others.",
+      inputSchema: { fileId: fileIdSchema },
+      annotations: READ_ONLY
+    },
+    (input) => toToolResult(() => listPagesTool(context, input))
+  )
+  server.registerTool(
+    'copy_pages',
+    {
+      description:
+        'Copy whole pages of sourceFileId into fileId, after the pages it has, as one change: every node under a new id, with the variables, text styles and comments they use, and pictures shared by the account. Leave pageIds out to copy every page. A page that holds an instance, mask or master of a node on a page you did not name is refused. The source stays as it is. Returns the new page ids in order; check them with get_screenshot.',
+      inputSchema: {
+        fileId: fileIdSchema,
+        sourceFileId: fileIdSchema,
+        pageIds: z.array(nodeIdSchema).min(1).optional()
+      }
+    },
+    (input) => toToolResult(() => copyPagesTool(context, input))
   )
   server.registerTool(
     'import_component',

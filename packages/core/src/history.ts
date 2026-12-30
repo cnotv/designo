@@ -1,11 +1,13 @@
 import { applyOperation, applyOperations, getChildren, getSubtreeIds } from './document.ts'
 import { invertCommentOperation, isCommentOperation } from './comments.ts'
 import { invertStyleOperation, isStyleOperation, STYLE_LINK_KEYS } from './styles.ts'
+import { invertPagesOperation, isPagesOperation } from './copyPages.ts'
 import { invertLibraryOperation, isLibraryOperation } from './libraries.ts'
 import type {
   CommentOperation,
   DesignDocument,
   DocumentMetadata,
+  LibraryOperation,
   DesignNode,
   DesignNodePatch,
   DesignOperation,
@@ -82,6 +84,20 @@ const isOperationBesideNodes = (operation: DesignOperation): operation is Operat
   isStyleOperation(operation) ||
   isCommentOperation(operation)
 
+// Copies of components and of pages put several nodes in at once, so their undo reads no one node.
+type OperationOnWholeFile = LibraryOperation | Extract<DesignOperation, { kind: 'putPages' }>
+
+const isOperationOnWholeFile = (operation: DesignOperation): operation is OperationOnWholeFile =>
+  isLibraryOperation(operation) || isPagesOperation(operation)
+
+const invertOperationOnWholeFile = (
+  document: DesignDocument,
+  operation: OperationOnWholeFile
+): DesignOperation[] =>
+  isPagesOperation(operation)
+    ? invertPagesOperation(operation)
+    : invertLibraryOperation(document, operation)
+
 const invertOperationBesideNodes = (
   document: DesignDocument,
   operation: OperationBesideNodes
@@ -116,7 +132,7 @@ export const invertOperation = (
   operation: DesignOperation
 ): DesignOperation[] => {
   if (isOperationBesideNodes(operation)) return invertOperationBesideNodes(document, operation)
-  if (isLibraryOperation(operation)) return invertLibraryOperation(document, operation)
+  if (isOperationOnWholeFile(operation)) return invertOperationOnWholeFile(document, operation)
   if (CREATING_KINDS.includes(operation.kind)) return [{ kind: 'delete', id: operation.id }]
   const node = document.nodes[operation.id]
   if (!node) return []

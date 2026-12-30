@@ -569,6 +569,22 @@ export type DesignOperation =
   | { kind: 'unlinkLibraryComponent'; id: string }
   /** Lets other accounts of the same server import this file's components, or stops it. */
   | { kind: 'setSharedLibrary'; shared: boolean }
+  /**
+   * Adds whole pages copied from another file, under ids made for this file, with the variables,
+   * text styles, comments and library links they carry. The pages go after the existing ones.
+   */
+  | { kind: 'putPages'; pages: PagesCopy }
+
+/** Pages as they travel between files: under the ids they take in the receiving file. */
+export interface PagesCopy {
+  /** Every node of the copied pages, the pages themselves first, in the order they are to appear. */
+  nodes: readonly DesignNode[]
+  variables: readonly DesignVariable[]
+  textStyles: readonly TextStyle[]
+  comments: readonly DesignComment[]
+  /** Links of components that were themselves copied from a library, by the id of the local copy. */
+  libraries: Readonly<Record<string, LibraryLink>>
+}
 
 /** The operations that link components to other files. */
 export type LibraryOperation = Extract<

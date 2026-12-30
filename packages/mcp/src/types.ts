@@ -208,3 +208,16 @@ export interface ImportedComponent {
   componentId: string
   pageId: string
 }
+
+/** One page of a file, as `list_pages` shows it. */
+export interface PageSummary {
+  pageId: string
+  name: string
+  nodeCount: number
+}
+
+/** The pages `copy_pages` made: where each came from and the id it took in the receiving file. */
+export interface CopiedPages {
+  pages: { sourcePageId: string; pageId: string; name: string }[]
+  nodeCount: number
+}
