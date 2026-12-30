@@ -51,7 +51,7 @@ export const createGradientStopsDocument = (): DesignDocument =>
               { offset: 0, color: '#ffffff' },
               { offset: 0.3, color: '#fde047' },
               { offset: 0.7, color: '#f97316' },
-              { offset: 1, color: '#7c2d1200' }
+              { offset: 1, color: '#f9731600' }
             ]
           }
         }
