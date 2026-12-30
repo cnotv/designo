@@ -124,7 +124,7 @@ Group files under a folder with **Move to folder** in the **...** menu of a card
 type a new name, and a blank name takes the file out. Tick several cards and use **Move to folder** in
 the bar above the list to move them together. The list shows each folder under its own heading, the
 files in no folder last. A folder is a property of the file, set by a `setDocumentFolder` operation,
-so it is undoable and agents set it through `apply_ops`.
+so it is undoable and agents set it through `apply_ops`. On a phone the dialog's buttons stack full width, with the folders as chips above the name field.
 
 ## On a phone
 
