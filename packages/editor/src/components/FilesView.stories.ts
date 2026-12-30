@@ -227,8 +227,9 @@ export const ChangePage: Story = {
       Promise.resolve()
     )
     await waitFor(() => expect(listed()).toHaveLength(PAGE_SIZE))
-    // The bundled samples grow with every feature, so the second page holds whatever is left over.
-    const onSecondPage = files.documentSummaries.length - PAGE_SIZE
+    // The bundled samples grow with every feature, so the second page holds whatever is left over,
+    // up to a full page.
+    const onSecondPage = Math.min(PAGE_SIZE, files.documentSummaries.length - PAGE_SIZE)
     await userEvent.click(screen().getByRole('button', { name: 'Page 2' }))
     await waitFor(() => expect(listed()).toHaveLength(onSecondPage))
     await userEvent.click(screen().getByRole('button', { name: 'Previous Page' }))
