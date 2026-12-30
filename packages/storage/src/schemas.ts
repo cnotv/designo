@@ -677,6 +677,7 @@ export const storedDocumentSchema = z.object({
 export const documentSummarySchema = z.object({
   id: fileIdSchema,
   name: z.string(),
+  folder: z.string().optional(),
   nodeCount: z.number(),
   updatedAt: z.number()
 })
