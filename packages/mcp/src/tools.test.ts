@@ -24,6 +24,7 @@ import {
 import { addCommentTool, getCommentsTool, getSelectionTool } from './liveTools.ts'
 import { createDesignoServer } from './server.ts'
 import { importPdfTool } from './importPdfTool.ts'
+import { copyPagesTool, listPagesTool } from './pageTools.ts'
 import {
   applyOperationsTool,
   checkAtsTool,
@@ -1909,5 +1910,51 @@ describe('library tools', () => {
     await updateComponentTool(context(), { fileId: target.fileId, componentId })
     expect(await states()).toEqual(['current'])
     expect((await readDocument(folder.path, target.fileId)).nodes['placed']?.fill).toBe('#123456')
+  })
+})
+
+describe('page tools', () => {
+  const folder = { path: '' }
+  const context = (): DesignoToolContext => ({
+    dataDirectory: folder.path,
+    generateId: createCountingIds,
+    layoutText: async () => undefined
+  })
+
+  beforeEach(async () => {
+    folder.path = await mkdtemp(path.join(tmpdir(), 'designo-pages-'))
+  })
+
+  afterEach(() => rm(folder.path, { recursive: true, force: true }))
+
+  it('lists every page and copies them into another file, leaving the source alone', async () => {
+    const source = await createFileTool(context(), { name: 'Dashboard' })
+    const target = await createFileTool(context(), { name: 'Strudel' })
+    await applyOperationsTool(context(), {
+      fileId: source.fileId,
+      operations: [
+        { kind: 'create', id: 'card', type: 'rectangle', parentId: source.pageId },
+        { kind: 'createPage', id: 'second' },
+        { kind: 'create', id: 'note', type: 'text', parentId: 'second', properties: { text: 'Hi' } }
+      ]
+    })
+    const before = await listPagesTool(context(), { fileId: source.fileId })
+    expect(before.map((page) => page.nodeCount)).toEqual([2, 2])
+    const copied = await copyPagesTool(context(), {
+      fileId: target.fileId,
+      sourceFileId: source.fileId
+    })
+    expect(copied.nodeCount).toBe(4)
+    expect(copied.pages.map((page) => page.sourcePageId)).toEqual([source.pageId, 'second'])
+    const after = await listPagesTool(context(), { fileId: target.fileId })
+    expect(after.map((page) => page.nodeCount)).toEqual([1, 2, 2])
+    expect(await listPagesTool(context(), { fileId: source.fileId })).toEqual(before)
+  })
+
+  it('refuses to copy a file into itself', async () => {
+    const file = await createFileTool(context(), { name: 'Alone' })
+    await expect(
+      copyPagesTool(context(), { fileId: file.fileId, sourceFileId: file.fileId })
+    ).rejects.toThrow('own pages')
   })
 })

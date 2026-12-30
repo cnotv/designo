@@ -260,6 +260,8 @@ order of the frame's children. A PDF with no tagged text is not tagged.
 | `apply_ops`           | Applies up to 500 create, createPage, reorderPage, update, updateMetadata, renameDocument, variable, text style, comment, delete, move and component operations as one change                              |
 | `list_libraries`      | Lists the components of other files, shared ones of other accounts included                                                                                                                                |
 | `import_component`    | Copies a component of another file into a file, to place instances of                                                                                                                                      |
+| `list_pages`          | Lists the pages of a file with their ids and node counts; the node tree starts at the first page only                                                                                                      |
+| `copy_pages`          | Copies whole pages (all of them, or the ones named) of another file after the pages of a file, as one undoable change; the source stays as it is                                                           |
 | `get_library_updates` | Says which copied components have an update or have lost their source                                                                                                                                      |
 | `update_component`    | Accepts the latest version of a copied component                                                                                                                                                           |
 | `get_selection`       | Tells who has the file open in the editor, what each has selected (ids, names, types) and where their pointer is                                                                                           |
@@ -675,3 +677,12 @@ range for its property is refused, and nothing is saved.
 
 The document stores the resolved value in each node, so `get_node`, screenshots, SVG and PDF show
 the final colours and sizes. Undo restores the links as well as the values.
+
+## Copying pages between files
+
+`list_pages` gives the id, name and node count of every page. `copy_pages` takes the file to copy into,
+the file to copy from and, optionally, the pages. Every node gets a new id, so the copy never meets what
+the file already has, and the variables, text styles and comments the pages use come with them; an
+identical variable or style the file already holds is shared. Copy the same pages twice and you get two
+copies. A page whose instance, mask or master points at a page that is not copied is refused, and the
+answer names it. Check the result by comparing `list_pages` of both files, then `get_screenshot`.

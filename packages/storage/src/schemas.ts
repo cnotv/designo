@@ -793,10 +793,24 @@ const putLibraryComponentSchema = z.object({
   restoredNodes: z.array(storedNodeSchema).max(MAX_LIBRARY_NODES).optional()
 })
 
-/** Every operation a file takes: those an agent writes, and the library copy the editor sends. */
+// Like a library copy, pages are read from their source file by `copy_pages`, never written by hand.
+export const pagesCopySchema = z
+  .object({
+    nodes: z.array(storedNodeSchema).min(1).max(MAX_LIBRARY_NODES),
+    variables: z.array(variableSchema),
+    textStyles: z.array(textStyleSchema),
+    comments: z.array(commentSchema),
+    libraries: z.record(nodeIdSchema, libraryLinkSchema)
+  })
+  .strict()
+
+const putPagesSchema = z.object({ kind: z.literal('putPages'), pages: pagesCopySchema })
+
+/** Every operation a file takes: those an agent writes, and the copies the editor and tools send. */
 export const fileOperationSchema = z.discriminatedUnion('kind', [
   ...operationInputSchema.options,
-  putLibraryComponentSchema
+  putLibraryComponentSchema,
+  putPagesSchema
 ])
 
 export const fileOperationBatchSchema = z

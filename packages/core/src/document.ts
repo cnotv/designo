@@ -18,6 +18,7 @@ import {
 } from './components.ts'
 import { constrainChildrenOfResizedFrame } from './constraints.ts'
 import { applyCommentOperation, isCommentOperation } from './comments.ts'
+import { applyPagesOperation, isPagesOperation } from './copyPages.ts'
 import { layoutDocument } from './layout.ts'
 import {
   applyLibraryOperation,
@@ -497,7 +498,7 @@ const applyWithoutLayout = (
   document: DesignDocument,
   operation: Exclude<
     DesignOperation,
-    StyleOperation | CommentOperation | LibraryOperation | { kind: 'renameDocument' }
+    StyleOperation | CommentOperation | LibraryOperation | { kind: 'renameDocument' | 'putPages' }
   >
 ): OperationResult => {
   if (operation.kind === 'create') return applyCreate(document, operation)
@@ -530,7 +531,9 @@ export const applyOperation = (
         ? applyStyleOperation(document, operation)
         : isLibraryOperation(operation)
           ? applyLibraryOperation(document, operation)
-          : applyWithoutLayout(document, operation)
+          : isPagesOperation(operation)
+            ? applyPagesOperation(document, operation)
+            : applyWithoutLayout(document, operation)
   // Variables and styles resolve first, so instances copy the resolved values.
   const result = applied.ok ? resolveStyles(applied.document) : applied
   // Layout is part of every operation, so undo, validation and sync need no second path.

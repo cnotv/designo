@@ -28,8 +28,13 @@ const HASH_BITS = 64
 const HASH_RADIX = 16
 const HASH_LENGTH = 16
 
-// FNV-1a: it only has to tell versions and ids apart, and core has no crypto of its own.
-const hashText = (text: string): string =>
+/**
+ * A short fingerprint of a text. FNV-1a: it only has to tell versions and ids apart, and core has
+ * no crypto of its own.
+ * @param text - What to fingerprint.
+ * @returns Sixteen hex digits.
+ */
+export const hashText = (text: string): string =>
   Array.from(text, (character) => BigInt(character.codePointAt(0) ?? 0))
     .reduce((hash, code) => BigInt.asUintN(HASH_BITS, (hash ^ code) * FNV_PRIME), FNV_OFFSET)
     .toString(HASH_RADIX)
