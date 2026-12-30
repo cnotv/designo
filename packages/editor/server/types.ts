@@ -10,7 +10,8 @@ import type {
   OAuthStore,
   RateLimiter,
   ReplayGuard,
-  ShareStore
+  ShareStore,
+  GithubTokenStore
 } from '@designo/auth'
 import type { Rasterize } from '@designo/mcp'
 import type { SyncHub } from '@designo/sync/server'
@@ -52,6 +53,8 @@ export interface AuthContext {
   accountStore: AccountStore
   /** The view links owners have switched on. */
   shareStore: ShareStore
+  /** The GitHub token each account pasted in Settings. */
+  githubTokenStore: GithubTokenStore
   /** The picture uploads agents have asked for. */
   imageUploadStore: ImageUploadStore
   replayGuard: ReplayGuard

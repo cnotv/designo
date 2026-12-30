@@ -249,6 +249,19 @@ describe('targets', () => {
     expect(javascript).toContain("element2.append('\\n')")
   })
 
+  it('writes the span helper only for a design that has styled runs', () => {
+    const plain = build([create('box', 'frame', 'page', { name: 'Box', width: 10, height: 10 })])
+    const withSpans = fileContent(exportNodeToCode(card, 'card', 'js'), 'createPriceCard.js')
+    const without = fileContent(exportNodeToCode(plain, 'box', 'js'), 'createBox.js')
+    expect(withSpans).toContain('const span = ')
+    expect(without).not.toContain('const span = ')
+  })
+
+  it('names the component from the options when given', () => {
+    const files = exportNodeToCode(card, 'card', 'react', { componentName: 'Pricing2' })
+    expect(files.map((file) => file.path)).toEqual(['Pricing2.jsx', 'Pricing2.css'])
+  })
+
   it('refuses a node that does not exist', () => {
     expect(() => exportNodeToCode(card, 'missing', 'html')).toThrow('No node with id missing')
   })

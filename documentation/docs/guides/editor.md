@@ -959,6 +959,15 @@ Characters a file name cannot hold (such as `/` or `:`) in a layer name become `
 same SVG, and a PNG made in Node, through the MCP `export_svg` and `get_screenshot` tools, and the
 same PDF through `export_pdf`, and the same code through `export_code`.
 
+- **Create app on GitHub:** below the Export button, **Create app on GitHub** opens a dialog: pick
+  Vue 3, React or Plain JS, name the repository (it starts as the file's name), choose Private or
+  Public and press **Create**. The first time, the dialog also asks for a GitHub token, kept on the
+  server for your account (or, with no sign-in, for the one person using it; `DESIGNO_GITHUB_TOKEN`
+  works too). The result is the new repository, with a component for each frame, tests and the
+  pipelines that check and deploy it, and the address its site will have on GitHub Pages. The
+  **Samples** file has a **Create app on GitHub** case to try it on. See
+  [Generating an app](github-app.md) for what is built, the MCP tool and the local, no-hosting way.
+
 ## Shortcuts
 
 Press `?`, or choose **Keyboard shortcuts** in Settings, to see every shortcut in a sheet.

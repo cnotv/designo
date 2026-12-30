@@ -10,3 +10,5 @@ export type {
   RenderLimits
 } from './types.ts'
 export { drawFileThumbnail } from './tools.ts'
+export { createGithubAppTool } from './githubAppTool.ts'
+export type { GithubAppResult } from './githubAppTool.ts'

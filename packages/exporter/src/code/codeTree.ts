@@ -151,7 +151,7 @@ export const buildCodeTree = (
     classNames: assignClassNames(collectVisible(document, node))
   }
   return {
-    componentName: toPascalCase(node.name || 'Design'),
+    componentName: options.componentName ?? toPascalCase(node.name || 'Design'),
     root: buildElement(state, node, undefined)
   }
 }
