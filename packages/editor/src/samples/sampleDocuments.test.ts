@@ -27,6 +27,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   textlines: ['underlined', 'struck', 'upper', 'lower', 'capitalised', 'title'],
   corners: ['one-corner', 'two-corners', 'four-corners', 'title'],
   masks: ['photo', 'circle', 'bar', 'pill', 'title'],
+  constraints: ['panel', 'logo', 'button', 'dot', 'bar', 'title'],
   strokestyle: [
     'inside',
     'centre',

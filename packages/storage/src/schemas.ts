@@ -194,6 +194,16 @@ export const nodePatchSchema = z
       .describe(
         'The id of the mask rectangle or ellipse that cuts this layer; null is not masked.'
       ),
+    constraintHorizontal: z
+      .enum(['left', 'right', 'left-right', 'center', 'scale'])
+      .describe(
+        'Which edge of its frame this layer holds when the frame changes width: left (the default), right, left-right to stretch between both, center, or scale with the frame. Frames that lay out their children ignore it.'
+      ),
+    constraintVertical: z
+      .enum(['top', 'bottom', 'top-bottom', 'center', 'scale'])
+      .describe(
+        'Which edge of its frame this layer holds when the frame changes height: top (the default), bottom, top-bottom to stretch between both, center, or scale with the frame.'
+      ),
     fill: colorSchema,
     gradient: gradientSchema,
     blur: z.number().min(0).describe('A layer blur as a standard deviation in pixels. 0 is sharp.'),
@@ -469,6 +479,8 @@ const storedNodeSchema = nodePatchSchema
     clipContent: z.boolean().optional(),
     isMask: z.boolean().optional(),
     maskedBy: z.string().nullable().optional(),
+    constraintHorizontal: z.enum(['left', 'right', 'left-right', 'center', 'scale']).optional(),
+    constraintVertical: z.enum(['top', 'bottom', 'top-bottom', 'center', 'scale']).optional(),
     cornerRadii: cornerRadiiSchema.nullable().optional(),
     underline: z.boolean().optional(),
     strikethrough: z.boolean().optional(),

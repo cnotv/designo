@@ -587,6 +587,22 @@ Mark the shape with `isMask: true`, then set `maskedBy` to its id on each layer 
 the same `apply_ops` call. A layer whose `maskedBy` names a node that is not a mask, or is gone, is
 drawn whole. A frame or group can be masked too, which cuts everything in it.
 
+### Constraints
+
+`create_node`, `update_node` and `apply_ops` take these. Both are optional, on any layer inside a
+frame.
+
+| Property               | Values                                           | Default | Does                                              |
+| ---------------------- | ------------------------------------------------ | ------- | ------------------------------------------------- |
+| `constraintHorizontal` | `left`, `right`, `left-right`, `center`, `scale` | `left`  | What the layer does when its frame changes width  |
+| `constraintVertical`   | `top`, `bottom`, `top-bottom`, `center`, `scale` | `top`   | What the layer does when its frame changes height |
+
+When an `update` changes a frame's `width` or `height`, every layer in it follows in the same
+operation: it holds the edge it names, stretches between both, stays centred or scales with the
+frame, and a frame inside is resized the same way in turn. Only a change of size counts: moving a
+frame changes nothing, since positions are absolute and its layers are moved with it. A frame with
+a `layoutMode` places its own layers and ignores their constraints.
+
 ### Auto-layout
 
 `create_node`, `update_node` and `apply_ops` take these. A frame with a `layoutMode` places its

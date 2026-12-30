@@ -172,6 +172,12 @@ export type LayoutCrossAlign = 'start' | 'center' | 'end'
  */
 export type LayoutSizing = 'fixed' | 'hug' | 'fill'
 
+/** Which edge of its frame a layer holds when the frame is resized sideways. */
+export type HorizontalConstraint = 'left' | 'right' | 'left-right' | 'center' | 'scale'
+
+/** Which edge of its frame a layer holds when the frame is resized up or down. */
+export type VerticalConstraint = 'top' | 'bottom' | 'top-bottom' | 'center' | 'scale'
+
 export interface DesignNodeProperties {
   name: string
   x: number
@@ -192,6 +198,13 @@ export interface DesignNodeProperties {
   isMask?: boolean
   /** The id of the mask that clips this layer. Null or absent is not masked. */
   maskedBy?: string | null
+  /**
+   * What this layer does when the frame it sits in changes width: holds the left or right edge,
+   * stretches between both, stays centred or scales with the frame. Absent reads as `left`.
+   */
+  constraintHorizontal?: HorizontalConstraint
+  /** What this layer does when its frame changes height. Absent reads as `top`. */
+  constraintVertical?: VerticalConstraint
   fill: string | null
   /** When set, paints the node's fill instead of `fill`. */
   gradient: Gradient | null

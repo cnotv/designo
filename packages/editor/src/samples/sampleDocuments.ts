@@ -23,6 +23,7 @@ import { createMissingFontDocument } from './missingFontDocument.ts'
 import { createTextDecorationDocument } from './textDecorationDocument.ts'
 import { createStrokeStyleDocument } from './strokeStyleDocument.ts'
 import { createMaskDocument } from './maskDocument.ts'
+import { createConstraintDocument } from './constraintDocument.ts'
 import { createCornerRadiiDocument } from './cornerRadiiDocument.ts'
 import { createLayerGapDocument } from './layerGapDocument.ts'
 import { createLayerLinkDocument } from './layerLinkDocument.ts'
@@ -129,7 +130,13 @@ const earlierFeatureSamples = (): SampleSource[] => [
   },
   { prefix: 'layergap', label: 'Layer gap', look: 'panel', document: createLayerGapDocument() },
   { prefix: 'layerlink', label: 'Layer link', look: 'panel', document: createLayerLinkDocument() },
-  { prefix: 'masks', label: 'Masks', look: 'panel', document: createMaskDocument() }
+  { prefix: 'masks', label: 'Masks', look: 'panel', document: createMaskDocument() },
+  {
+    prefix: 'constraints',
+    label: 'Constraints',
+    look: 'panel',
+    document: createConstraintDocument()
+  }
 ]
 
 const laterFeatureSamples = (): SampleSource[] => [

@@ -79,7 +79,9 @@ import {
   TEXT_WIDTH_MODE_OPTIONS,
   textWidthModeOf
 } from '../editing/textProperties.ts'
+import ConstraintFields from './ConstraintFields.vue'
 import CornerRadiiFields from './CornerRadiiFields.vue'
+import { hasConstraints } from '../editing/constraintPins.ts'
 import TextDecorationFields from './TextDecorationFields.vue'
 import StrokeStyleFields from './StrokeStyleFields.vue'
 import EffectsSection from './EffectsSection.vue'
@@ -413,6 +415,11 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
                 "
               />
             </div>
+            <ConstraintFields
+              v-if="hasConstraints(node, parentNode)"
+              :node="node"
+              @update="update"
+            />
             <FramePresetSelect
               v-if="node.type === 'frame'"
               :width="node.width"

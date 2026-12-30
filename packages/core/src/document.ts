@@ -16,6 +16,7 @@ import {
   syncInstances,
   withOverridesAfterPatch
 } from './components.ts'
+import { constrainChildrenOfResizedFrame } from './constraints.ts'
 import { applyCommentOperation, isCommentOperation } from './comments.ts'
 import { layoutDocument } from './layout.ts'
 import {
@@ -295,7 +296,18 @@ const applyUpdate = (
   if (problem) return failure(problem)
   const withOverrides = withOverridesAfterPatch(document, updated, operation.patch)
   const linked = withStyleLinksAfterPatch(withOverrides, node, operation.patch)
-  return withValidNode(document, withoutLightTheme(linked))
+  const result = withValidNode(document, withoutLightTheme(linked))
+  return result.ok ? withConstrainedChildren(document, result, operation.id) : result
+}
+
+// A resized frame carries what it holds along by each child's constraints, in the same operation.
+const withConstrainedChildren = (
+  document: DesignDocument,
+  result: Extract<OperationResult, { ok: true }>,
+  frameId: string
+): OperationResult => {
+  const nodes = constrainChildrenOfResizedFrame(document, result.document.nodes, frameId)
+  return nodes === result.document.nodes ? result : withNodes(result.document, { ...nodes })
 }
 
 const checkKeepsDesignPage = (
