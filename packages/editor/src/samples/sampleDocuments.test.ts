@@ -30,6 +30,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   layoutwrap: ['tags', 'chip-0', 'chip-5', 'title'],
   constraints: ['panel', 'logo', 'button', 'dot', 'bar', 'title'],
   gradientstops: ['banner', 'glow', 'bar', 'title'],
+  extrafills: ['card', 'disc', 'title'],
   strokestyle: [
     'inside',
     'centre',

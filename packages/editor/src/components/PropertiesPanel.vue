@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MAX_REPEAT_COUNT, type DesignNodePatch } from '@designo/core'
+import { MAX_REPEAT_COUNT, canHaveExtraFills, type DesignNodePatch } from '@designo/core'
 import {
   AlignCenter,
   AlignJustify,
@@ -86,6 +86,7 @@ import { hasConstraints } from '../editing/constraintPins.ts'
 import TextDecorationFields from './TextDecorationFields.vue'
 import StrokeStyleFields from './StrokeStyleFields.vue'
 import EffectsSection from './EffectsSection.vue'
+import ExtraFills from './ExtraFills.vue'
 import GradientFill from './GradientFill.vue'
 import { sizePatchKeepingRatio } from '../editing/ratioLock.ts'
 import { useRatioLock } from '../composables/useRatioLock.ts'
@@ -484,6 +485,7 @@ const opacityPercent = computed(() => Math.round((node.value?.opacity ?? 1) * PE
               />
             </div>
             <GradientFill :node="node" @update="update" />
+            <ExtraFills v-if="canHaveExtraFills(node)" :node="node" @update="update" />
             <ColourSwatches v-if="node.fill" @pick="applyColour('fill', $event)" />
             <ContrastBadge v-if="node.type === 'text'" :node-id="node.id" />
             <Button

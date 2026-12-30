@@ -699,6 +699,13 @@ The properties panel has an effects section below Stroke.
   below the bar holds each stop's exact position in percent and its colour, with a minus button to
   remove it; **Add stop** adds one in the widest gap. A gradient keeps at least two stops and takes
   at most 16. Agents set the same stops through `update_node`.
+- **More fills:** under the Fill row of a rectangle or an ellipse, **More fills** with a plus lays
+  another fill over the layer's own, up to eight. Each is listed with the topmost first, has its own
+  opacity, and is a colour or, with the **Gradient** switch, a gradient with its own stops. The minus
+  on a fill removes it. The stroke stays above every fill, and the shadow and blend mode stay on the
+  layer's own fill. The stack shows in the editor, in screenshots and in SVG and PDF; **Copy as** code
+  writes only the layer's own fill. Frames, text and paths keep a single fill. Agents set the same
+  list as `extraFills` through `update_node`.
 - **Blur:** a number, in pixels, for the standard deviation of a gaussian blur. Rectangles and
   ellipses only.
 - **Blend:** how a rectangle or ellipse combines with what is behind it: Normal, Multiply, Screen,

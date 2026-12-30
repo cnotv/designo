@@ -556,17 +556,24 @@ needs the same fonts as a screenshot, and says so when they are not available.
 `create_node`, `update_node` and `apply_ops` take these. Each is optional; `get_node` always returns
 all four, and `get_screenshot` and `export_svg` draw them.
 
-| Property    | Values                                                         | Default  | Does                                                                      |
-| ----------- | -------------------------------------------------------------- | -------- | ------------------------------------------------------------------------- |
-| `gradient`  | `{ kind, angle, stops }` or `null`                             | `null`   | Paints the fill instead of `fill`                                         |
-| `blur`      | a number, 0 or more                                            | `0`      | A gaussian blur of the shape, as a standard deviation in pixels           |
-| `blendMode` | `normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten` | `normal` | How the shape combines with what is behind it                             |
-| `shadow`    | `{ x, y, blur, color }` or `null`                              | `null`   | A drop shadow: offset `x` and `y`, `blur` as a standard deviation, colour |
+| Property     | Values                                                         | Default  | Does                                                                      |
+| ------------ | -------------------------------------------------------------- | -------- | ------------------------------------------------------------------------- |
+| `gradient`   | `{ kind, angle, stops }` or `null`                             | `null`   | Paints the fill instead of `fill`                                         |
+| `extraFills` | a list of `{ fill, gradient, opacity }` or `null`              | `null`   | More fills over `fill` or `gradient`, bottom to top                       |
+| `blur`       | a number, 0 or more                                            | `0`      | A gaussian blur of the shape, as a standard deviation in pixels           |
+| `blendMode`  | `normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten` | `normal` | How the shape combines with what is behind it                             |
+| `shadow`     | `{ x, y, blur, color }` or `null`                              | `null`   | A drop shadow: offset `x` and `y`, `blur` as a standard deviation, colour |
 
 A gradient's `kind` is `linear` or `radial`. A linear one runs along `angle`, in degrees clockwise
 from pointing right (90 runs top to bottom), from one corner of the box to the opposite one; a
 radial one runs from the centre to the box's edge and ignores `angle`. `stops` is two to sixteen
 `{ offset, color }` entries, `offset` from 0 to 1 and in increasing order, with colours as above.
+
+`extraFills` stacks more fills on a rectangle or an ellipse, bottom to top, over the layer's own
+`fill` or `gradient`. Each entry has a `fill` colour or a `gradient` (the gradient wins when both are
+set) and an `opacity` from 0 to 1 on top of the layer's own, and a layer takes up to eight. The stroke
+is drawn above all of them. The editor, `get_screenshot`, `export_svg` and `export_pdf` draw the
+stack; **Copy as** code writes only the layer's own fill. Frames, text and paths ignore `extraFills`.
 
 `blur`, `blendMode` and `shadow` take effect on rectangles and ellipses only; a gradient also fills
 a frame's background. Text, groups and frames ignore the other three, because they would need to be

@@ -1219,6 +1219,53 @@ describe('text properties on the node tools', () => {
     expect(refused.every((result) => result.isError)).toBe(true)
   })
 
+  it('takes extra fills on a rectangle, saves them, and refuses a bad one', async () => {
+    const { fileId, pageId } = await createFileTool(context, { name: 'Fills' })
+    const client = await connectClient()
+    const extraFills = [
+      { fill: '#ff0000', gradient: null, opacity: 0.5 },
+      {
+        fill: null,
+        gradient: {
+          kind: 'linear',
+          angle: 90,
+          stops: [
+            { offset: 0, color: '#ffffff' },
+            { offset: 1, color: '#000000' }
+          ]
+        },
+        opacity: 1
+      }
+    ]
+    const created = await client.callTool({
+      name: 'create_node',
+      arguments: { fileId, type: 'rectangle', parentId: pageId, properties: { extraFills } }
+    })
+    expect(created.isError).toBeFalsy()
+    expect(await getNodeTool(context, { fileId, nodeId: 'rectangle-3' })).toMatchObject({
+      extraFills
+    })
+    const refused = await Promise.all(
+      [
+        { extraFills: [{ fill: '#ff0000', gradient: null, opacity: 2 }] },
+        { extraFills: [{ fill: 'red', gradient: null, opacity: 1 }] },
+        {
+          extraFills: Array.from({ length: 9 }, () => ({
+            fill: '#ff0000',
+            gradient: null,
+            opacity: 1
+          }))
+        }
+      ].map((patch) =>
+        client.callTool({
+          name: 'update_node',
+          arguments: { fileId, nodeId: 'rectangle-3', patch }
+        })
+      )
+    )
+    expect(refused.every((result) => result.isError)).toBe(true)
+  })
+
   it('refuses an alignment, a line height or a wrap switch the schema does not allow', async () => {
     const { fileId, pageId } = await createFileTool(context, { name: 'Refused' })
     const client = await connectClient()

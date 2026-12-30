@@ -26,6 +26,7 @@ import { createMaskDocument } from './maskDocument.ts'
 import { createLayoutWrapDocument } from './layoutWrapDocument.ts'
 import { createConstraintDocument } from './constraintDocument.ts'
 import { createGradientStopsDocument } from './gradientStopsDocument.ts'
+import { createExtraFillsDocument } from './extraFillsDocument.ts'
 import { createCornerRadiiDocument } from './cornerRadiiDocument.ts'
 import { createLayerGapDocument } from './layerGapDocument.ts'
 import { createLayerLinkDocument } from './layerLinkDocument.ts'
@@ -150,6 +151,12 @@ const earlierFeatureSamples = (): SampleSource[] => [
     label: 'Wrapping layout',
     look: 'panel',
     document: createLayoutWrapDocument()
+  },
+  {
+    prefix: 'extrafills',
+    label: 'More fills',
+    look: 'panel',
+    document: createExtraFillsDocument()
   }
 ]
 
