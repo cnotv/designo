@@ -22,6 +22,7 @@ import {
   textSpansSchema
 } from '@designo/storage'
 import { addImageTool, describeImageUpload } from './addImage.ts'
+import { createGithubAppTool } from './githubAppTool.ts'
 import { fetchFontFamilyNames, importPdfTool } from './importPdfTool.ts'
 import { addCommentTool, getCommentsTool, getSelectionTool } from './liveTools.ts'
 import {
@@ -426,6 +427,31 @@ const registerCodeTools = (server: McpServer, context: DesignoToolContext): void
   )
 }
 
+const registerGithubAppTools = (server: McpServer, context: DesignoToolContext): void => {
+  server.registerTool(
+    'create_github_app',
+    {
+      description:
+        'Build a fully fledged app from a design: one component for every frame on a design page, an app that switches between them, a test that renders each, lint, type check (not for plain JS), a build, and the GitHub Actions workflows that run them and deploy the site to GitHub Pages. framework is vue (Vue 3), react or js (plain JavaScript with Vite). destination kind folder writes the project to an empty folderPath on this machine, with no account and no hosting (local stdio server only); kind github creates the repository repositoryName, private unless isPrivate is false, and pushes the project in one commit, using the token in DESIGNO_GITHUB_TOKEN. Pictures are not copied; the result warns when the design has some. Returns { files, folderPath or repositoryUrl and pagesUrl, warnings }.',
+      inputSchema: {
+        fileId: fileIdSchema,
+        framework: z.enum(['vue', 'react', 'js']),
+        appName: z.string().min(1).optional(),
+        destination: z.discriminatedUnion('kind', [
+          z.object({ kind: z.literal('folder'), folderPath: z.string().min(1) }),
+          z.object({
+            kind: z.literal('github'),
+            repositoryName: z.string().min(1),
+            isPrivate: z.boolean().default(true)
+          })
+        ])
+      },
+      annotations: { destructiveHint: false }
+    },
+    (input) => toToolResult(() => createGithubAppTool(context, input))
+  )
+}
+
 const registerLibraryTools = (server: McpServer, context: DesignoToolContext): void => {
   server.registerTool(
     'list_libraries',
@@ -573,6 +599,7 @@ export const createDesignoServer = (context: DesignoToolContext): McpServer => {
   registerUploadTools(server, context)
   registerShapeTools(server, context)
   registerCodeTools(server, context)
+  registerGithubAppTools(server, context)
   registerSkillTools(server)
   registerLiveTools(server, context)
   registerLibraryTools(server, context)

@@ -4,10 +4,8 @@ export interface GithubPushFile {
   content: string
 }
 
-/** What is needed to publish files as a new GitHub repository. */
+/** What is published as a new GitHub repository. Who publishes it is the publisher's own. */
 export interface GithubPublishRequest {
-  /** A GitHub token that may create repositories and write their contents. */
-  token: string
   repositoryName: string
   description: string
   isPrivate: boolean

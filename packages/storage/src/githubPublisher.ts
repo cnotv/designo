@@ -47,11 +47,11 @@ const callGithub = async <Shape>(call: GithubCall<Shape>): Promise<Shape> => {
 
 const pushFiles = async (
   fetchFunction: FetchFunction,
+  token: string,
   request: GithubPublishRequest,
   owner: string,
   branch: string
 ): Promise<void> => {
-  const { token } = request
   const repositoryPath = `/repos/${owner}/${request.repositoryName}`
   const start = await callGithub({
     fetchFunction,
@@ -113,13 +113,13 @@ const pushFiles = async (
 /**
  * Publishes files as a new GitHub repository with a personal access token, through the Git data
  * API so every file lands in a single commit.
+ * @param token - A GitHub token that may create repositories and write their contents.
  * @param fetchFunction - Sends the requests; a test passes a fake.
  * @returns A publisher that creates the repository under the token's account.
  */
 export const createGithubTokenPublisher =
-  (fetchFunction: FetchFunction = fetch): GithubPublisher =>
+  (token: string, fetchFunction: FetchFunction = fetch): GithubPublisher =>
   async (request): Promise<GithubPublishResult> => {
-    const { token } = request
     const user = await callGithub({
       fetchFunction,
       token,
@@ -140,7 +140,7 @@ export const createGithubTokenPublisher =
         auto_init: true
       }
     })
-    await pushFiles(fetchFunction, request, user.login, repository.default_branch)
+    await pushFiles(fetchFunction, token, request, user.login, repository.default_branch)
     return {
       owner: user.login,
       repositoryUrl: `https://github.com/${user.login}/${request.repositoryName}`,

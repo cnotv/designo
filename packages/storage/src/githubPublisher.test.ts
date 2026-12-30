@@ -39,7 +39,6 @@ const createFakeGithub = (failAt?: string) => {
 }
 
 const request = {
-  token: 'ghp_secret',
   repositoryName: 'my-shop',
   description: 'Made with Designo',
   isPrivate: true,
@@ -52,7 +51,7 @@ const request = {
 describe('createGithubTokenPublisher', () => {
   it('creates the repository, then pushes every file as one commit on its main branch', async () => {
     const { calls, fetchFunction } = createFakeGithub()
-    const result = await createGithubTokenPublisher(fetchFunction)(request)
+    const result = await createGithubTokenPublisher('ghp_secret', fetchFunction)(request)
     expect(calls.map((call) => `${call.method} ${call.path}`)).toEqual([
       'GET /user',
       'POST /user/repos',
@@ -74,7 +73,7 @@ describe('createGithubTokenPublisher', () => {
 
   it('says why GitHub refused, without the token', async () => {
     const { fetchFunction } = createFakeGithub('/user/repos')
-    const failure = createGithubTokenPublisher(fetchFunction)(request)
+    const failure = createGithubTokenPublisher('ghp_secret', fetchFunction)(request)
     await expect(failure).rejects.toThrow('Name already exists')
     await expect(failure).rejects.not.toThrow('ghp_secret')
   })

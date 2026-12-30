@@ -1,7 +1,13 @@
 import type { TextFace, Theme } from '@designo/core'
 import type { FontLineMetrics, PdfColorSpace } from '@designo/exporter'
 import type { FontFetch, UploadedFont } from '@designo/fonts'
-import type { AppliedBatch, GenerateId, LibraryAccess, OperationInput } from '@designo/storage'
+import type {
+  AppliedBatch,
+  GenerateId,
+  GithubPublisher,
+  LibraryAccess,
+  OperationInput
+} from '@designo/storage'
 import type { PresenceEntry } from '@designo/sync'
 import type { GlyphOutline, TextLayout, TextLayoutRequest } from '@designo/text'
 
@@ -137,6 +143,16 @@ export interface DesignoToolContext {
   createImageUpload?: () => ImageUpload
   /** The name a comment an agent adds is signed with. */
   authorName?: string
+  /**
+   * Publishes a generated app as a GitHub repository. Left out where no token is set, and then
+   * `create_github_app` can only write the project to a folder. Tests replace it.
+   */
+  publishToGithub?: GithubPublisher
+  /**
+   * Whether a tool may write to a folder the agent names. Only the local stdio server sets it:
+   * on a shared server, a folder path would be a path on the server's own disk.
+   */
+  canWriteToFolders?: boolean
 }
 
 export interface ScreenshotImage {

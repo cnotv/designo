@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { inflateSync } from 'node:zlib'
 import path from 'node:path'
@@ -7,7 +7,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDocument, getPageNodes } from '@designo/core'
-import { readDocument } from '@designo/storage'
+import { readDocument, type GithubPublishRequest } from '@designo/storage'
 import {
   FIXTURE_FONT_CATALOG,
   createFixtureFontLibrary,
@@ -25,6 +25,7 @@ import { addCommentTool, getCommentsTool, getSelectionTool } from './liveTools.t
 import { createDesignoServer } from './server.ts'
 import { importPdfTool } from './importPdfTool.ts'
 import { copyPagesTool, listPagesTool } from './pageTools.ts'
+import { createGithubAppTool } from './githubAppTool.ts'
 import {
   applyOperationsTool,
   checkAtsTool,
@@ -486,6 +487,23 @@ const readPngSize = (base64: string): { width: number; height: number } => {
   }
 }
 
+const createFrameFile = async (): Promise<{ fileId: string }> => {
+  const { fileId, pageId } = await createFileTool(context, { name: 'Landing' })
+  await applyOperationsTool(context, {
+    fileId,
+    operations: [
+      {
+        kind: 'create',
+        id: 'landing',
+        type: 'frame',
+        parentId: pageId,
+        properties: { name: 'Landing', x: 0, y: 0, width: 390, height: 800, fill: '#ffffff' }
+      }
+    ]
+  })
+  return { fileId }
+}
+
 const createSquareFile = async (): Promise<{ fileId: string; pageId: string }> => {
   const { fileId, pageId } = await createFileTool(context, { name: 'Shot' })
   await applyOperationsTool(context, {
@@ -857,6 +875,85 @@ describe('export tools', () => {
     const react = await exportCodeTool(context, { fileId, target: 'react' })
     expect(react.files.map((file) => file.path)).toEqual(['Page1.jsx', 'Page1.css'])
     expect(react.files[0]?.content).toContain('<div className="rectangle">')
+  })
+
+  it('create_github_app writes the project to a folder, with no GitHub and no hosting', async () => {
+    const { fileId } = await createFrameFile()
+    const folder = path.join(context.dataDirectory, '..', `app-${Date.now()}`)
+    const result = await createGithubAppTool(
+      { ...context, canWriteToFolders: true },
+      {
+        fileId,
+        framework: 'react',
+        destination: { kind: 'folder', folderPath: folder }
+      }
+    )
+    expect(result.files).toContain('src/components/Landing.jsx')
+    expect(result.files).toContain('.github/workflows/test.yml')
+    expect(await readFile(path.join(folder, 'package.json'), 'utf8')).toContain('"react"')
+    await rm(folder, { recursive: true, force: true })
+  })
+
+  it('create_github_app does not write into a folder that already holds files', async () => {
+    const { fileId } = await createFrameFile()
+    await expect(
+      createGithubAppTool(
+        { ...context, canWriteToFolders: true },
+        {
+          fileId,
+          framework: 'vue',
+          destination: { kind: 'folder', folderPath: context.dataDirectory }
+        }
+      )
+    ).rejects.toThrow('not empty')
+  })
+
+  it('create_github_app refuses a folder on a shared server', async () => {
+    const { fileId } = await createFrameFile()
+    await expect(
+      createGithubAppTool(context, {
+        fileId,
+        framework: 'vue',
+        destination: { kind: 'folder', folderPath: path.join(tmpdir(), 'nowhere') }
+      })
+    ).rejects.toThrow('local stdio server')
+  })
+
+  it('create_github_app pushes the project through the publisher', async () => {
+    const { fileId } = await createFrameFile()
+    const requests: GithubPublishRequest[] = []
+    const result = await createGithubAppTool(
+      {
+        ...context,
+        publishToGithub: async (request) => {
+          requests.push(request)
+          return {
+            owner: 'ada',
+            repositoryUrl: 'https://github.com/ada/landing',
+            pagesUrl: 'https://ada.github.io/landing/'
+          }
+        }
+      },
+      {
+        fileId,
+        framework: 'js',
+        destination: { kind: 'github', repositoryName: 'landing', isPrivate: false }
+      }
+    )
+    expect(requests.at(0)?.files.map((file) => file.path)).toContain('src/main.js')
+    expect(requests.at(0)?.isPrivate).toBe(false)
+    expect(result.repositoryUrl).toBe('https://github.com/ada/landing')
+  })
+
+  it('create_github_app says how to connect GitHub when there is no token', async () => {
+    const { fileId } = await createFrameFile()
+    await expect(
+      createGithubAppTool(context, {
+        fileId,
+        framework: 'vue',
+        destination: { kind: 'github', repositoryName: 'landing', isPrivate: true }
+      })
+    ).rejects.toThrow('DESIGNO_GITHUB_TOKEN')
   })
 
   it('export_svg returns the svg of a node', async () => {

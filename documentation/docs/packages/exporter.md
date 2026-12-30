@@ -58,7 +58,8 @@ const pdf = await exportDocumentToPdf(document, pdfOptions) // pdfOptions: text 
 (a font file by id), and optionally `rasterizeNode` for blurred nodes and `getImageBytes` for
 pictures; the MCP server's `export_pdf`
 tool (`packages/mcp/src/tools.ts`) shows how to build them. See also the
-[code export guide](../guides/code-export.md).
+[code export guide](../guides/code-export.md). `exportGithubApp` builds a whole project from a
+design; see [Generating an app](../guides/github-app.md).
 
 ```sh
 pnpm vitest run packages/exporter

@@ -258,6 +258,49 @@ snaps it back to its slot; reordering by drag is not built yet.
   escaping, empty elements); vanilla JavaScript writes the same tree as DOM calls. All four share
   one stylesheet, scoped in Vue.
 
+## Generating an app from a design
+
+A design becomes a running, tested app in a GitHub repository with one click, and the same path
+runs on one laptop with no hosting. The guide is [Generating an app](guides/github-app.md); this
+is how the pieces fit.
+
+```mermaid
+flowchart LR
+  button[Editor button, planned] -->|files API route, planned| route[Server]
+  agent[Agent] -->|create_github_app| mcp[MCP server]
+  route --> generate[exportGithubApp]
+  mcp --> generate
+  generate --> kit{Framework kit: Vue, React, JS}
+  kit --> files[Project files and workflows]
+  files -->|folder| disk[(Empty folder on this machine)]
+  files -->|github| publisher[GithubPublisher]
+  publisher -->|Git data API| repo[(New GitHub repository)]
+  repo --> actions[Actions: test.yml and deploy.yml]
+```
+
+- **Pure generator.** `exportGithubApp` in `@designo/exporter` (`src/app/`) takes a document and
+  returns files. It adds nothing to the code export: each frame on a design page goes through
+  `exportNodeToCode` with a unique `componentName`, so two frames with one name never share a
+  file. No DOM, no file system, no network.
+- **One kit for each framework.** `FrameworkKit` is data plus the three files that follow from the
+  screens (app, entry, test): scripts, dependencies, Vite plugins, ESLint config and whether a type
+  check exists. The project around it (package, Vite config, page, README, workflows) is written
+  once. A new framework is a new kit.
+- **The pipelines travel with the project.** `test.yml` runs lint, type check (not in plain
+  JavaScript), tests and build on every push and pull request; `deploy.yml` builds and deploys to
+  GitHub Pages on a push to `main`. The generated test renders every screen.
+- **Two destinations, one generator.** `folder` writes to an empty folder and needs neither an
+  account nor a server, so the whole workflow works from the local stdio MCP server with no
+  hosting. `github` goes through a `GithubPublisher` in `@designo/storage`: a function from files
+  to a new repository. The token publisher creates the repository with `auto_init`, then pushes
+  every file as blobs, one tree and one commit, so the repository has one commit. OAuth sign-in
+  would be another `GithubPublisher`; nothing else changes.
+- **Credentials stay out of tools.** The token is read once, from `DESIGNO_GITHUB_TOKEN`, and is
+  never an argument of a tool or part of a result or an error. `canWriteToFolders` is set only by
+  the stdio server: on a shared server a folder path would name the server's own disk.
+- **Known limit.** Pictures are not copied into the project; the result warns when the design has
+  some.
+
 ## Live editing
 
 `@designo/sync` keeps each open file as a Yjs document. Every node is a Yjs map of its properties,
