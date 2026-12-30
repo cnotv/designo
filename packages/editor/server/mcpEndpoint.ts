@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { accountDirectory, listOtherAccountFolders, type Account } from '@designo/auth'
-import { createShortId } from '@designo/storage'
+import { createGithubTokenPublisher, createShortId } from '@designo/storage'
 import { MAX_BODY_BYTES, bearerToken, readJsonBody, sendJson } from './http.ts'
 import { issueImageUpload } from './imageUploadRoute.ts'
 import { protectedResourceMetadataUrl } from './oauthMetadata.ts'
@@ -118,7 +118,12 @@ const serveToolCall = async (
       listLibraryOwners: () =>
         listOtherAccountFolders(context.accountStore, context.dataDirectory, account.id),
       createImageUpload: () => issueImageUpload(context, account.id),
-      authorName: `${account.name} (agent)`
+      authorName: `${account.name} (agent)`,
+      publishToGithub: async (request) => {
+        const token = await context.githubTokenStore.find(account.id)
+        if (!token) throw new Error('Add a GitHub token in Designo Settings first')
+        return createGithubTokenPublisher(token)(request)
+      }
     })
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,

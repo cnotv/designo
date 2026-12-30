@@ -8,6 +8,7 @@ import {
   createOAuthStore,
   createRateLimiter,
   createReplayGuard,
+  createGithubTokenStore,
   createShareStore,
   listOtherAccountFolders
 } from '@designo/auth'
@@ -20,6 +21,7 @@ import { handleConnectionsRoute, isConnectionsRoute } from './connectionsRoutes.
 import { handleOAuthRoute } from './oauthRoutes.ts'
 import { FILES_ROUTE, handleFilesRequest } from './filesApi.ts'
 import { sendError, sendOk } from './http.ts'
+import { handleGithubRoute, isGithubRoute } from './githubRoutes.ts'
 import { handleImageUpload, IMAGE_UPLOADS_ROUTE } from './imageUploadRoute.ts'
 import {
   handleShareSettingRoute,
@@ -112,6 +114,25 @@ const serveEditor = async (
   serve(request, response)
 }
 
+// The routes where a signed-in owner changes a setting of their own: a file's view link, and
+// publishing an app to GitHub.
+const handleAccountSettingRoute = async (
+  context: AuthContext,
+  request: IncomingMessage,
+  response: ServerResponse,
+  pathname: string
+): Promise<boolean> => {
+  if (isShareSettingRoute(pathname)) {
+    await handleShareSettingRoute(context, request, response, pathname)
+    return true
+  }
+  if (isGithubRoute(pathname)) {
+    await handleGithubRoute(context, request, response, pathname)
+    return true
+  }
+  return false
+}
+
 const routeWithSignIn = async (
   context: AuthContext,
   options: ProductionServerOptions,
@@ -133,10 +154,7 @@ const routeWithSignIn = async (
     await handleSharedRoute(context, request, response, pathname)
     return
   }
-  if (isShareSettingRoute(pathname)) {
-    await handleShareSettingRoute(context, request, response, pathname)
-    return
-  }
+  if (await handleAccountSettingRoute(context, request, response, pathname)) return
   if (pathname === IMAGE_UPLOADS_ROUTE) {
     await handleImageUpload(context, request, response)
     return
@@ -193,6 +211,7 @@ export const createProductionServer = (options: ProductionServerOptions): Server
         identityProvider: options.identityProvider,
         accountStore: createAccountStore(options.dataDirectory),
         shareStore: createShareStore(options.dataDirectory),
+        githubTokenStore: createGithubTokenStore(options.dataDirectory),
         imageUploadStore: createImageUploadStore(clock),
         replayGuard: createReplayGuard(clock),
         clock,
