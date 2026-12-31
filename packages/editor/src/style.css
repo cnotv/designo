@@ -27,6 +27,9 @@
   --input: oklch(0.922 0 0);
   --ring: oklch(0.65 0.18 245);
   --canvas: oklch(0.96 0 0);
+  --folder-back: #e3effb;
+  --folder-front: #cfe3f8;
+  --folder-open: #0b72d1;
   --selection: #0d99ff;
   --guide: #f24822;
 }
@@ -52,6 +55,9 @@
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.7 0.16 245);
   --canvas: oklch(0.17 0 0);
+  --folder-back: #1c2a3a;
+  --folder-front: #243a52;
+  --folder-open: #2ea0ff;
 }
 
 @theme inline {
@@ -86,6 +92,9 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-canvas: var(--canvas);
+  --color-folder-back: var(--folder-back);
+  --color-folder-front: var(--folder-front);
+  --color-folder-open: var(--folder-open);
   --color-selection: var(--selection);
 }
 

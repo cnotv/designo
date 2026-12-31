@@ -85,7 +85,7 @@ export const MoveAFileToAFolder: Story = {
     await expect(folder.getByRole('button', { name: `Open ${SCRATCH}` })).toBeVisible()
     // The search still names only this file, so nothing is left outside the folder.
     await expect(screen().queryByRole('list', { name: 'File list' })).toBeNull()
-    await expect(screen().getByRole('heading', { name: 'Games' })).toBeVisible()
+    await expect(screen().getByRole('heading', { name: /^Games \d+$/ })).toBeVisible()
     await expect(
       storyStores().files.documentSummaries.find((file) => file.name === SCRATCH)?.folder
     ).toBe('Games')
@@ -103,7 +103,7 @@ export const MoveAFileToAFolder: Story = {
 
 // A folder's heading is a row of its own, so it is told apart from a file's name by its label.
 const folderRow = (folder: string) => ({
-  toggle: () => screen().getByRole('button', { name: new RegExp(`^${folder} \\d+$`) }),
+  toggle: () => screen().getByRole('button', { name: new RegExp(`^${folder} \\d+ files?$`) }),
   menu: () => screen().getByRole('button', { name: `Actions for folder ${folder}` }),
   files: () => screen().queryByRole('list', { name: `${folder} folder` })
 })
@@ -129,7 +129,7 @@ export const FoldersStartClosedAndOpenWithTheirChevron: Story = {
     await waitFor(() => expect(row.files()).not.toBeNull())
     await userEvent.click(row.toggle())
     await waitFor(() => expect(row.files()).toBeNull())
-    await expect(screen().getByRole('button', { name: /^Games \d+$/ })).toHaveAttribute(
+    await expect(screen().getByRole('button', { name: /^Games \d+ files?$/ })).toHaveAttribute(
       'aria-expanded',
       'false'
     )
@@ -138,6 +138,22 @@ export const FoldersStartClosedAndOpenWithTheirChevron: Story = {
     await expect(JSON.parse(localStorage.getItem('designo.open-folders') ?? '[]')).toEqual([
       'Games'
     ])
+    localStorage.removeItem('designo.open-folders')
+  }
+}
+
+export const FoldersAreCardsInTheirOwnGrid: Story = {
+  play: async () => {
+    localStorage.removeItem('designo.open-folders')
+    await loaded()
+    await putInFolder(SCRATCH, 'Games')
+    await clearSearch()
+    const folders = within(await screen().findByRole('region', { name: 'Folders' }))
+    // The folder is a card of its own, and its file is not among the folder cards.
+    await expect(folders.getByRole('button', { name: /^Games 1 file$/ })).toBeVisible()
+    await expect(folders.queryByRole('button', { name: `Open ${SCRATCH}` })).toBeNull()
+    // The unfiled files keep a grid of their own, apart from the folders.
+    await waitFor(() => expect(screen().queryByRole('list', { name: 'File list' })).not.toBeNull())
     localStorage.removeItem('designo.open-folders')
   }
 }
