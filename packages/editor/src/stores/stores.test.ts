@@ -53,7 +53,7 @@ const FIRST_SAMPLE_ID = 'file-3f9a1c2e'
 
 // With no server answering, the files fall back to the bundled samples.
 const openDemo = async () => {
-  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html></html>', { status: 200 })))
   const files = useFilesStore()
   await vi.waitFor(() => expect(files.isDemo).toBe(true))
   return files
@@ -102,6 +102,28 @@ describe('route store', () => {
 })
 
 describe('files store', () => {
+  it('keeps the real files and reconnects when the server drops for a moment', async () => {
+    const list = [{ id: 'file-a', name: 'Real', nodeCount: 1, updatedAt: 5 }]
+    const answers = [
+      () => Promise.resolve(jsonResponse(list)),
+      () => Promise.reject(new Error('restarting')),
+      () => Promise.resolve(new Response('<html>Bad gateway</html>', { status: 502 })),
+      () => Promise.resolve(jsonResponse(list))
+    ]
+    const fetchMock = vi.fn((url: string) =>
+      url === '/api/files'
+        ? (answers.shift() ?? answers[0] ?? (() => Promise.resolve(jsonResponse(list))))()
+        : Promise.resolve(new Response('{}', { status: 404 }))
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const files = useFilesStore()
+    await vi.waitFor(() => expect(files.documentSummaries[0]?.name).toBe('Real'))
+    await vi.waitFor(() => expect(files.isReconnecting).toBe(true), { timeout: 5000 })
+    await vi.waitFor(() => expect(files.isReconnecting).toBe(false), { timeout: 5000 })
+    expect(files.isDemo).toBe(false)
+    expect(files.documentSummaries[0]?.name).toBe('Real')
+  })
+
   it('opens the file its address names and follows a switch', async () => {
     const files = await openDemoFile()
     const created = (await files.createFile('Other')) ?? ''

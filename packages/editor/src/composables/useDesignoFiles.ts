@@ -36,6 +36,19 @@ const createdFileSchema = z.object({ fileId: z.string() })
 const isJsonResponse = (response: Response): boolean =>
   response.ok && (response.headers.get('Content-Type') ?? '').includes('application/json')
 
+// A static host answers /api/files with a 404 or its own page. A dropped connection or a 5xx is the
+// server restarting, which must not swap the real files for the samples.
+const isServerAbsent = (response: Response): boolean =>
+  response.status === 404 || (response.ok && !isJsonResponse(response))
+
+const classifyListResponse = (
+  response: Response | undefined
+): 'unreachable' | 'absent' | 'listed' => {
+  if (!response) return 'unreachable'
+  if (isServerAbsent(response)) return 'absent'
+  return isJsonResponse(response) ? 'listed' : 'unreachable'
+}
+
 const readError = async (response: Response): Promise<string> => {
   const body: unknown = await response.json().catch(() => undefined)
   const parsed = errorBodySchema.safeParse(body)
@@ -389,6 +402,7 @@ export const useDesignoFiles = (): DesignoFiles => {
   const selectedFileId = ref<string>()
   const activeDocument = ref<DesignDocument>()
   const isDemo = ref(false)
+  const isReconnecting = ref(false)
   const saveError = ref<string>()
   const accessRefused = ref(false)
   const lastDocumentJson = ref('')
@@ -407,7 +421,11 @@ export const useDesignoFiles = (): DesignoFiles => {
   const refreshList = async (): Promise<boolean> => {
     const listResponse = await fetch('/api/files').catch(() => undefined)
     if (refusedAccess(listResponse)) return false
-    if (!listResponse || !isJsonResponse(listResponse)) {
+    const answer = classifyListResponse(listResponse)
+    isReconnecting.value = answer === 'unreachable'
+    // The next poll tries again, with the files already on screen kept as they are.
+    if (!listResponse || answer === 'unreachable') return false
+    if (answer === 'absent') {
       isDemo.value = true
       demo.start()
     } else documentSummaries.value = documentSummaryListSchema.parse(await listResponse.json())
@@ -467,6 +485,7 @@ export const useDesignoFiles = (): DesignoFiles => {
     selectedFileId,
     activeDocument,
     isDemo,
+    isReconnecting,
     saveError,
     accessRefused,
     libraries: () => (isDemo.value ? demo.libraries : serverLibraries),
