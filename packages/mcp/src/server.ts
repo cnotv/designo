@@ -15,6 +15,7 @@ import { z } from 'zod'
 import {
   creatableNodeTypeSchema,
   fileIdSchema,
+  MAX_FOLDER_SEGMENT_LENGTH,
   nodeIdSchema,
   styledNodePatchSchema,
   operationBatchSchema,
@@ -116,8 +117,13 @@ const READ_ONLY = { readOnlyHint: true } as const
 const registerReadTools = (server: McpServer, context: DesignoToolContext): void => {
   server.registerTool(
     'list_files',
-    { description: 'List the Designo files with their ids and names.', annotations: READ_ONLY },
-    () => toToolResult(() => listFilesTool(context))
+    {
+      description:
+        'List the Designo files with their ids and names. Pass folder to list one folder, as in the editor address /folders/<folder>; folder "-" lists the files in no folder, and a folder named only with dashes takes one more dash (the folder "-" is "--").',
+      inputSchema: { folder: z.string().min(1).max(MAX_FOLDER_SEGMENT_LENGTH).optional() },
+      annotations: READ_ONLY
+    },
+    (input) => toToolResult(() => listFilesTool(context, input))
   )
   server.registerTool(
     'get_document_tree',

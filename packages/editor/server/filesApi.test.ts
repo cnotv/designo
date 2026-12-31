@@ -8,7 +8,7 @@ import { applyOperationsToFile, readDocument, recordVersion, writeDocument } fro
 import { readFile } from 'node:fs/promises'
 import { renameFontFamily } from '@designo/fonts'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { FILES_ROUTE, handleFilesRequest } from './filesApi.ts'
+import { FILES_ROUTE, handleFilesRequest, pathAfterFilesRoute } from './filesApi.ts'
 
 let dataDirectory: string
 let server: Server
@@ -22,7 +22,7 @@ beforeEach(async () => {
       dataDirectory,
       request,
       response,
-      (request.url ?? '').slice(FILES_ROUTE.length),
+      pathAfterFilesRoute(request.url ?? ''),
       { applyBatch: applyOperationsToFile }
     )
   })
@@ -56,6 +56,26 @@ describe('files API', () => {
     const page = await (await fetch(`${baseUrl}?sort=name&query=poster&pageSize=1&page=2`)).json()
     expect(page).toMatchObject({ total: 2, page: 2, pageSize: 1, items: [{ id: 'file-2' }] })
     expect((await fetch(`${baseUrl}?pageSize=0`)).status).toBe(400)
+  })
+
+  it('lists the files of one folder, or of none, at /api/folders/<folder>/files', async () => {
+    await writeDocument(dataDirectory, {
+      ...createDocument('file-2', 'Two', 'page'),
+      folder: 'Games'
+    })
+    await writeDocument(dataDirectory, {
+      ...createDocument('file-3', 'Three', 'page'),
+      folder: '-'
+    })
+    const origin = baseUrl.slice(0, -FILES_ROUTE.length)
+    const idsAt = async (segment: string): Promise<string[]> => {
+      const page = await (await fetch(`${origin}/api/folders/${segment}/files`)).json()
+      return page.items.map((item: { id: string }) => item.id)
+    }
+    expect(await idsAt('Games')).toEqual(['file-2'])
+    expect(await idsAt('-')).toEqual(['file-1'])
+    expect(await idsAt('--')).toEqual(['file-3'])
+    expect(await idsAt('Nothing')).toEqual([])
   })
 
   it('answers a png thumbnail of a file, and 404 for one that is not there', async () => {

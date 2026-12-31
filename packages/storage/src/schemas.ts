@@ -687,6 +687,8 @@ export const documentSummaryListSchema = z.array(documentSummarySchema)
 const DEFAULT_FILES_PAGE_SIZE = 24
 const MAX_FILES_PAGE_SIZE = 100
 const MAX_FILES_QUERY_LENGTH = 200
+// A folder name is capped at 100 characters, and its address segment may add one dash.
+export const MAX_FOLDER_SEGMENT_LENGTH = 101
 
 /** The query of a paged file list request; anything left out takes its default. */
 export const filesPageRequestSchema = z.object({
@@ -698,7 +700,8 @@ export const filesPageRequestSchema = z.object({
     .max(MAX_FILES_PAGE_SIZE)
     .default(DEFAULT_FILES_PAGE_SIZE),
   sort: z.enum(['updated', 'name']).default('updated'),
-  query: z.string().trim().max(MAX_FILES_QUERY_LENGTH).default('')
+  query: z.string().trim().max(MAX_FILES_QUERY_LENGTH).default(''),
+  folder: z.string().min(1).max(MAX_FOLDER_SEGMENT_LENGTH).optional()
 })
 
 export const filesPageSchema = z.object({

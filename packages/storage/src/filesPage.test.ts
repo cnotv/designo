@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { pageDocumentSummaries } from './filesPage.ts'
+import { folderFromSegment, folderSegment, pageDocumentSummaries } from './filesPage.ts'
+import type { DocumentSummary } from './types.ts'
 import { filesPageRequestSchema } from './schemas.ts'
 
 const summary = (id: string, name: string, updatedAt: number) => ({
@@ -50,5 +51,51 @@ describe('pageDocumentSummaries', () => {
 
   it('refuses a page size past the limit', () => {
     expect(filesPageRequestSchema.safeParse({ pageSize: '500' }).success).toBe(false)
+  })
+})
+
+describe('folder scope', () => {
+  const file = (id: string, folder?: string): DocumentSummary => ({
+    id,
+    name: id,
+    nodeCount: 1,
+    updatedAt: 1,
+    ...(folder === undefined ? {} : { folder })
+  })
+  const request = (folder?: string) => ({
+    page: 1,
+    pageSize: 50,
+    sort: 'name' as const,
+    query: '',
+    ...(folder === undefined ? {} : { folder })
+  })
+  const summaries = [file('a', 'Games'), file('b'), file('c', '-'), file('d', 'Games')]
+
+  it('lists the files of one folder', () => {
+    const page = pageDocumentSummaries(summaries, request('Games'))
+    expect(page.items.map((item) => item.id)).toEqual(['a', 'd'])
+    expect(page.total).toBe(2)
+  })
+
+  it('lists the files in no folder for the placeholder', () => {
+    expect(pageDocumentSummaries(summaries, request('-')).items.map((item) => item.id)).toEqual([
+      'b'
+    ])
+  })
+
+  it('reaches a folder named like the placeholder with one more dash', () => {
+    expect(folderSegment('-')).toBe('--')
+    expect(pageDocumentSummaries(summaries, request('--')).items.map((item) => item.id)).toEqual([
+      'c'
+    ])
+  })
+
+  it('round-trips folder names and the placeholder', () => {
+    const names = [undefined, 'Games', '-', '--', 'a-b', '---']
+    names.forEach((name) => expect(folderFromSegment(folderSegment(name))).toBe(name))
+  })
+
+  it('still lists every file with no folder in the request', () => {
+    expect(pageDocumentSummaries(summaries, request()).total).toBe(4)
   })
 })

@@ -23,6 +23,31 @@ import { handleLibrariesRequest, isLibrariesPath } from './librariesApi.ts'
 import { handleThumbnailRequest, THUMBNAIL_SUFFIX } from './thumbnailsApi.ts'
 
 export const FILES_ROUTE = '/api/files'
+export const FOLDERS_ROUTE = '/api/folders'
+
+const FOLDER_FILES_PATTERN = /^\/api\/folders\/([^/]+)\/files\/?$/
+
+/**
+ * Whether a path is a folder's file list, `/api/folders/<folder>/files`.
+ * @param pathname - The request path, without its query.
+ * @returns True when it names one folder's files.
+ */
+export const isFolderFilesRoute = (pathname: string): boolean => FOLDER_FILES_PATTERN.test(pathname)
+
+/**
+ * Turns a request URL into the path the files route answers: a folder's list becomes the files
+ * list scoped by `folder`, anything else only loses the route's prefix.
+ * @param url - The request URL, with its query.
+ * @returns What follows the files route, such as `?folder=Games&page=2`.
+ */
+export const pathAfterFilesRoute = (url: string): string => {
+  const [pathPart = '', searchPart = ''] = url.split('?')
+  const segment = FOLDER_FILES_PATTERN.exec(pathPart)?.[1]
+  if (segment === undefined) return url.slice(FILES_ROUTE.length)
+  const search = new URLSearchParams(searchPart)
+  search.set('folder', decodeURIComponent(segment))
+  return `?${search}`
+}
 
 const HTTP_OK = 200
 const HTTP_BAD_REQUEST = 400
@@ -206,7 +231,8 @@ const routeFileRequest = async (
 }
 
 /**
- * Answers a request under the files route. GET lists files or reads one; POST to the route itself
+ * Answers a request under the files route, and a folder's list at `/api/folders/<folder>/files`,
+ * where `-` is the files in no folder. GET lists files or reads one; POST to the route itself
  * creates an empty file with one page; DELETE removes one; GET with `page`, `pageSize`, `sort` or
  * `query` answers one page of the list; GET `<file id>/thumbnail` a PNG of its first page; POST to
  * `<file id>/operations` applies a batch of operations to that file; GET `<file id>/versions` lists its

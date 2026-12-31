@@ -3,7 +3,7 @@ import type { Duplex } from 'node:stream'
 import { resolveDataDirectory } from '@designo/storage'
 import { createSyncHub } from '@designo/sync/server'
 import type { Plugin } from 'vite'
-import { FILES_ROUTE, handleFilesRequest } from './filesApi.ts'
+import { FILES_ROUTE, FOLDERS_ROUTE, handleFilesRequest, pathAfterFilesRoute } from './filesApi.ts'
 import { handleLocalGithubRoute, isGithubRoute } from './githubRoutes.ts'
 import { handleSyncUpgrade, isSyncUpgrade } from './syncRoute.ts'
 
@@ -31,6 +31,16 @@ export const designoFilesPlugin = (): Plugin => ({
       void handleFilesRequest(dataDirectory, request, response, request.url ?? '', {
         applyBatch: syncHub.applyOperations
       })
+    })
+    // A folder's list, `/api/folders/<folder>/files`, is the files list scoped to that folder.
+    server.middlewares.use(FOLDERS_ROUTE, (request, response) => {
+      void handleFilesRequest(
+        dataDirectory,
+        request,
+        response,
+        pathAfterFilesRoute(`${FOLDERS_ROUTE}${request.url ?? ''}`),
+        { applyBatch: syncHub.applyOperations }
+      )
     })
     // Vite's own hot reload connects on the same server, so other upgrades are left to it.
     server.httpServer?.on('upgrade', (request: IncomingMessage, socket: Duplex, head: Buffer) => {

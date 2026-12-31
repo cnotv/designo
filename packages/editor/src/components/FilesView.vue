@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { DocumentSummary, FilesPage, FilesSort } from '@designo/storage'
+import { folderFromSegment, folderSegment, NO_FOLDER_SEGMENT } from '@designo/storage/filesPage'
 import { refDebounced, useLocalStorage } from '@vueuse/core'
 import type { AtsReport } from '@designo/ats'
 import {
+  ArrowLeft,
   Check,
   Ellipsis,
   FileInput,
@@ -62,13 +64,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import ReconnectingNotice from './ReconnectingNotice.vue'
 import FileVersionsDialog from './FileVersionsDialog.vue'
-import {
-  fileIdsInFolder,
-  fileNameOfPdf,
-  listFolders,
-  renameOpenFolder,
-  toggleFolderOpen
-} from '../editing/fileNames.ts'
+import { fileIdsInFolder, fileNameOfPdf, listFolders } from '../editing/fileNames.ts'
 import type { SignedInAccount } from '../editing/types.ts'
 import { useFilesStore } from '../stores/files.ts'
 import { usePendingPdfImportStore } from '../stores/pendingPdfImport.ts'
@@ -76,7 +72,7 @@ import { useRouteStore } from '../stores/route.ts'
 import AccountMenu from './AccountMenu.vue'
 import AiChatButton from './AiChatButton.vue'
 import { useAiChatStore } from '../stores/aiChat.ts'
-import { chatLink } from '../editing/fileLinks.ts'
+import { chatLink, filesListLink, folderLink } from '../editing/fileLinks.ts'
 import { followInApp } from '../lib/inAppLink.ts'
 import { splitPinnedFiles, togglePinned } from '../editing/pinnedFiles.ts'
 import AtsReportList from './AtsReportList.vue'
@@ -103,19 +99,30 @@ const sort = ref<FilesSort>('updated')
 const page = ref(1)
 const filesPage = ref<FilesPage>()
 
-watch([debouncedQuery, sort], () => {
+watch([debouncedQuery, sort, () => route.folder], () => {
   page.value = 1
 })
 
+// The list is the files in no folder, since folders are cards of their own; inside a folder it is
+// that folder's files, and a search looks through every file.
+const scopeOfList = computed(() =>
+  route.folder !== undefined
+    ? route.folder
+    : debouncedQuery.value.trim() === ''
+      ? NO_FOLDER_SEGMENT
+      : undefined
+)
+
 // The store polls the whole list, so a save, a rename or another tab's new file reloads the page.
 watch(
-  [page, debouncedQuery, sort, documentSummaries],
+  [page, debouncedQuery, sort, documentSummaries, scopeOfList],
   async () => {
     const request = {
       page: page.value,
       pageSize: PAGE_SIZE,
       sort: sort.value,
-      query: debouncedQuery.value
+      query: debouncedQuery.value,
+      ...(scopeOfList.value === undefined ? {} : { folder: scopeOfList.value })
     }
     const answered = await files.fetchFilesPage(request)
     if (!answered) return
@@ -211,48 +218,35 @@ const total = computed(() => filesPage.value?.total ?? 0)
 
 // Pins are a habit of this browser, so they are kept here and not in the file.
 const pinnedIds = useLocalStorage<string[]>('designo.pinned-files', [])
-// Folders start closed; which are open is a habit of this browser too.
-const openFolders = useLocalStorage<string[]>('designo.open-folders', [])
-const isFolderShown = (folder: string): boolean =>
-  openFolders.value.includes(folder) || debouncedQuery.value.trim() !== ''
 const groups = computed(() => {
   const { pinned, rest } = splitPinnedFiles(
     documentSummaries.value,
     filesPage.value?.items ?? [],
-    pinnedIds.value,
+    route.folder === undefined ? pinnedIds.value : [],
     debouncedQuery.value
   )
-  const inFolders = listFolders(rest).map((folder) => ({
-    label: folder,
-    listLabel: `${folder} folder`,
-    folder,
-    count: fileIdsInFolder(documentSummaries.value, folder).length,
-    items: rest.filter((summary) => summary.folder === folder)
-  }))
-  const unfiled = rest.filter((summary) => summary.folder === undefined)
   return [
-    ...(pinned.length > 0
-      ? [{ label: 'Pinned', listLabel: 'Pinned files', folder: undefined, count: 0, items: pinned }]
-      : []),
-    ...inFolders,
-    ...(unfiled.length > 0 || inFolders.length === 0
-      ? [
-          {
-            label: inFolders.length > 0 ? 'Files' : 'All files',
-            listLabel: 'File list',
-            folder: undefined,
-            count: 0,
-            items: unfiled
-          }
-        ]
-      : [])
+    ...(pinned.length > 0 ? [{ label: 'Pinned', listLabel: 'Pinned files', items: pinned }] : []),
+    {
+      label: rootFilesLabel.value,
+      listLabel: 'File list',
+      items: rest
+    }
   ]
 })
-
+// Folders are cards above the files, except while searching or inside a folder.
 const folderGroups = computed(() =>
-  groups.value.flatMap((group) =>
-    group.folder === undefined ? [] : [{ ...group, folder: group.folder }]
-  )
+  route.folder !== undefined || debouncedQuery.value.trim() !== ''
+    ? []
+    : listFolders(documentSummaries.value).map((folder) => ({
+        folder,
+        count: fileIdsInFolder(documentSummaries.value, folder).length
+      }))
+)
+const hasFolders = computed(() => listFolders(documentSummaries.value).length > 0)
+const rootFilesLabel = computed(() => (hasFolders.value ? 'Files' : 'All files'))
+const folderTitle = computed(() =>
+  route.folder === undefined ? '' : (folderFromSegment(route.folder) ?? 'No folder')
 )
 // Up to three of a folder's files, shown as small previews peeking out of its card.
 const FOLDER_PREVIEW_COUNT = 3
@@ -281,9 +275,6 @@ const moveToFolder = (folder: string): void => {
   folderTarget.value = undefined
   if (!target) return
   target.ids.forEach((fileId) => files.moveFileToFolder(fileId, folder))
-  // The files just moved are shown where they went.
-  if (folder.trim() !== '' && !openFolders.value.includes(folder.trim()))
-    openFolders.value = toggleFolderOpen(openFolders.value, folder.trim())
   selection.clear()
 }
 
@@ -309,10 +300,6 @@ const confirmFolderEdit = (): void => {
   fileIdsInFolder(documentSummaries.value, edit.folder).forEach((fileId) =>
     files.moveFileToFolder(fileId, target)
   )
-  openFolders.value =
-    edit.kind === 'rename'
-      ? renameOpenFolder(openFolders.value, edit.folder, target)
-      : openFolders.value.filter((name) => name !== edit.folder)
 }
 const chat = useAiChatStore()
 const pageHref = window.location.href
@@ -404,7 +391,21 @@ const chatIdOfFile = computed(
       </div>
     </header>
     <div class="flex flex-wrap items-center gap-2 border-b px-3 py-3 sm:px-4">
-      <h1 class="text-lg font-semibold">Files</h1>
+      <Button
+        v-if="route.folder !== undefined"
+        as="a"
+        variant="outline"
+        size="sm"
+        class="max-sm:h-11"
+        :href="filesListLink(pageHref)"
+        @click="followInApp($event, () => route.openList())"
+      >
+        <ArrowLeft />
+        Files
+      </Button>
+      <h1 class="text-lg font-semibold">
+        {{ route.folder === undefined ? 'Files' : folderTitle }}
+      </h1>
       <span v-if="filesPage" class="text-muted-foreground text-sm">{{ total }}</span>
       <!-- On a phone the search and sort take a row of their own, under the title. -->
       <div class="flex w-full gap-2 sm:ml-auto sm:w-auto">
@@ -438,8 +439,14 @@ const chatIdOfFile = computed(
     >
       No file matches.
     </p>
+    <p
+      v-else-if="filesPage && filesPage.items.length === 0 && route.folder !== undefined"
+      class="text-muted-foreground px-4 py-12 text-center text-sm"
+    >
+      This folder has no files.
+    </p>
     <section
-      v-else-if="filesPage && filesPage.items.length === 0"
+      v-else-if="filesPage && filesPage.items.length === 0 && !hasFolders"
       aria-label="No files yet"
       class="flex flex-col items-center gap-3 px-4 py-16 text-center"
     >
@@ -514,16 +521,12 @@ const chatIdOfFile = computed(
       <ul
         class="grid grid-cols-2 gap-3 p-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4 sm:p-4"
       >
-        <li v-for="group in folderGroups" :key="group.label">
+        <li v-for="group in folderGroups" :key="group.folder">
           <div class="relative h-44 sm:h-[13.75rem]">
             <!-- The tab and back panel are the shape; the front panel carries the name. -->
-            <div
-              class="absolute top-0 left-0 h-4 w-20 rounded-t-lg sm:w-24"
-              :class="isFolderShown(group.folder) ? 'bg-folder-open' : 'bg-folder-back'"
-            />
+            <div class="bg-folder-back absolute top-0 left-0 h-4 w-20 rounded-t-lg sm:w-24" />
             <div
               class="bg-folder-back absolute inset-x-0 top-4 bottom-0 rounded-lg rounded-tl-none"
-              :class="isFolderShown(group.folder) && 'ring-folder-open ring-2'"
             />
             <div class="absolute inset-x-3 top-7 flex gap-2 sm:inset-x-4" aria-hidden="true">
               <div
@@ -544,21 +547,21 @@ const chatIdOfFile = computed(
             <div
               class="bg-folder-front absolute inset-x-0 bottom-0 h-[4.25rem] rounded-lg sm:h-[5.25rem]"
             />
-            <button
-              type="button"
+            <!-- A real link, so the folder has an address to copy and open in a new tab. -->
+            <a
+              :href="folderLink(pageHref, folderSegment(group.folder))"
               class="focus-visible:ring-ring absolute inset-0 rounded-lg text-left outline-none focus-visible:ring-2"
-              :aria-expanded="isFolderShown(group.folder)"
-              @click="openFolders = toggleFolderOpen(openFolders, group.folder)"
+              @click="followInApp($event, () => route.openFolder(folderSegment(group.folder)))"
             >
               <span
                 class="absolute bottom-3 left-3 flex max-w-[calc(100%-3.5rem)] flex-col sm:bottom-4 sm:left-4"
               >
-                <span class="truncate text-sm font-semibold">{{ group.label }}</span>
+                <span class="truncate text-sm font-semibold">{{ group.folder }}</span>
                 <span class="text-foreground/75 truncate text-xs">
                   {{ group.count }} {{ group.count === 1 ? 'file' : 'files' }}
                 </span>
               </span>
-            </button>
+            </a>
             <DropdownMenu>
               <DropdownMenuTrigger as-child>
                 <Button
@@ -590,19 +593,12 @@ const chatIdOfFile = computed(
     </section>
     <template v-for="group in filesPage ? groups : []" :key="group.label">
       <h2
-        v-if="group.folder === undefined && (groups.length > 1 || group.listLabel !== 'File list')"
+        v-if="groups.length > 1 || folderGroups.length > 0"
         class="text-muted-foreground px-4 pt-3 text-xs font-medium"
       >
         {{ group.label }}
       </h2>
-      <h2
-        v-else-if="group.folder !== undefined && isFolderShown(group.folder)"
-        class="text-muted-foreground px-4 pt-3 text-xs font-medium"
-      >
-        {{ group.label }} <span class="font-normal">{{ group.count }}</span>
-      </h2>
       <ul
-        v-if="group.folder === undefined || isFolderShown(group.folder)"
         class="grid grid-cols-2 gap-3 p-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4 sm:p-4"
         :aria-label="group.listLabel"
       >

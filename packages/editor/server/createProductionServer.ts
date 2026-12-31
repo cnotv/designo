@@ -19,7 +19,12 @@ import { handleChatHistoryRoute, isChatHistoryRoute } from './chatHistoryRoute.t
 import { handleAuthRoute, ME_ROUTE } from './authRoutes.ts'
 import { handleConnectionsRoute, isConnectionsRoute } from './connectionsRoutes.ts'
 import { handleOAuthRoute } from './oauthRoutes.ts'
-import { FILES_ROUTE, handleFilesRequest } from './filesApi.ts'
+import {
+  FILES_ROUTE,
+  handleFilesRequest,
+  isFolderFilesRoute,
+  pathAfterFilesRoute
+} from './filesApi.ts'
 import { sendError, sendOk } from './http.ts'
 import { handleGithubRoute, handleLocalGithubRoute, isGithubRoute } from './githubRoutes.ts'
 import { handleImageUpload, IMAGE_UPLOADS_ROUTE } from './imageUploadRoute.ts'
@@ -54,7 +59,7 @@ const TOKEN_LIMIT = {
 const pathnameOf = (request: IncomingMessage): string => (request.url ?? '').split('?')[0] ?? ''
 
 const isFilesRoute = (pathname: string): boolean =>
-  pathname === FILES_ROUTE || pathname.startsWith(`${FILES_ROUTE}/`)
+  pathname === FILES_ROUTE || pathname.startsWith(`${FILES_ROUTE}/`) || isFolderFilesRoute(pathname)
 
 // The folder of the signed-in, approved account a request comes from; the live connection to a
 // file is opened in it, as the files API is.
@@ -84,7 +89,7 @@ const handleAccountFiles = async (
     accountDirectory(dataDirectory, account.id),
     request,
     response,
-    (request.url ?? '').slice(FILES_ROUTE.length),
+    pathAfterFilesRoute(request.url ?? ''),
     {
       applyBatch: context.syncHub.applyOperations,
       listOwners: () => listOtherAccountFolders(context.accountStore, dataDirectory, account.id)
@@ -190,7 +195,7 @@ const routeWithoutSignIn = async (
       options.dataDirectory,
       request,
       response,
-      (request.url ?? '').slice(FILES_ROUTE.length),
+      pathAfterFilesRoute(request.url ?? ''),
       { applyBatch: syncHub.applyOperations }
     )
     return

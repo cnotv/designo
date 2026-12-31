@@ -3,6 +3,8 @@ import {
   canonicalAddress,
   fileIdFromAddress,
   fileLink,
+  folderLink,
+  folderSegmentFromAddress,
   filesListLink,
   chatIdFromSearch,
   chatLink,
@@ -96,5 +98,28 @@ describe('page links', () => {
       'https://designo.test/files/b'
     )
     expect(filesListLink('https://designo.test/files/a?page=p1')).toBe('https://designo.test/files')
+  })
+})
+
+describe('folder links', () => {
+  it.each([
+    ['/folders/Games', 'Games'],
+    ['/folders/Play%20time/', 'Play time'],
+    ['/folders/-', '-'],
+    ['/files/file-1', undefined],
+    ['/folders', undefined]
+  ])('reads the folder named by %j', (pathname, segment) => {
+    expect(folderSegmentFromAddress(pathname)).toBe(segment)
+  })
+
+  it('builds the address of a folder and keeps it through sign-in', () => {
+    expect(folderLink('https://designo.test/files', 'Play time')).toBe(
+      'https://designo.test/folders/Play%20time'
+    )
+    expect(signInLink('/folders/Play%20time', '')).toContain('return_to=%2Ffolders%2FPlay%2520time')
+  })
+
+  it('leaves a folder address as it is', () => {
+    expect(canonicalAddress('https://designo.test/folders/Games')).toBeUndefined()
   })
 })
