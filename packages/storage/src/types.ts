@@ -32,6 +32,8 @@ export interface FilesPageRequest {
   pageSize: number
   sort: FilesSort
   query: string
+  /** One folder's address segment; `-` is the files in no folder. Absent: every file. */
+  folder?: string
 }
 
 /** One page of the file list, with how many files match in all. */

@@ -826,6 +826,21 @@ describe('export tools', () => {
     expect((await listFilesTool(context)).find((file) => file.id === fileId)?.folder).toBe('Games')
   })
 
+  it('list_files lists one folder, or the files in no folder with the placeholder', async () => {
+    const inGames = await createFileTool(context, { name: 'In games' })
+    const loose = await createFileTool(context, { name: 'Loose' })
+    await applyOperationsTool(context, {
+      fileId: inGames.fileId,
+      operations: [{ kind: 'setDocumentFolder', folder: 'Games' }]
+    })
+    const idsOf = async (folder: string) =>
+      (await listFilesTool(context, { folder })).map((file) => file.id)
+    expect(await idsOf('Games')).toEqual([inGames.fileId])
+    expect(await idsOf('-')).toContain(loose.fileId)
+    expect(await idsOf('-')).not.toContain(inGames.fileId)
+    expect(await idsOf('--')).toEqual([])
+  })
+
   it('export_pdf carries the metadata and the tags apply_ops saved', async () => {
     const { fileId, pageId } = await createFileTool(context, { name: 'Résumé' })
     await applyOperationsTool(context, {

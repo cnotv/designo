@@ -6,9 +6,7 @@ import {
   listFolders,
   moveSummaryToFolder,
   renameOperationFor,
-  renameOpenFolder,
-  renameSummary,
-  toggleFolderOpen
+  renameSummary
 } from './fileNames.ts'
 
 describe('folder helpers', () => {
@@ -37,17 +35,6 @@ describe('folder helpers', () => {
   it('finds the files of a folder', () => {
     expect(fileIdsInFolder(list, 'Strudel')).toEqual(['a', 'd'])
     expect(fileIdsInFolder(list, 'Nope')).toEqual([])
-  })
-
-  it('opens and closes a folder', () => {
-    expect(toggleFolderOpen([], 'Games')).toEqual(['Games'])
-    expect(toggleFolderOpen(['Games', 'Strudel'], 'Games')).toEqual(['Strudel'])
-  })
-
-  it('moves the open mark to the new name of a folder', () => {
-    expect(renameOpenFolder(['Games'], 'Games', 'Play')).toEqual(['Play'])
-    expect(renameOpenFolder(['Games', 'Play'], 'Games', 'Play')).toEqual(['Play'])
-    expect(renameOpenFolder(['Strudel'], 'Games', 'Play')).toEqual(['Strudel'])
   })
 
   it('lists each folder once, by name', () => {

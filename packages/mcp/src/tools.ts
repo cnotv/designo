@@ -36,6 +36,7 @@ import {
 } from '@designo/core'
 import {
   applyOperationsToFile,
+  folderFromSegment,
   listDocuments,
   operationBatchSchema,
   prepareOperations,
@@ -72,8 +73,15 @@ const getLayoutText = async (context: DesignoToolContext): Promise<LayoutText> =
  * @param context - Where files live and how ids are made.
  * @returns A summary of each file.
  */
-export const listFilesTool = (context: DesignoToolContext): Promise<DocumentSummary[]> =>
-  listDocuments(context.dataDirectory)
+export const listFilesTool = async (
+  context: DesignoToolContext,
+  input: { folder?: string } = {}
+): Promise<DocumentSummary[]> => {
+  const summaries = await listDocuments(context.dataDirectory)
+  if (input.folder === undefined) return summaries
+  const folder = folderFromSegment(input.folder)
+  return summaries.filter((summary) => summary.folder === folder)
+}
 
 /**
  * Lists the fonts the account uploaded, which a text can name in its `fontFamily`.

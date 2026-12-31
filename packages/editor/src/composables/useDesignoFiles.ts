@@ -351,7 +351,12 @@ const fetchServerFilesPage = async (
     sort: request.sort,
     query: request.query
   })
-  const response = await fetch(`/api/files?${query}`).catch(() => undefined)
+  // A folder's list has the address the editor shows it at, under the API's own root.
+  const path =
+    request.folder === undefined
+      ? '/api/files'
+      : `/api/folders/${encodeURIComponent(request.folder)}/files`
+  const response = await fetch(`${path}?${query}`).catch(() => undefined)
   if (refusedAccess(response) || !response?.ok) return undefined
   return filesPageSchema.parse(await response.json())
 }

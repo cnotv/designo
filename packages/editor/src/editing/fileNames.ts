@@ -102,30 +102,3 @@ export const listFolders = (summaries: readonly DocumentSummary[]): string[] =>
  */
 export const fileIdsInFolder = (summaries: readonly DocumentSummary[], folder: string): string[] =>
   summaries.filter((summary) => summary.folder === folder).map((summary) => summary.id)
-
-/**
- * Opens a closed folder and closes an open one; folders start closed.
- * @param openFolders - The names of the open folders.
- * @param folder - The folder to toggle.
- * @returns The new list of open folders.
- */
-export const toggleFolderOpen = (openFolders: readonly string[], folder: string): string[] =>
-  openFolders.includes(folder)
-    ? openFolders.filter((name) => name !== folder)
-    : [...openFolders, folder]
-
-/**
- * Carries the open mark of a renamed folder to its new name, and drops the old one.
- * @param openFolders - The names of the open folders.
- * @param from - The old folder name.
- * @param to - The new folder name.
- * @returns The new list of open folders.
- */
-export const renameOpenFolder = (
-  openFolders: readonly string[],
-  from: string,
-  to: string
-): string[] =>
-  openFolders.includes(from)
-    ? [...new Set([...openFolders.filter((name) => name !== from), to])]
-    : [...openFolders]

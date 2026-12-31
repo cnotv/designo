@@ -11,6 +11,8 @@ import {
 const LEGACY_FILE_PARAMETER = 'file'
 const LEGACY_VIEW_PARAMETER = 'view'
 const FILES_PATH = '/files'
+const FOLDER_PATH_PATTERN = /^\/folders\/([^/]+)\/?$/
+const FOLDERS_PATH = '/folders'
 const FILE_PATH_PATTERN = /^\/files\/([^/]+)\/?$/
 export const CHAT_PATH = '/chat'
 const LEGACY_CHAT_VIEW = 'chat'
@@ -56,6 +58,16 @@ export const fileIdFromAddress = (pathname: string, search: string): string | un
   return new URLSearchParams(search).get(LEGACY_FILE_PARAMETER) || undefined
 }
 
+/**
+ * Reads which folder a page address shows: `/folders/<folder>`, where `-` is the files in no folder.
+ * @param pathname - The page's path.
+ * @returns The folder's address segment, decoded, or undefined when the address is no folder's.
+ */
+export const folderSegmentFromAddress = (pathname: string): string | undefined => {
+  const match = FOLDER_PATH_PATTERN.exec(pathname)?.[1]
+  return match === undefined ? undefined : decodeURIComponent(match)
+}
+
 const filePath = (fileId: string): string => `${FILES_PATH}/${encodeURIComponent(fileId)}`
 
 // The address at another path, without the query that older links put the route in.
@@ -87,6 +99,15 @@ const routeLink = (href: string, pathname: string): string => {
  * @returns The full link, `/files/<id>`.
  */
 export const fileLink = (href: string, fileId: string): string => routeLink(href, filePath(fileId))
+
+/**
+ * Builds the address of one folder's files.
+ * @param href - The page's current address.
+ * @param segment - The folder's address segment, from `folderSegment`.
+ * @returns The full link, `/folders/<folder>`.
+ */
+export const folderLink = (href: string, segment: string): string =>
+  routeLink(href, `${FOLDERS_PATH}/${encodeURIComponent(segment)}`)
 
 /**
  * Builds the address of the files list.
@@ -130,6 +151,9 @@ export const canonicalAddress = (href: string): string | undefined => {
 export const signInLink = (pathname: string, search: string): string => {
   const fileId = fileIdFromAddress(pathname, search)
   const token = shareTokenFromSearch(search)
+  const folderSegment = folderSegmentFromAddress(pathname)
+  if (folderSegment !== undefined)
+    return `${SIGN_IN_ROUTE}?${new URLSearchParams({ return_to: `${FOLDERS_PATH}/${encodeURIComponent(folderSegment)}` })}`
   if (isChatPath(pathname))
     return `${SIGN_IN_ROUTE}?${new URLSearchParams({ return_to: CHAT_PATH })}`
   if (!fileId && !token) return SIGN_IN_ROUTE
