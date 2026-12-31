@@ -19,7 +19,7 @@ export const createFoldersDocument = (): DesignDocument =>
           x: 32,
           y: 88,
           fill: '#111111',
-          text: 'Move to folder: pick one or type a new name.\nTick several files to move them together.\nA blank name takes a file out of its folder.\nAgents do the same with setDocumentFolder in apply_ops.'
+          text: 'Move to folder: pick one or type a new name.\nTick several files to move them together.\nA blank name takes a file out of its folder.\nFolders start closed: press the chevron on the folder heading to open it.\nThe ... beside a folder renames it or deletes it, and its files stay.\nAgents do the same with setDocumentFolder in apply_ops.'
         }
       }
     ]

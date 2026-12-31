@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
+  fileIdsInFolder,
   fileNameOfPdf,
   folderOperationFor,
   listFolders,
   moveSummaryToFolder,
   renameOperationFor,
-  renameSummary
+  renameOpenFolder,
+  renameSummary,
+  toggleFolderOpen
 } from './fileNames.ts'
 
 describe('folder helpers', () => {
@@ -29,6 +32,22 @@ describe('folder helpers', () => {
   it('moves a summary into a folder and out of it', () => {
     expect(moveSummaryToFolder(list, 'b', 'Games')[1]?.folder).toBe('Games')
     expect(moveSummaryToFolder(list, 'a', '')[0]?.folder).toBeUndefined()
+  })
+
+  it('finds the files of a folder', () => {
+    expect(fileIdsInFolder(list, 'Strudel')).toEqual(['a', 'd'])
+    expect(fileIdsInFolder(list, 'Nope')).toEqual([])
+  })
+
+  it('opens and closes a folder', () => {
+    expect(toggleFolderOpen([], 'Games')).toEqual(['Games'])
+    expect(toggleFolderOpen(['Games', 'Strudel'], 'Games')).toEqual(['Strudel'])
+  })
+
+  it('moves the open mark to the new name of a folder', () => {
+    expect(renameOpenFolder(['Games'], 'Games', 'Play')).toEqual(['Play'])
+    expect(renameOpenFolder(['Games', 'Play'], 'Games', 'Play')).toEqual(['Play'])
+    expect(renameOpenFolder(['Strudel'], 'Games', 'Play')).toEqual(['Strudel'])
   })
 
   it('lists each folder once, by name', () => {
