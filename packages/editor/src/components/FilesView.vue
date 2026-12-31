@@ -6,8 +6,6 @@ import {
   Check,
   Ellipsis,
   FileInput,
-  ChevronDown,
-  ChevronRight,
   FolderInput,
   Copy,
   History,
@@ -240,7 +238,7 @@ const groups = computed(() => {
     ...(unfiled.length > 0 || inFolders.length === 0
       ? [
           {
-            label: inFolders.length > 0 ? 'No folder' : 'All files',
+            label: inFolders.length > 0 ? 'Files' : 'All files',
             listLabel: 'File list',
             folder: undefined,
             count: 0,
@@ -250,6 +248,18 @@ const groups = computed(() => {
       : [])
   ]
 })
+
+const folderGroups = computed(() =>
+  groups.value.flatMap((group) =>
+    group.folder === undefined ? [] : [{ ...group, folder: group.folder }]
+  )
+)
+// Up to three of a folder's files, shown as small previews peeking out of its card.
+const FOLDER_PREVIEW_COUNT = 3
+const folderPreviews = (folder: string) =>
+  documentSummaries.value
+    .filter((summary) => summary.folder === folder)
+    .slice(0, FOLDER_PREVIEW_COUNT)
 
 // The files being moved into a folder, one from its menu or the ticked ones, and the name typed.
 const folderTarget = ref<{ ids: string[]; label: string }>()
@@ -497,6 +507,87 @@ const chatIdOfFile = computed(
         </Card>
       </li>
     </ul>
+    <section v-if="filesPage && folderGroups.length > 0" aria-label="Folders">
+      <h2 class="text-muted-foreground px-4 pt-3 text-xs font-medium">
+        Folders <span class="font-normal">{{ folderGroups.length }}</span>
+      </h2>
+      <ul
+        class="grid grid-cols-2 gap-3 p-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4 sm:p-4"
+      >
+        <li v-for="group in folderGroups" :key="group.label">
+          <div class="relative h-44 sm:h-[13.75rem]">
+            <!-- The tab and back panel are the shape; the front panel carries the name. -->
+            <div
+              class="absolute top-0 left-0 h-4 w-20 rounded-t-lg sm:w-24"
+              :class="isFolderShown(group.folder) ? 'bg-folder-open' : 'bg-folder-back'"
+            />
+            <div
+              class="bg-folder-back absolute inset-x-0 top-4 bottom-0 rounded-lg rounded-tl-none"
+              :class="isFolderShown(group.folder) && 'ring-folder-open ring-2'"
+            />
+            <div class="absolute inset-x-3 top-7 flex gap-2 sm:inset-x-4" aria-hidden="true">
+              <div
+                v-for="(preview, previewIndex) in folderPreviews(group.folder)"
+                :key="preview.id"
+                class="bg-background relative h-[4.5rem] min-w-0 flex-1 overflow-hidden rounded-md sm:h-[6.25rem]"
+                :class="previewIndex === 2 && 'hidden sm:block'"
+              >
+                <img
+                  v-if="files.thumbnailUrl(preview)"
+                  :src="files.thumbnailUrl(preview)"
+                  alt=""
+                  loading="lazy"
+                  class="absolute inset-0 size-full object-cover"
+                />
+              </div>
+            </div>
+            <div
+              class="bg-folder-front absolute inset-x-0 bottom-0 h-[4.25rem] rounded-lg sm:h-[5.25rem]"
+            />
+            <button
+              type="button"
+              class="focus-visible:ring-ring absolute inset-0 rounded-lg text-left outline-none focus-visible:ring-2"
+              :aria-expanded="isFolderShown(group.folder)"
+              @click="openFolders = toggleFolderOpen(openFolders, group.folder)"
+            >
+              <span
+                class="absolute bottom-3 left-3 flex max-w-[calc(100%-3.5rem)] flex-col sm:bottom-4 sm:left-4"
+              >
+                <span class="truncate text-sm font-semibold">{{ group.label }}</span>
+                <span class="text-foreground/75 truncate text-xs">
+                  {{ group.count }} {{ group.count === 1 ? 'file' : 'files' }}
+                </span>
+              </span>
+            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger as-child>
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  class="absolute right-2 bottom-2 size-11 sm:size-8"
+                  :aria-label="`Actions for folder ${group.folder}`"
+                >
+                  <Ellipsis />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem @select="askFolderEdit('rename', group.folder)">
+                  <Pencil />
+                  Rename folder
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  variant="destructive"
+                  @select="askFolderEdit('delete', group.folder)"
+                >
+                  <Trash2 />
+                  Delete folder
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </li>
+      </ul>
+    </section>
     <template v-for="group in filesPage ? groups : []" :key="group.label">
       <h2
         v-if="group.folder === undefined && (groups.length > 1 || group.listLabel !== 'File list')"
@@ -504,41 +595,12 @@ const chatIdOfFile = computed(
       >
         {{ group.label }}
       </h2>
-      <div v-else-if="group.folder !== undefined" class="flex items-center gap-1 px-3 pt-3">
-        <Button
-          variant="ghost"
-          size="sm"
-          class="text-muted-foreground min-w-0 gap-1 px-1 text-xs font-medium"
-          :aria-expanded="isFolderShown(group.folder)"
-          @click="openFolders = toggleFolderOpen(openFolders, group.folder)"
-        >
-          <ChevronDown v-if="isFolderShown(group.folder)" />
-          <ChevronRight v-else />
-          <h2 class="truncate">{{ group.label }}</h2>
-          <span class="font-normal">{{ group.count }}</span>
-        </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger as-child>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              :aria-label="`Actions for folder ${group.folder}`"
-            >
-              <Ellipsis />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuItem @select="askFolderEdit('rename', group.folder)">
-              <Pencil />
-              Rename folder
-            </DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" @select="askFolderEdit('delete', group.folder)">
-              <Trash2 />
-              Delete folder
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+      <h2
+        v-else-if="group.folder !== undefined && isFolderShown(group.folder)"
+        class="text-muted-foreground px-4 pt-3 text-xs font-medium"
+      >
+        {{ group.label }} <span class="font-normal">{{ group.count }}</span>
+      </h2>
       <ul
         v-if="group.folder === undefined || isFolderShown(group.folder)"
         class="grid grid-cols-2 gap-3 p-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4 sm:p-4"

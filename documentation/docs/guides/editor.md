@@ -122,9 +122,8 @@ server, new files and names live in this tab only.
 
 Group files under a folder with **Move to folder** in the **...** menu of a card: pick a folder or
 type a new name, and a blank name takes the file out. Tick several cards and use **Move to folder** in
-the bar above the list to move them together. The list shows each folder under its own heading, the
-files in no folder last. A folder is a property of the file, set by a `setDocumentFolder` operation,
-so it is undoable and agents set it through `apply_ops`. Each folder's heading has a chevron that opens and closes it; folders start closed, and which are open is remembered in this browser (a search shows the matching files of every folder). The **...** beside a folder offers **Rename folder**, which moves every file in it to the new name and merges with a folder of that name, and **Delete folder**, which keeps the files and takes them out of the folder. Moving a file into a folder opens that folder. On a phone the dialog's buttons stack full width, with the folders as chips above the name field.
+the bar above the list to move them together. The list shows the folders first, as folder-shaped cards in a grid of their own with small previews of their files, then the files in no folder under **Files**. A folder is a property of the file, set by a `setDocumentFolder` operation,
+so it is undoable and agents set it through `apply_ops`. Pressing a folder card opens or closes it, and an open folder shows its files in a section named after it under the cards; folders start closed, and which are open is remembered in this browser (a search shows the matching files of every folder). The **...** on a folder card offers **Rename folder**, which moves every file in it to the new name and merges with a folder of that name, and **Delete folder**, which keeps the files and takes them out of the folder. Moving a file into a folder opens that folder. On a phone the dialog's buttons stack full width, with the folders as chips above the name field.
 
 ## On a phone
 
