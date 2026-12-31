@@ -3,3 +3,5 @@ packages:
 overrides:
   # GHSA-ggr8-5vv4-36mx: remove once eslint-plugin-functional depends on deepmerge-ts 8.
   'eslint-plugin-functional>deepmerge-ts': ^8.0.0
+  # GHSA-fchq-xxfc-3c5m: remove once @modelcontextprotocol/sdk requires hono 4.13.26 or later.
+  hono: ^4.13.26

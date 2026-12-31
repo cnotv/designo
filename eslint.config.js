@@ -5,6 +5,7 @@ import prettierConfig from 'eslint-config-prettier'
 import functional from 'eslint-plugin-functional'
 import jsdoc from 'eslint-plugin-jsdoc'
 import unicorn from 'eslint-plugin-unicorn'
+import security from 'eslint-plugin-security'
 import pluginVue from 'eslint-plugin-vue'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
@@ -27,6 +28,15 @@ export default [
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...pluginVue.configs['flat/essential'],
+  security.configs.recommended,
+  // Both rules flag every indexed read and every file path in typed code; the storage package
+  // validates paths itself, so they bury the handful of real findings the others report.
+  {
+    rules: {
+      'security/detect-object-injection': 'off',
+      'security/detect-non-literal-fs-filename': 'off'
+    }
+  },
 
   {
     files: ['**/*.{js,mjs,ts,mts,vue}'],
