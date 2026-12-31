@@ -44,6 +44,7 @@
   },
   "devDependencies": {
     "@storybook/addon-a11y": "11.0.8",
+    "@storybook/addon-docs": "11.0.8",
     "@storybook/addon-vitest": "11.0.8",
     "@storybook/vue3-vite": "11.0.8",
     "@tailwindcss/vite": "^4.3.5",

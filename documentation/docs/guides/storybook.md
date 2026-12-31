@@ -16,6 +16,12 @@ The built Storybook is served beside the docs at `https://cnotv.github.io/design
 beside the demo at `/storybook/`, every pull request preview included. Nothing links to it, search
 engines are told to stay out, and this page is unlisted.
 
+## Start page
+
+Storybook opens on **Welcome**, an MDX page at `packages/editor/src/Welcome.mdx` (shown by
+`@storybook/addon-docs`). It points to what is on this page and to the other guides; keep it short
+and update it when the way stories run changes.
+
 ## Watch a story
 
 A story opened in Storybook plays at a pace a person can follow, with a dot where the pointer is.
