@@ -6,6 +6,8 @@ import {
   Check,
   Ellipsis,
   FileInput,
+  ChevronDown,
+  ChevronRight,
   FolderInput,
   Copy,
   History,
@@ -62,7 +64,13 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import ReconnectingNotice from './ReconnectingNotice.vue'
 import FileVersionsDialog from './FileVersionsDialog.vue'
-import { fileNameOfPdf, listFolders } from '../editing/fileNames.ts'
+import {
+  fileIdsInFolder,
+  fileNameOfPdf,
+  listFolders,
+  renameOpenFolder,
+  toggleFolderOpen
+} from '../editing/fileNames.ts'
 import type { SignedInAccount } from '../editing/types.ts'
 import { useFilesStore } from '../stores/files.ts'
 import { usePendingPdfImportStore } from '../stores/pendingPdfImport.ts'
@@ -205,6 +213,10 @@ const total = computed(() => filesPage.value?.total ?? 0)
 
 // Pins are a habit of this browser, so they are kept here and not in the file.
 const pinnedIds = useLocalStorage<string[]>('designo.pinned-files', [])
+// Folders start closed; which are open is a habit of this browser too.
+const openFolders = useLocalStorage<string[]>('designo.open-folders', [])
+const isFolderShown = (folder: string): boolean =>
+  openFolders.value.includes(folder) || debouncedQuery.value.trim() !== ''
 const groups = computed(() => {
   const { pinned, rest } = splitPinnedFiles(
     documentSummaries.value,
@@ -215,17 +227,23 @@ const groups = computed(() => {
   const inFolders = listFolders(rest).map((folder) => ({
     label: folder,
     listLabel: `${folder} folder`,
+    folder,
+    count: fileIdsInFolder(documentSummaries.value, folder).length,
     items: rest.filter((summary) => summary.folder === folder)
   }))
   const unfiled = rest.filter((summary) => summary.folder === undefined)
   return [
-    ...(pinned.length > 0 ? [{ label: 'Pinned', listLabel: 'Pinned files', items: pinned }] : []),
+    ...(pinned.length > 0
+      ? [{ label: 'Pinned', listLabel: 'Pinned files', folder: undefined, count: 0, items: pinned }]
+      : []),
     ...inFolders,
     ...(unfiled.length > 0 || inFolders.length === 0
       ? [
           {
             label: inFolders.length > 0 ? 'No folder' : 'All files',
             listLabel: 'File list',
+            folder: undefined,
+            count: 0,
             items: unfiled
           }
         ]
@@ -253,7 +271,38 @@ const moveToFolder = (folder: string): void => {
   folderTarget.value = undefined
   if (!target) return
   target.ids.forEach((fileId) => files.moveFileToFolder(fileId, folder))
+  // The files just moved are shown where they went.
+  if (folder.trim() !== '' && !openFolders.value.includes(folder.trim()))
+    openFolders.value = toggleFolderOpen(openFolders.value, folder.trim())
   selection.clear()
+}
+
+// Renaming or deleting a folder changes each of its files, so a name already taken merges the two.
+const folderEdit = ref<{ kind: 'rename' | 'delete'; folder: string }>()
+const draftFolderName = ref('')
+const isFolderEditOpen = computed({
+  get: () => folderEdit.value !== undefined,
+  set: (open: boolean) => {
+    if (!open) folderEdit.value = undefined
+  }
+})
+const askFolderEdit = (kind: 'rename' | 'delete', folder: string): void => {
+  draftFolderName.value = folder
+  folderEdit.value = { kind, folder }
+}
+const confirmFolderEdit = (): void => {
+  const edit = folderEdit.value
+  folderEdit.value = undefined
+  if (!edit) return
+  const target = edit.kind === 'rename' ? draftFolderName.value.trim() : ''
+  if (edit.kind === 'rename' && (target === '' || target === edit.folder)) return
+  fileIdsInFolder(documentSummaries.value, edit.folder).forEach((fileId) =>
+    files.moveFileToFolder(fileId, target)
+  )
+  openFolders.value =
+    edit.kind === 'rename'
+      ? renameOpenFolder(openFolders.value, edit.folder, target)
+      : openFolders.value.filter((name) => name !== edit.folder)
 }
 const chat = useAiChatStore()
 const pageHref = window.location.href
@@ -450,12 +499,48 @@ const chatIdOfFile = computed(
     </ul>
     <template v-for="group in filesPage ? groups : []" :key="group.label">
       <h2
-        v-if="groups.length > 1 || group.listLabel !== 'File list'"
+        v-if="group.folder === undefined && (groups.length > 1 || group.listLabel !== 'File list')"
         class="text-muted-foreground px-4 pt-3 text-xs font-medium"
       >
         {{ group.label }}
       </h2>
+      <div v-else-if="group.folder !== undefined" class="flex items-center gap-1 px-3 pt-3">
+        <Button
+          variant="ghost"
+          size="sm"
+          class="text-muted-foreground min-w-0 gap-1 px-1 text-xs font-medium"
+          :aria-expanded="isFolderShown(group.folder)"
+          @click="openFolders = toggleFolderOpen(openFolders, group.folder)"
+        >
+          <ChevronDown v-if="isFolderShown(group.folder)" />
+          <ChevronRight v-else />
+          <h2 class="truncate">{{ group.label }}</h2>
+          <span class="font-normal">{{ group.count }}</span>
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              :aria-label="`Actions for folder ${group.folder}`"
+            >
+              <Ellipsis />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem @select="askFolderEdit('rename', group.folder)">
+              <Pencil />
+              Rename folder
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" @select="askFolderEdit('delete', group.folder)">
+              <Trash2 />
+              Delete folder
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
       <ul
+        v-if="group.folder === undefined || isFolderShown(group.folder)"
         class="grid grid-cols-2 gap-3 p-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4 sm:p-4"
         :aria-label="group.listLabel"
       >
@@ -660,6 +745,40 @@ const chatIdOfFile = computed(
           <Button variant="outline" @click="folderTarget = undefined">Cancel</Button>
           <Button @click="moveToFolder(draftFolder)">
             {{ draftFolder.trim() === '' ? 'Remove from folder' : 'Move' }}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+    <Dialog v-model:open="isFolderEditOpen">
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            {{ folderEdit?.kind === 'rename' ? 'Rename folder' : 'Delete folder' }}
+            {{ folderEdit?.folder }}{{ folderEdit?.kind === 'delete' ? '?' : '' }}
+          </DialogTitle>
+          <DialogDescription v-if="folderEdit?.kind === 'rename'">
+            Every file in it follows. A name that is taken merges the two folders.
+          </DialogDescription>
+          <DialogDescription v-else>
+            Its {{ fileIdsInFolder(documentSummaries, folderEdit?.folder ?? '').length }} files
+            stay; they leave the folder.
+          </DialogDescription>
+        </DialogHeader>
+        <Input
+          v-if="folderEdit?.kind === 'rename'"
+          v-model="draftFolderName"
+          aria-label="New folder name"
+          maxlength="100"
+          @keydown.enter="confirmFolderEdit"
+        />
+        <DialogFooter>
+          <Button variant="outline" @click="folderEdit = undefined">Cancel</Button>
+          <Button
+            :variant="folderEdit?.kind === 'delete' ? 'destructive' : 'default'"
+            @click="confirmFolderEdit"
+          >
+            {{ folderEdit?.kind === 'rename' ? 'Rename' : 'Delete' }}
           </Button>
         </DialogFooter>
       </DialogContent>

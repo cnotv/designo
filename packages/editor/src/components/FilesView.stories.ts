@@ -101,6 +101,92 @@ export const MoveAFileToAFolder: Story = {
   }
 }
 
+// A folder's heading is a row of its own, so it is told apart from a file's name by its label.
+const folderRow = (folder: string) => ({
+  toggle: () => screen().getByRole('button', { name: new RegExp(`^${folder} \\d+$`) }),
+  menu: () => screen().getByRole('button', { name: `Actions for folder ${folder}` }),
+  files: () => screen().queryByRole('list', { name: `${folder} folder` })
+})
+
+const putInFolder = async (file: string, folder: string): Promise<void> => {
+  await fromMenu(file, 'Move to folder')
+  const dialog = within(await screen().findByRole('dialog'))
+  const field = dialog.getByRole('textbox', { name: 'Folder name' })
+  await userEvent.clear(field)
+  await userEvent.type(field, folder)
+  await userEvent.click(dialog.getByRole('button', { name: 'Move' }))
+  await dialogGone()
+}
+
+export const FoldersStartClosedAndOpenWithTheirChevron: Story = {
+  play: async () => {
+    localStorage.removeItem('designo.open-folders')
+    await loaded()
+    await putInFolder(SCRATCH, 'Games')
+    await clearSearch()
+    // The file just moved is shown where it went, so close the folder to see it fold away.
+    const row = folderRow('Games')
+    await waitFor(() => expect(row.files()).not.toBeNull())
+    await userEvent.click(row.toggle())
+    await waitFor(() => expect(row.files()).toBeNull())
+    await expect(screen().getByRole('button', { name: /^Games \d+$/ })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    )
+    await userEvent.click(row.toggle())
+    await waitFor(() => expect(row.files()).not.toBeNull())
+    await expect(JSON.parse(localStorage.getItem('designo.open-folders') ?? '[]')).toEqual([
+      'Games'
+    ])
+    localStorage.removeItem('designo.open-folders')
+  }
+}
+
+export const RenameAFolderAndEveryFileFollows: Story = {
+  play: async () => {
+    localStorage.removeItem('designo.open-folders')
+    await loaded()
+    await putInFolder(SCRATCH, 'Games')
+    await clearSearch()
+    await userEvent.click(folderRow('Games').menu())
+    await userEvent.click(await screen().findByRole('menuitem', { name: 'Rename folder' }))
+    const dialog = within(await screen().findByRole('dialog'))
+    const field = dialog.getByRole('textbox', { name: 'New folder name' })
+    await userEvent.clear(field)
+    await userEvent.type(field, 'Play')
+    await userEvent.click(dialog.getByRole('button', { name: 'Rename' }))
+    await dialogGone()
+    await waitFor(() => expect(folderRow('Play').files()).not.toBeNull())
+    await expect(screen().queryByRole('button', { name: 'Actions for folder Games' })).toBeNull()
+    await expect(
+      storyStores().files.documentSummaries.find((file) => file.name === SCRATCH)?.folder
+    ).toBe('Play')
+    localStorage.removeItem('designo.open-folders')
+  }
+}
+
+export const DeleteAFolderAndKeepItsFiles: Story = {
+  play: async () => {
+    localStorage.removeItem('designo.open-folders')
+    await loaded()
+    await putInFolder(SCRATCH, 'Games')
+    await clearSearch()
+    await userEvent.click(folderRow('Games').menu())
+    await userEvent.click(await screen().findByRole('menuitem', { name: 'Delete folder' }))
+    const dialog = within(await screen().findByRole('dialog'))
+    await waitFor(() => expect(dialog.getByText(/stay; they leave the folder/)).toBeVisible())
+    await userEvent.click(dialog.getByRole('button', { name: 'Delete' }))
+    await dialogGone()
+    await waitFor(() =>
+      expect(screen().queryByRole('button', { name: 'Actions for folder Games' })).toBeNull()
+    )
+    const kept = storyStores().files.documentSummaries.find((file) => file.name === SCRATCH)
+    await expect(kept).toBeDefined()
+    await expect(kept?.folder).toBeUndefined()
+    localStorage.removeItem('designo.open-folders')
+  }
+}
+
 export const OpenAFile: Story = {
   play: async () => {
     await loaded()
