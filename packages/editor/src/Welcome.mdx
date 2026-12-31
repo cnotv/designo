@@ -1,0 +1,54 @@
+{/* The page Storybook opens on. The welcome title sorts first through storySort in preview.ts. */}
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Welcome" />
+
+# Designo
+
+A self-hosted design tool with its own MCP server, so agents can read and edit designs with no
+plan limits. This Storybook is the living specification of the editor: every story acts out a
+feature the way a person would, and checks what they see and what changed in the document.
+
+## Where to start
+
+- **Components** in the sidebar: pick one, then open **Interactions** at the bottom to step through
+  what the story does.
+- **Speed** in the toolbar: Slow (default) lets you follow along, Instant skips the waiting.
+- **Accessibility** at the bottom names the rule when a story fails an accessibility check.
+- **Viewport** in the toolbar: a phone story runs at 390 px wide with touch.
+
+## How the pieces fit
+
+- `@designo/core`: the pure document model and `DesignOperation`s, with no DOM or I/O.
+- `@designo/storage`: zod schemas and file storage, where data is validated.
+- `@designo/mcp`: the MCP server agents use to read and edit designs.
+- `@designo/editor`: this editor, built with Vue 3 and shadcn-vue.
+
+Every change to a document is a `DesignOperation`, applied through `applyOperations`, whether it
+comes from the editor, an agent or sync. That is why undo, validation and multiplayer share one
+path.
+
+## Run it
+
+```sh
+pnpm storybook                  # http://localhost:5330
+pnpm test:storybook             # every story, headless
+pnpm test:storybook FilesView   # one file
+```
+
+## Write a story
+
+1. Put `Name.stories.ts` beside the component.
+2. Open a sample file with `parameters.sample`, or answer requests with `parameters.server`.
+3. In the `play` function press the visible control, then check the screen and the document.
+4. Import `userEvent` from `testing/userEvent.ts`, and never write a delay: the helpers hold the
+   pace.
+
+Every UI change also works on a phone, in light and dark, and has a case in the demo samples.
+
+## Read more
+
+- [Architecture](https://cnotv.github.io/designo/docs/architecture)
+- [Storybook checks guide](https://cnotv.github.io/designo/docs/guides/storybook)
+- [The MCP server](https://cnotv.github.io/designo/docs/guides/mcp)
+- [The editor](https://cnotv.github.io/designo/docs/guides/editor)

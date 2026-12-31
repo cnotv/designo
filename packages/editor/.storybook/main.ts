@@ -8,8 +8,8 @@ const hideFromSearch = (head: string | undefined): string =>
 const config: StorybookConfig = {
   managerHead: hideFromSearch,
   previewHead: hideFromSearch,
-  stories: ['../src/**/*.stories.ts'],
-  addons: ['@storybook/addon-vitest', '@storybook/addon-a11y'],
+  stories: ['../src/Welcome.mdx', '../src/**/*.stories.ts'],
+  addons: ['@storybook/addon-docs', '@storybook/addon-vitest', '@storybook/addon-a11y'],
   framework: {
     name: '@storybook/vue3-vite',
     options: {

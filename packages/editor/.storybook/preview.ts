@@ -54,6 +54,7 @@ const preview: Preview = {
   initialGlobals: { speed: 'slow' },
   parameters: {
     layout: 'fullscreen',
+    options: { storySort: { order: ['Welcome'] } },
     a11y: { test: 'error' }
   },
   decorators: [
