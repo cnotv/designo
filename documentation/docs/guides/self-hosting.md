@@ -25,7 +25,8 @@ No font ships with Designo: the editor and the screenshot tool load them from th
 `cdn.jsdelivr.net` for its files. Visitors' browsers fetch them directly, so those hosts learn the
 visitor's address, as with any web font service. The server fetches the files a screenshot needs
 and keeps them in `designo-fonts` in its temporary folder. Where the server cannot reach those
-hosts, screenshots fall back to the image's DejaVu fonts.
+hosts, screenshots fall back to the image's Inter and DejaVu fonts, and the server logs each font
+that did not load.
 
 ## Sign in with Google
 

@@ -413,7 +413,7 @@ file that has most of its characters, on the baseline the editor uses. Any famil
 works, Georgia and the other fonts it cannot have draw in their open stand-ins (Gelasio for
 Georgia), and the first screenshot of a new font takes a second or two longer. When the API cannot
 be reached, a text the layout cannot shape is drawn as SVG text with whatever fonts the machine has
-(DejaVu in the Docker image).
+(Inter and DejaVu in the Docker image).
 
 `export_svg` keeps text as SVG text, selectable and searchable. Pass `textAsPaths: true` to draw it
 as glyph outlines instead, as the screenshot does, so the file looks the same without the fonts.
