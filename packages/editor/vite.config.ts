@@ -10,7 +10,7 @@ export default defineConfig({
     vue(),
     tailwindcss(),
     designoFilesPlugin(),
-    // The static demo on Netlify has no server, so its DSN goes in at build; the Docker build has none.
+    // The static demo on GitHub Pages has no server, so its DSN goes in at build; the Docker build has none.
     {
       name: 'designo-sentry-loader',
       apply: 'build',

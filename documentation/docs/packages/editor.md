@@ -34,7 +34,7 @@ pointer / keys ─▶ composable ─▶ DesignOperation[] ─▶ applyOperations
 ```
 
 Every change is an operation, so undo, validation and live editing are one path. The static demo
-on Netlify is the same app with a bundled sample and no server.
+on GitHub Pages is the same app with a bundled sample and no server.
 
 ## Libraries
 

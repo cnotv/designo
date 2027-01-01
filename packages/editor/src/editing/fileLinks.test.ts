@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   canonicalAddress,
   fileIdFromAddress,
@@ -121,5 +121,35 @@ describe('folder links', () => {
 
   it('leaves a folder address as it is', () => {
     expect(canonicalAddress('https://designo.test/folders/Games')).toBeUndefined()
+  })
+})
+
+describe('links of an editor served from a folder', () => {
+  const demo = 'https://cnotv.github.io/designo/demo'
+  const serveFromFolder = (): unknown => vi.stubEnv('BASE_URL', '/designo/demo/')
+
+  afterEach(() => vi.unstubAllEnvs())
+
+  it.each([
+    [`${demo}/`, `${demo}/files`],
+    [demo, `${demo}/files`],
+    [`${demo}/?file=file-1&page=all`, `${demo}/files/file-1?page=all`],
+    [`${demo}/?view=chat`, `${demo}/chat`],
+    [`${demo}/files/file-1`, undefined],
+    [`${demo}/folders/posters`, undefined]
+  ])('moves %j to %j', (href, canonical) => {
+    serveFromFolder()
+    expect(canonicalAddress(href)).toBe(canonical)
+  })
+
+  it('reads and builds every route inside the folder', () => {
+    serveFromFolder()
+    expect(fileIdFromAddress('/designo/demo/files/file-1', '')).toBe('file-1')
+    expect(folderSegmentFromAddress('/designo/demo/folders/posters')).toBe('posters')
+    expect(isChatPath('/designo/demo/chat')).toBe(true)
+    expect(fileLink(`${demo}/files`, 'file-1')).toBe(`${demo}/files/file-1`)
+    expect(folderLink(`${demo}/files`, 'posters')).toBe(`${demo}/folders/posters`)
+    expect(filesListLink(`${demo}/chat`)).toBe(`${demo}/files`)
+    expect(chatLink(`${demo}/files`, 'chat-1')).toBe(`${demo}/chat?chat=chat-1`)
   })
 })
