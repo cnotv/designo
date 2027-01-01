@@ -27,24 +27,27 @@ describe('toFontsourceId', () => {
 })
 
 describe('createFontsourceResolver', () => {
-  it('lists one TrueType file per subset, the Latin one first, with its characters', async () => {
+  it('lists one woff2 file per subset, the Latin one first, with its characters', async () => {
     const family = await createFontsourceResolver({ fetch: fetchGelasio })('Gelasio', REGULAR)
     expect(family?.family).toBe('Gelasio')
     expect(family?.files.map((file) => file.id)).toEqual([
       'gelasio:400normal:latin',
+      'gelasio:400normal:latin-ext',
       'gelasio:400normal:vietnamese',
-      'gelasio:400normal:latin-ext'
+      'gelasio:400normal:extra'
     ])
-    expect(family?.files[0]?.url).toMatch(/^https:\/\/cdn\.jsdelivr\.net\/.+latin-400-normal\.ttf$/)
-    expect(family?.files[0]?.coverage).toContain('U+0000-00FF')
+    expect(family?.files[0]?.url).toMatch(
+      /^https:\/\/cdn\.jsdelivr\.net\/.+latin-400-normal\.woff2$/
+    )
+    expect(family?.files[0]?.coverage).toContain('U+0020-007E')
   })
 
   it('uses the nearest weight and the style asked for', async () => {
     const family = await createFontsourceResolver({ fetch: fetchGelasio })('Gelasio', {
-      fontWeight: 650,
+      fontWeight: 680,
       fontStyle: 'italic'
     })
-    expect(family?.files[0]?.url).toMatch(/latin-700-italic\.ttf$/)
+    expect(family?.files[0]?.url).toMatch(/latin-700-italic\.woff2$/)
     expect(family?.files[0]?.id).toBe('gelasio:700italic:latin')
     expect(family?.files[0]).toMatchObject({ fontWeight: 700, fontStyle: 'italic' })
   })

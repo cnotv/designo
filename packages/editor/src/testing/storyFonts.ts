@@ -12,7 +12,7 @@ const inter = {
   weights: [400],
   styles: ['normal'],
   unicodeRange: { latin: 'U+0000-00FF' },
-  variants: { '400': { normal: { latin: { url: { ttf: FILE_URL } } } } }
+  variants: { '400': { normal: { latin: { url: { woff2: FILE_URL } } } } }
 }
 
 /** The answers that hand the editor's default font over. */

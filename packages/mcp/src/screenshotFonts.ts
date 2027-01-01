@@ -29,8 +29,11 @@ import type {
   ScreenshotText
 } from './types.ts'
 
-/** Where downloaded fonts and the font API's answers are kept between screenshots. */
-export const DEFAULT_FONT_CACHE_DIRECTORY = join(tmpdir(), 'designo-fonts')
+/**
+ * Where downloaded fonts and the font API's answers are kept between screenshots. The name changed
+ * when the API stopped listing TrueType files, so answers saved before it are never read.
+ */
+export const DEFAULT_FONT_CACHE_DIRECTORY = join(tmpdir(), 'designo-fonts-woff2')
 
 const LOCAL_FAMILY_KEY_LENGTH = 16
 // Line breaks and tabs are layout, not glyphs, so they never need a font.

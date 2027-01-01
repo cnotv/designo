@@ -15,7 +15,7 @@ const inter = {
   weights: [400],
   styles: ['normal'],
   unicodeRange: { all: 'U+0000-04FF' },
-  variants: { '400': { normal: { all: { url: { ttf: 'https://fonts.test/inter.ttf' } } } } }
+  variants: { '400': { normal: { all: { url: { woff2: 'https://fonts.test/inter.ttf' } } } } }
 }
 
 const answer = (status: number, body: unknown = null) => ({

@@ -83,14 +83,14 @@ export const toFontFamilyFiles = (
     fontStyle: styleKey === 'italic' ? 'italic' : 'normal'
   }
   const files = latinFirst(Object.keys(subsetFiles)).flatMap((subset) =>
-    toFontFile(data, found, subset, subsetFiles[subset]?.url.ttf)
+    toFontFile(data, found, subset, subsetFiles[subset]?.url.woff2)
   )
   return { id: data.id, family: data.family, files }
 }
 
 /**
  * Builds the lookup that finds a family's font files through the Fontsource API, which has every
- * Google font and more. Files are TrueType, which HarfBuzz and the screenshot renderer both read.
+ * Google font and more. Files are woff2, which `decodeFontBytes` turns into the TrueType that HarfBuzz and the screenshot renderer read.
  * @param options - How to fetch.
  * @returns A lookup that answers undefined for a family the API does not have.
  */
