@@ -21,6 +21,13 @@ export interface SampleSource {
   document: DesignDocument
 }
 
+export interface SampleFile {
+  id: string
+  name: string
+  /** Builds the samples merged into the file, in page order. */
+  createSamples: () => SampleSource[]
+}
+
 type Remap = (id: string) => string
 
 // Every design page opens with the same title, in the same place, so the pages of the merged file

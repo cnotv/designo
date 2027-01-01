@@ -71,55 +71,63 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   ]
 }
 
-describe('the bundled sample file', () => {
+// A file opens on all its pages in one column, so each stays short enough to scroll through.
+const MOST_PAGES_IN_A_FILE = 12
+
+describe('the bundled sample files', () => {
   const documents = createSampleDocuments()
-  const sample = documents[0]
+  const fileOf = (nodeId: string) => documents.find((document) => nodeId in document.nodes)
+  const nodeOf = (nodeId: string) => fileOf(nodeId)?.nodes[nodeId]
 
-  it('is one file, with the palette id', () => {
-    expect(documents).toHaveLength(1)
-    expect(sample?.id).toBe(SAMPLE_FILE_ID)
+  it('have their own ids and names, the first with the palette id', () => {
+    expect(documents[0]?.id).toBe(SAMPLE_FILE_ID)
+    expect(new Set(documents.map((document) => document.id)).size).toBe(documents.length)
+    expect(new Set(documents.map((document) => document.name)).size).toBe(documents.length)
   })
 
-  it('keeps every node under its parent, and every page without one', () => {
-    const nodes = Object.values(sample?.nodes ?? {})
-    expect(nodes.filter((node) => node.parentId !== null && !sample?.nodes[node.parentId])).toEqual(
-      []
-    )
-    expect(nodes.filter((node) => node.type === 'page' && node.parentId !== null)).toEqual([])
-  })
+  it.each(documents.map((document) => [document.name, document] as const))(
+    '%s is short, and keeps every node under its parent',
+    (_name, document) => {
+      const nodes = Object.values(document.nodes)
+      const pages = nodes.filter((node) => node.type === 'page')
+      expect(pages.length).toBeLessThanOrEqual(MOST_PAGES_IN_A_FILE)
+      expect(pages.filter((page) => page.parentId !== null)).toEqual([])
+      expect(
+        nodes.filter((node) => node.parentId !== null && !document.nodes[node.parentId])
+      ).toEqual([])
+      const orders = getDesignPages(document).map((page) => page.order)
+      expect(new Set(orders).size).toBe(orders.length)
+    }
+  )
 
   it.each(Object.entries(NODES_OF_EACH_FEATURE))(
-    'the %s feature has its nodes, prefixed',
+    'the %s feature has its nodes in one file, prefixed',
     (prefix, ids) => {
-      const nodes = sample?.nodes ?? {}
+      const nodes = fileOf(`${prefix}-${ids[0]}`)?.nodes ?? {}
       expect(ids.filter((id) => !(`${prefix}-${id}` in nodes))).toEqual([])
     }
   )
 
   it('keeps variations on pages: effects and drawn paths are not on the first page', () => {
-    expect(sample?.nodes['palette-effects']?.type).toBe('page')
-    expect(sample?.nodes['shapes-paths']?.type).toBe('page')
-    expect(sample?.rootId).toBe('palette-page')
+    expect(nodeOf('palette-effects')?.type).toBe('page')
+    expect(nodeOf('shapes-paths')?.type).toBe('page')
+    expect(documents[0]?.rootId).toBe('palette-page')
   })
 
   it('points each masked layer at its prefixed mask', () => {
-    expect(sample?.nodes['masks-photo']?.maskedBy).toBe('masks-circle')
-    expect(sample?.nodes['masks-circle']?.isMask).toBe(true)
+    expect(nodeOf('masks-photo')?.maskedBy).toBe('masks-circle')
+    expect(nodeOf('masks-circle')?.isMask).toBe(true)
   })
 
   it('wraps the tags sample onto a second line', () => {
-    const first = sample?.nodes['layoutwrap-chip-0']
-    const last = sample?.nodes['layoutwrap-chip-5']
+    const first = nodeOf('layoutwrap-chip-0')
+    const last = nodeOf('layoutwrap-chip-5')
     expect(last && first && last.y > first.y).toBe(true)
   })
 
-  it('gives every design page its own order', () => {
-    const orders = (sample ? getDesignPages(sample) : []).map((page) => page.order)
-    expect(new Set(orders).size).toBe(orders.length)
-  })
-
   it('points the copied brand tag at the brand page of the same file', () => {
-    const link = Object.values(sample?.libraries ?? {})[0]
-    expect(link?.source).toEqual({ fileId: SAMPLE_FILE_ID, componentId: 'brand-tag' })
+    const file = fileOf('brand-tag')
+    const link = Object.values(file?.libraries ?? {})[0]
+    expect(link?.source).toEqual({ fileId: file?.id, componentId: 'brand-tag' })
   })
 })

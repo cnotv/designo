@@ -141,12 +141,13 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
   which runs workspace TypeScript sources without resolving extensionless paths.
 - **Every feature and every bug fix adds a case to the demo samples.** The samples are the
   documents in `packages/editor/src/samples/`, one module per feature, merged by
-  `sampleDocuments.ts` into the one bundled **Samples** file, each feature's pages prefixed with its
-  name; the static demo and an empty data directory show it. Add a node to the
+  `sampleDocuments.ts` into the bundled sample files, one per theme, each feature's pages
+  prefixed with its name; the static demo and an empty data directory show them. A theme keeps to
+  12 pages, because a file opens on all of them: start another theme rather than pass that. Add a node to the
   feature's module, or a new module when the feature has none, so it is tried in the running editor.
   A variation goes on its own design page, and a page that needs several layouts side by side uses
   one frame per layout. A change with nothing visible says so in the pull request instead.
-  A new feature gets its own sample module, listed in `sampleDocuments.ts` and in the sample test,
+  A new feature gets its own sample module, listed under its theme in `sampleDocuments.ts` and in the sample test,
   created in the same step as the feature and before the pull request is marked ready; never
   tuck it into another feature's module.
 - **One open pull request per session.** While a session has a pull request open, every further

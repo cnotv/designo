@@ -169,9 +169,11 @@ without an account, create a [view link](#sharing-for-viewing) instead. A link t
 shows the files list. In the demo without a server, only the bundled samples have links that work
 elsewhere, since files made there live in one tab.
 
-The demo's files list holds one sample per feature: palette (with its effects on a second page), PDF print, code export, shapes, components, comments, view link, CV, scratch and
-brand. Open the one for the feature you want to try or test; a variation is a design page, and a
-page with several layouts has one frame for each.
+The demo's files list holds one sample file per theme: colours and fills, shapes and strokes,
+text, components, layout and alignment, selecting and editing, print and export, files and pages,
+and sharing and comments. Each feature has its own pages in one of them. Open the theme of the
+feature you want to try or test; a variation is a design page, and a page with several layouts has
+one frame for each.
 
 ## Sharing for viewing
 
@@ -274,8 +276,8 @@ is labelled **You**.
 ## Deleting files
 
 Choose **Delete** in the **…** menu on a file's card. It asks for confirmation, then
-deletes the file from the server; this cannot be undone. The demo without a server has two sample
-files to switch between and delete; they come back when the page reloads.
+deletes the file from the server; this cannot be undone. The demo without a server has its
+sample files to switch between and delete; they come back when the page reloads.
 
 ## Tools
 
