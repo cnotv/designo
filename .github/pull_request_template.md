@@ -1,7 +1,7 @@
 Closes #
 
-**Preview:** https://deploy-preview-<pull request number>--design-o.netlify.app/
-**Storybook:** https://deploy-preview-<pull request number>--design-o.netlify.app/storybook/
+**Preview:** https://designo-pr-<pull request number>.preview.cnotv.xyz/
+**Storybook:** https://designo-pr-<pull request number>.preview.cnotv.xyz/storybook/
 
 <!-- Replace the number as soon as the pull request exists: the line above is always a full
      address, never "pending" and never a bare path. -->

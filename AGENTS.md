@@ -173,10 +173,10 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
 - **Install:** `pnpm install`
 - **Dev server:** `pnpm dev --port 5320 --strictPort`, served at `http://localhost:5320`
 - **Preview link:** the pull request's `**Preview:**` line is always the full address,
-  `https://deploy-preview-<pull request number>--design-o.netlify.app/`, written as soon as the
+  `https://designo-pr-<pull request number>.preview.cnotv.xyz/`, written as soon as the
   pull request exists, never "pending" and never a bare path. The editor is a single page, so the
   body carries no other preview address line except the `**Storybook:**` line under it, always
-  `https://deploy-preview-<pull request number>--design-o.netlify.app/storybook/`.
+  `https://designo-pr-<pull request number>.preview.cnotv.xyz/storybook/`.
 - **Production server:** `pnpm build && pnpm start`, on `http://127.0.0.1:3000`
 - **Verify notes:** the editor lists files from `DESIGNO_DATA_DIR` (default `~/.designo-data`);
   create one with the MCP server or `pnpm mcp` first, or the canvas is empty. The 404 for
@@ -188,12 +188,13 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
   above
 - **Docs build:** `pnpm --dir documentation install --ignore-workspace && pnpm docs:build`;
   published to `https://cnotv.github.io/designo/` by `github-pages.yml`
-- **Preview deploys:** Netlify deploy previews of the editor, a static demo with a bundled sample;
+- **Preview deploys:** `https://designo-pr-<pr-number>.preview.cnotv.xyz`, the editor as a static demo
+  with a bundled sample and Storybook at `/storybook/`, from `Dockerfile.preview`;
   the `pr-preview` workflow records the dev server
 - **Security:** `pnpm audit --prod`; no threat model yet
 - **Sound export:** none
 - **Glossary:** none
-- **Deploy:** `deploy.yml` to a shared server (GHCR image and Compose, published on `127.0.0.1:3020`
+- **Deploy:** the checks, previews and deploy come from [cnotv/gateway](https://github.com/cnotv/gateway), so fix them there; `deploy.yml` to a shared server (GHCR image and Compose, published on `127.0.0.1:3020`
   behind the server's reverse proxy, in its own folder `~/designo`), on every push to main that touches the app; editor demo on Netlify from `netlify.toml`
 - **Scoped rules:** `.claude/rules/` (none yet)
 - **Local skills:** none
