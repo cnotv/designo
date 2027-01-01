@@ -1,0 +1,15 @@
+# The editor as a static demo with its bundled sample, for pull request previews. Storybook is
+# beside it, at /storybook/.
+FROM node:24-alpine AS build
+WORKDIR /app
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY packages ./packages
+RUN pnpm install --frozen-lockfile --ignore-scripts
+RUN pnpm --filter @designo/editor build \
+  && pnpm --filter @designo/editor build-storybook -o dist/storybook
+
+FROM caddy:2-alpine
+COPY --from=build /app/packages/editor/dist /srv
+COPY Caddyfile.preview /etc/caddy/Caddyfile
+EXPOSE 3000

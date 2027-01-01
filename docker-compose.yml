@@ -5,7 +5,7 @@
 # (settings below, set in .env): without it, the reverse proxy in front must add one.
 services:
   designo:
-    image: ghcr.io/cnotv/designo:latest
+    image: ghcr.io/cnotv/designo:${IMAGE_TAG:-latest}
     build: .
     container_name: designo
     restart: unless-stopped

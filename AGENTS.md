@@ -188,12 +188,13 @@ as a GIF, because a GIF renders inline from a link and an MP4 shows as a bare on
   above
 - **Docs build:** `pnpm --dir documentation install --ignore-workspace && pnpm docs:build`;
   published to `https://cnotv.github.io/designo/` by `github-pages.yml`
-- **Preview deploys:** Netlify deploy previews of the editor, a static demo with a bundled sample;
+- **Preview deploys:** `https://designo-pr-<pr-number>.preview.cnotv.xyz`, the editor as a static demo
+  with a bundled sample and Storybook at `/storybook/`, from `Dockerfile.preview`;
   the `pr-preview` workflow records the dev server
 - **Security:** `pnpm audit --prod`; no threat model yet
 - **Sound export:** none
 - **Glossary:** none
-- **Deploy:** `deploy.yml` to a shared server (GHCR image and Compose, published on `127.0.0.1:3020`
+- **Deploy:** the checks, previews and deploy come from [cnotv/gateway](https://github.com/cnotv/gateway), so fix them there; `deploy.yml` to a shared server (GHCR image and Compose, published on `127.0.0.1:3020`
   behind the server's reverse proxy, in its own folder `~/designo`), on every push to main that touches the app; editor demo on Netlify from `netlify.toml`
 - **Scoped rules:** `.claude/rules/` (none yet)
 - **Local skills:** none
