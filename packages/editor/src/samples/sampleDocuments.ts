@@ -44,6 +44,7 @@ import { createPageThumbnailsDocument } from './pageThumbnailsDocument.ts'
 import { createGridDocument } from './gridDocument.ts'
 import { createOutlineDocument } from './outlineDocument.ts'
 import { createCopyAsDocument } from './copyAsDocument.ts'
+import { createPageStepDocument } from './pageStepDocument.ts'
 import { createPresentDocument } from './presentDocument.ts'
 import { createPaletteDocument } from './paletteDocument.ts'
 import { createRatioDocument } from './ratioDocument.ts'
@@ -215,7 +216,13 @@ const fileSamples = (): SampleSource[] => [
     look: 'panel',
     document: createPageThumbnailsDocument()
   },
-  { prefix: 'present', label: 'Present', look: 'panel', document: createPresentDocument() }
+  { prefix: 'present', label: 'Present', look: 'panel', document: createPresentDocument() },
+  {
+    prefix: 'pagenav',
+    label: 'Page navigation',
+    look: 'panel',
+    document: createPageStepDocument()
+  }
 ]
 
 const sharingSamples = (): SampleSource[] => [

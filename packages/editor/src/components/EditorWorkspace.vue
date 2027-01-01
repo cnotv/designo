@@ -10,6 +10,7 @@ import DrawingTools from './DrawingTools.vue'
 import EditorPanel from './EditorPanel.vue'
 import EditorToolbar from './EditorToolbar.vue'
 import CommandPalette from './CommandPalette.vue'
+import PageStepper from './PageStepper.vue'
 import PresentMode from './PresentMode.vue'
 import UndoToaster from './UndoToaster.vue'
 import FilesPanel from './FilesPanel.vue'
@@ -115,6 +116,7 @@ const gridColumns = computed(
       <EmptyPageCard />
       <ToolHint />
       <ZoomButtons v-if="isNarrow" />
+      <PageStepper :narrow="isNarrow" />
       <TextEditOverlay />
     </main>
 

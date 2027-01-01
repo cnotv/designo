@@ -2,6 +2,8 @@ import { onBeforeUnmount, onMounted, type Ref } from 'vue'
 import type { LayerOrderMode, Tool } from '../editing/types.ts'
 import { opacityForKey } from '../editing/opacityKeys.ts'
 import type { EditorStore } from '../stores/types.ts'
+import { getPageSteps } from '../editing/pageStep.ts'
+import { usePresent } from './usePresent.ts'
 import { usePastedPicture } from './usePastedPicture.ts'
 
 const PERCENT = 100
@@ -220,7 +222,19 @@ const handleTabKey = (editor: EditorStore, event: KeyboardEvent): boolean => {
   return true
 }
 
+// Page Up and Page Down step through the pages, as the pager's arrows do; a presentation has its own.
+const handlePageKey = (editor: EditorStore, event: KeyboardEvent): boolean => {
+  const isUp = event.key === 'PageUp'
+  if ((!isUp && event.key !== 'PageDown') || usePresent().isPresenting.value) return false
+  const pageIds = editor.pages.filter((page) => !page.isComponentPage).map((page) => page.id)
+  const steps = getPageSteps(pageIds, editor.activePageId, editor.isAllPages)
+  const target = isUp ? steps.previousId : steps.nextId
+  if (target) editor.showPage(target)
+  return true
+}
+
 const PLAIN_KEY_HANDLERS = [
+  handlePageKey,
   handleTabKey,
   handlePathKey,
   handlePathEditKey,

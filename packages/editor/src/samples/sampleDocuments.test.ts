@@ -48,6 +48,7 @@ const NODES_OF_EACH_FEATURE: Record<string, string[]> = {
   contrast: ['quiet', 'large', 'clear', 'title'],
   alignto: ['room', 'card-small', 'card-large', 'title'],
   frames: ['frame-banner', 'frame-card', 'frame-card-again', 'title'],
+  pagenav: ['cover-card', 'poster-card', 'back-card'],
   present: ['slide-one', 'slide-two', 'slide-three', 'title'],
   gaps: ['card', 'photo', 'panel', 'tag'],
   rulers: ['card', 'photo', 'title'],
