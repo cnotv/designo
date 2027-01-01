@@ -44,7 +44,7 @@ const logStoreActions = (pinia: Pinia): void => {
  * once the app is gone stops every store and puts the address back.
  * @param app - The story's app, before it mounts.
  * @param sampleId - The sample file the story opens, or none.
- * @param listsMergedSample - True lists the one merged sample file, not a file per feature.
+ * @param listsMergedSample - True lists the demo's merged sample files, not a file per feature.
  */
 export const installStoryApp = (app: App, sampleId: unknown, listsMergedSample = false): void => {
   sampleSource.value = listsMergedSample ? createSampleDocuments : createFeatureSampleDocuments

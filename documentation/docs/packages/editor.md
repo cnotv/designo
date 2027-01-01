@@ -20,7 +20,7 @@ the production server that serves it with the API, sync and MCP endpoint. Using 
   `@designo/text`.
 - `src/components/`: panels and the shadcn-vue components in `components/ui`.
 - `src/samples/paletteDocument.ts`: the default view, the sample every feature adds a case to.
-- `src/samples/sampleDocuments.ts` and `mergeSamples.ts`: the demo's one bundled file, **Samples**, which merges every feature's sample document as its own pages. Each id carries the feature's prefix, such as `palette-swatch-0`.
+- `src/samples/sampleDocuments.ts` and `mergeSamples.ts`: the demo's bundled sample files, one per theme, such as **Colours and fills** or **Text**. Each merges its features' sample documents as their own pages, 12 at most, so its all pages view stays short. Each id carries the feature's prefix, such as `palette-swatch-0`.
 - `src/testing/`: the harness of the Storybook checks (`guides/storybook.md`), whose stories sit
   beside the components.
 - `server/`: the production server (`pnpm start`): file, picture and font APIs, auth and OAuth

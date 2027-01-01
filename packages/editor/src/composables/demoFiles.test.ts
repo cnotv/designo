@@ -26,6 +26,9 @@ const openPalette = () => {
 describe('demo files', () => {
   it('deleting the open file opens the one that is left, and the last one leaves none', () => {
     const { state, demo } = openPalette()
+    state.documentSummaries.value
+      .filter((file) => file.id !== PALETTE_ID)
+      .forEach((file) => demo.remove(file.id))
     const other = demo.create('Other')
     demo.remove(PALETTE_ID)
     expect(state.selectedFileId.value).toBe(other)

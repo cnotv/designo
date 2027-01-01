@@ -1,7 +1,7 @@
 // The files list: opening, making, renaming, deleting, finding and importing files.
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, spyOn, waitFor, within } from 'storybook/test'
-import { createFeatureSampleDocuments } from '../samples/sampleDocuments.ts'
+import { createFeatureSampleDocuments, createSampleDocuments } from '../samples/sampleDocuments.ts'
 import { userEvent } from '../testing/userEvent.ts'
 import { storyStores } from '../testing/storyHarness.ts'
 import { pdfFile } from '../testing/storyPdf.ts'
@@ -209,18 +209,15 @@ export const OpenAFile: Story = {
   }
 }
 
-// The demo's one bundled file holds every feature's sample as pages, and opens on all of them.
+// Each of the demo's files holds one theme's samples as pages, and opens on all of them.
 export const OpenTheSampleFile: Story = {
   parameters: { mergedSample: true },
   play: async () => {
-    await waitFor(() => expect(listed()).toEqual(['Samples']))
-    await userEvent.click(list().getByRole('button', { name: 'Open Samples' }))
+    await waitFor(() => expect(listed()).toHaveLength(createSampleDocuments().length))
+    await userEvent.click(list().getByRole('button', { name: 'Open Colours and fills' }))
     await expect(await screen().findByTestId('design-canvas')).toBeVisible()
     await waitFor(() => expect(storyStores().editor.isAllPages).toBe(true))
-    const document = storyStores().files.activeDocument
-    await expect(
-      Object.values(document?.nodes ?? {}).filter((node) => node.type === 'page').length
-    ).toBeGreaterThan(15)
+    await expect(storyStores().files.activeDocument?.nodes).toHaveProperty('contrast-page')
   }
 }
 

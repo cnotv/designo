@@ -16,6 +16,8 @@ type Story = StoryObj<typeof meta>
 
 const body = () => within(document.body)
 
+// The dialog fades in, and on a busy machine its content is still transparent once the typing ends,
+// so the stories wait for what it shows to be visible.
 const openFromButton = async (): Promise<HTMLElement> => {
   await waitForCanvas(SAMPLES.scratch)
   await userEvent.click(body().getByRole('button', { name: /^Search/ }))
@@ -31,7 +33,7 @@ export const TypeToNarrowThenEnterRunsAnAction: Story = {
     const { editor } = storyStores()
     editor.zoomTo(0.25)
     await userEvent.type(field, 'zoom 100')
-    await expect(await body().findByRole('option', { name: /^Zoom to 100%/ })).toBeVisible()
+    await waitFor(() => expect(body().getByRole('option', { name: /^Zoom to 100%/ })).toBeVisible())
     await expect(body().queryByRole('option', { name: /^Undo/ })).toBeNull()
     await userEvent.keyboard('{Enter}')
     await dialogGone()
@@ -64,6 +66,6 @@ export const NothingMatches: Story = {
   play: async () => {
     const field = await openFromButton()
     await userEvent.type(field, 'qqqq')
-    await expect(await body().findByText('Nothing matches.')).toBeVisible()
+    await waitFor(() => expect(body().getByText('Nothing matches.')).toBeVisible())
   }
 }
