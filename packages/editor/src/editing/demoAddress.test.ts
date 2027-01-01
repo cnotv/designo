@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { demoAddressFor } from './demoAddress'
+import { demoAddressFor } from './demoAddress.ts'
 
 const demoPath = '/designo/demo/'
 

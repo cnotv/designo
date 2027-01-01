@@ -3,7 +3,7 @@ import NotFound from '@theme-original/NotFound'
 import type NotFoundType from '@theme/NotFound'
 import type { WrapperProps } from '@docusaurus/types'
 import { useEffect, type ReactNode } from 'react'
-import { demoAddressFor } from '../../demoAddress'
+import { demoAddressFor } from '../../../../packages/editor/src/editing/demoAddress'
 
 export default function NotFoundWrapper(props: WrapperProps<typeof NotFoundType>): ReactNode {
   const demoPath = useBaseUrl('/demo/')
