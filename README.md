@@ -32,10 +32,12 @@ editor with hot reload on port 5320.
 
 ## Docs and demo
 
-- **Docs:** [cnotv.github.io/designo](https://cnotv.github.io/designo/), built with Docusaurus
-  from `documentation/`.
-- **Demo:** the editor on Netlify shows a sample file, since no server is behind it. Self-host to
-  keep files and connect agents.
+[cnotv.github.io/designo](https://cnotv.github.io/designo/) leads to all three:
+
+- **Docs:** built with Docusaurus from `documentation/`.
+- **Demo:** the [editor](https://cnotv.github.io/designo/demo/) shows a sample file, since no server
+  is behind it. Self-host to keep files and connect agents.
+- **Storybook:** [each part of the editor](https://cnotv.github.io/designo/storybook/) on its own.
 
 Connect an agent to the MCP server with the
 [MCP guide](https://cnotv.github.io/designo/guides/mcp). Claude Code in this repository picks the

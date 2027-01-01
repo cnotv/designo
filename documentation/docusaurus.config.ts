@@ -36,6 +36,13 @@ const config: Config = {
       logo: { alt: 'Designo', src: 'img/favicon.svg' },
       items: [
         { type: 'docSidebar', sidebarId: 'docsSidebar', position: 'left', label: 'Docs' },
+        { href: 'pathname:///designo/demo/', label: 'Demo', position: 'left', target: '_self' },
+        {
+          href: 'pathname:///designo/storybook/',
+          label: 'Storybook',
+          position: 'left',
+          target: '_self'
+        },
         { href: 'https://github.com/cnotv/designo', label: 'GitHub', position: 'right' }
       ]
     },

@@ -1,4 +1,4 @@
-name: Docs to GitHub Pages
+name: Docs, demo and Storybook to GitHub Pages
 
 on:
   push:
@@ -40,8 +40,13 @@ jobs:
         working-directory: documentation
       - run: pnpm build
         working-directory: documentation
-      # Storybook is served beside the docs, at /designo/storybook/.
+      # The demo and Storybook are served beside the docs, at /designo/demo/ and /designo/storybook/.
       - run: pnpm install --frozen-lockfile
+      - run: >-
+          pnpm --filter @designo/editor build
+          --base /designo/demo/ --outDir ../../documentation/build/demo
+        env:
+          DESIGNO_SENTRY_DSN: ${{ secrets.DESIGNO_SENTRY_DSN }}
       - run: pnpm --filter @designo/editor build-storybook -o ../../documentation/build/storybook
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3

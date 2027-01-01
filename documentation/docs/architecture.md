@@ -350,13 +350,13 @@ which is how `get_selection` answers from the stdio server; a file older than 60
   the built editor and the same `/api/files` handler (`server/filesApi.ts`). Node runs it
   straight from TypeScript. It listens on loopback unless `HOST` says otherwise. On a server, Compose
   publishes it on `127.0.0.1:3020` for the host's reverse proxy, which adds HTTPS and a login.
-- **Static demo:** with no files API (Netlify), `useDesignoFiles` falls back to a bundled sample,
+- **Static demo:** with no files API (GitHub Pages), `useDesignoFiles` falls back to a bundled sample,
   and `/?share=sample` shows the [viewer](#view-links) on it.
 - **MCP:** stdio, which a remote agent reaches through `ssh` and `docker exec`, and, with sign-in
   on, `/mcp` on the production server itself: agents sign in with OAuth in the browser
   (see Accounts below).
 
-Deployment files: `Dockerfile`, `docker-compose.yml`, `netlify.toml` and the workflows in
+Deployment files: `Dockerfile`, `docker-compose.yml` and the workflows in
 `.github/workflows`. How to use them: the self-hosting guide.
 
 ## AI chat

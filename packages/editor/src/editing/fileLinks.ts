@@ -17,12 +17,22 @@ const FILE_PATH_PATTERN = /^\/files\/([^/]+)\/?$/
 export const CHAT_PATH = '/chat'
 const LEGACY_CHAT_VIEW = 'chat'
 
+// The folder the editor is served from, without its last slash: the demo is at `/designo/demo/`.
+const basePath = (): string => import.meta.env.BASE_URL.replace(/\/$/, '')
+
+const routeOfPath = (pathname: string): string => {
+  const base = basePath()
+  if (pathname === base) return '/'
+  return pathname.startsWith(`${base}/`) ? pathname.slice(base.length) : pathname
+}
+
 /**
  * Whether a page address is the AI chat.
  * @param pathname - The page's path.
  * @returns True for `/chat`.
  */
-export const isChatPath = (pathname: string): boolean => pathname.replace(/\/$/, '') === CHAT_PATH
+export const isChatPath = (pathname: string): boolean =>
+  routeOfPath(pathname).replace(/\/$/, '') === CHAT_PATH
 
 const CHAT_PARAMETER = 'chat'
 
@@ -41,7 +51,7 @@ export const chatIdFromSearch = (search: string): string | undefined =>
  * @returns `/chat`, or `/chat?chat=<id>`.
  */
 export const chatLink = (href: string, chatId?: string): string => {
-  const url = new URL(CHAT_PATH, href)
+  const url = new URL(`${basePath()}${CHAT_PATH}`, href)
   if (chatId) url.searchParams.set(CHAT_PARAMETER, chatId)
   return url.href
 }
@@ -53,7 +63,7 @@ export const chatLink = (href: string, chatId?: string): string => {
  * @returns The file's id, or undefined when the address shows the files list.
  */
 export const fileIdFromAddress = (pathname: string, search: string): string | undefined => {
-  const pathMatch = FILE_PATH_PATTERN.exec(pathname)?.[1]
+  const pathMatch = FILE_PATH_PATTERN.exec(routeOfPath(pathname))?.[1]
   if (pathMatch) return decodeURIComponent(pathMatch)
   return new URLSearchParams(search).get(LEGACY_FILE_PARAMETER) || undefined
 }
@@ -64,16 +74,16 @@ export const fileIdFromAddress = (pathname: string, search: string): string | un
  * @returns The folder's address segment, decoded, or undefined when the address is no folder's.
  */
 export const folderSegmentFromAddress = (pathname: string): string | undefined => {
-  const match = FOLDER_PATH_PATTERN.exec(pathname)?.[1]
+  const match = FOLDER_PATH_PATTERN.exec(routeOfPath(pathname))?.[1]
   return match === undefined ? undefined : decodeURIComponent(match)
 }
 
 const filePath = (fileId: string): string => `${FILES_PATH}/${encodeURIComponent(fileId)}`
 
-// The address at another path, without the query that older links put the route in.
-const movedAddress = (href: string, pathname: string): URL => {
+// The address of another route, without the query that older links put the route in.
+const movedAddress = (href: string, route: string): URL => {
   const current = new URL(href)
-  const url = new URL(`${pathname}${current.search}${current.hash}`, current.origin)
+  const url = new URL(`${basePath()}${route}${current.search}${current.hash}`, current.origin)
   url.searchParams.delete(LEGACY_FILE_PARAMETER)
   url.searchParams.delete(LEGACY_VIEW_PARAMETER)
   return url
@@ -84,8 +94,8 @@ const ALL_PAGES_VALUE = 'all'
 
 // A link to follow later, which a failed sign-in's notice, the page of the file left and the
 // chat left do not belong in.
-const routeLink = (href: string, pathname: string): string => {
-  const url = movedAddress(href, pathname)
+const routeLink = (href: string, route: string): string => {
+  const url = movedAddress(href, route)
   url.searchParams.delete('sign_in')
   url.searchParams.delete(PAGE_PARAMETER)
   url.searchParams.delete(CHAT_PARAMETER)
@@ -128,17 +138,18 @@ export const canonicalAddress = (href: string): string | undefined => {
   const fileId = fileIdFromAddress(url.pathname, url.search)
   const view = url.searchParams.get(LEGACY_VIEW_PARAMETER)
   const isListView = view === 'files'
-  const isRoot = url.pathname === '/'
-  const pathname =
+  const currentRoute = routeOfPath(url.pathname)
+  const isRoot = currentRoute === '/'
+  const route =
     view === LEGACY_CHAT_VIEW
       ? CHAT_PATH
       : fileId && !isListView
         ? filePath(fileId)
         : isRoot || isListView
           ? FILES_PATH
-          : url.pathname
+          : currentRoute
   // The rest of the query stays: the sign-in screen reads a failed sign-in from it.
-  const canonical = movedAddress(href, pathname).href
+  const canonical = movedAddress(href, route).href
   return canonical === url.href ? undefined : canonical
 }
 

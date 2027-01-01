@@ -1,6 +1,5 @@
 ---
 sidebar_position: 7
-unlisted: true
 ---
 
 # Storybook checks
@@ -13,8 +12,8 @@ redo their change. Accessibility problems fail a story too. CI runs all of them 
 ## Hosted
 
 The built Storybook is served beside the docs at `https://cnotv.github.io/designo/storybook/` and
-beside the demo at `/storybook/`, every pull request preview included. Nothing links to it, search
-engines are told to stay out, and this page is unlisted.
+beside the demo of every pull request preview, at `/storybook/`. The
+[start page](https://cnotv.github.io/designo/) links to it, and search engines are told to stay out.
 
 ## Start page
 

@@ -18,3 +18,13 @@
   --ifm-color-primary-lighter: #f7be91;
   --ifm-color-primary-lightest: #fadac1;
 }
+
+/* The whole card is the link, so only its heading carries the link's colour. */
+.start-page-card {
+  height: 100%;
+}
+
+.start-page-card p {
+  margin: 0;
+  color: var(--ifm-font-color-base);
+}
