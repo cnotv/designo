@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { FontFetch } from '@designo/fonts'
+import { decodeFontBytes, type FontFetch } from '@designo/fonts'
 import { writeAtomically } from '@designo/storage'
 import { z } from 'zod'
 
@@ -57,14 +57,14 @@ export const fetchWithTimeout: FontFetch = (url) =>
   fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MILLISECONDS) })
 
 /**
- * Downloads a font file.
+ * Downloads a font file and turns a woff2 one into the TrueType the renderers read.
  * @param url - The file's address.
  * @returns Its bytes.
  */
 export const fetchFontBytes = async (url: string): Promise<Uint8Array> => {
   const response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MILLISECONDS) })
   if (!response.ok) throw new Error(`The font file host answered ${response.status} for ${url}`)
-  return new Uint8Array(await response.arrayBuffer())
+  return decodeFontBytes(new Uint8Array(await response.arrayBuffer()))
 }
 
 /**

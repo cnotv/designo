@@ -840,7 +840,7 @@ export const operationBatchSchema = z
 
 const HTTPS_URL = /^https:\/\/\S+$/
 
-const fontsourceFilesSchema = z.object({ url: z.object({ ttf: z.string().regex(HTTPS_URL) }) })
+const fontsourceFilesSchema = z.object({ url: z.object({ woff2: z.string().regex(HTTPS_URL) }) })
 
 /**
  * A family as the Fontsource API describes it: its subsets with the characters each covers, and a

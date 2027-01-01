@@ -22,7 +22,7 @@ const family = (id: string, name: string, url: string, range: string) => ({
   weights: [400],
   styles: ['normal'],
   unicodeRange: { all: range },
-  variants: { '400': { normal: { all: { url: { ttf: url } } } } }
+  variants: { '400': { normal: { all: { url: { woff2: url } } } } }
 })
 
 const API: Record<string, unknown> = {

@@ -408,7 +408,7 @@ wraps, aligns and spaces as on the canvas, and a line that needs several fonts, 
 Hebrew and Arabic, draws each glyph from the font that has it. Its fonts
 come from the same place as the editor's: for each `fontFamily` on the page the server asks the
 [Fontsource](https://fontsource.org) API for the families, downloads the files the characters need
-into a cache folder (`designo-fonts` in the system's temporary folder) and draws each text with the
+into a cache folder (`designo-fonts-woff2` in the system's temporary folder) and draws each text with the
 file that has most of its characters, on the baseline the editor uses. Any family the API has
 works, Georgia and the other fonts it cannot have draw in their open stand-ins (Gelasio for
 Georgia), and the first screenshot of a new font takes a second or two longer. When the API cannot
