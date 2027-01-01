@@ -750,6 +750,12 @@ A file can hold several pages, and the **Pages** list above the layers shows the
 canvas, the layers, selection and export all work on the page you pick; the others stay as they were.
 
 - **Switch:** click a page. The view fits the new page and the selection clears.
+- **Step through them:** a quiet pager in the bottom right corner of the canvas (top left on a
+  phone, clear of the tool hint and the zoom buttons) has **Previous page**, **Next page** and a count such as `2 / 3`.
+  Pressing the count lists the pages, with the current one ticked. Previous is off on the first page
+  and Next on the last. In the all pages view the count reads `All`; Next goes to the first page and
+  Previous to the last. **Page Up** and **Page Down** do the same from the keyboard, except during
+  Present. The pager shows only when the file has two or more design pages.
 - **See them all:** the **Show all pages** button lays the design pages out in one column, top to bottom, on the
   canvas. The view is read-only: press a layer to open its page with that layer selected, in the
   same place on screen, or pick a page in the list. On a phone the view opens on the first page at
