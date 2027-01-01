@@ -1,5 +1,6 @@
 # Deploys to a server set up with deploy/cloud-init.yaml, on every push to main that touches the
-# app, like generative-art. It needs the DEPLOY_HOST, DEPLOY_USERNAME and DEPLOY_SSH_KEY secrets.
+# app, like generative-art. It needs the DEPLOY_HOST, DEPLOY_USERNAME and DEPLOY_SSH_KEY secrets,
+# and DEPLOY_DIRECTORY when the folder is not designo in the SSH user's home.
 # Sign-in with Google is off unless the DESIGNO_AUTH variable is google; the settings it needs are
 # listed in documentation/docs/guides/self-hosting.md. Sentry is off unless the DESIGNO_SENTRY_DSN
 # secret holds a DSN.
@@ -57,7 +58,7 @@ jobs:
       # Designo's own folder, relative to the SSH user's home unless absolute. Never the home
       # itself or a folder another app on the server uses: its docker-compose.yml would be
       # replaced by this one.
-      DEPLOY_DIRECTORY: ${{ vars.DEPLOY_DIRECTORY || 'designo' }}
+      DEPLOY_DIRECTORY: ${{ secrets.DEPLOY_DIRECTORY || 'designo' }}
     permissions:
       contents: read
       packages: read
